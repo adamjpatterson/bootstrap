@@ -7,6 +7,7 @@ import termios
 import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -53,6 +54,41 @@ class IntegrationTests(unittest.TestCase):
             self.assertTrue(active.is_symlink())
             self.assertEqual(len(parse_graph((active/'graph.ttl').read_text())), 1)
             self.assertEqual((active/'bootstrap.txt').read_text(), 'Enter at <urn:New>.')
+
+    def test_concurrent_updates_from_same_revision_commit_only_one_pair(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            executor = Executor(folder, folder/'state', local=True)
+            initial = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'),
+                                    seed_path=str(ROOT/'bootstrap.txt'))
+            start = threading.Barrier(2, timeout=5)
+
+            def update(label):
+                start.wait()
+                return executor.call('update_state', {
+                    'expected_revision': initial['revision'],
+                    'graph_turtle': f'<urn:{label}> <urn:state> <urn:updated> .',
+                    'seed': f'Enter at <urn:{label}>.', 'reason': label,
+                })
+
+            committed = []
+            rejected = []
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                attempts = [(label, pool.submit(update, label)) for label in ('First', 'Second')]
+                for label, attempt in attempts:
+                    try:
+                        committed.append((label, attempt.result()))
+                    except ValueError as error:
+                        rejected.append(str(error))
+
+            self.assertEqual(len(committed), 1)
+            self.assertEqual(rejected, ['ValueError: Revision conflict: read_state before retrying'])
+            label, winner = committed[0]
+            self.assertEqual(winner['parent'], initial['revision'])
+            self.assertEqual(winner['seed'], f'Enter at <urn:{label}>.')
+            self.assertIn(f'<urn:{label}> <urn:state> <urn:updated> .', winner['graph'])
+            self.assertEqual(executor.call('read_state'), winner)
+            self.assertEqual(len(list((folder/'state/revisions').iterdir())), 2)
 
     def test_cli_init_and_inspect_need_no_credentials(self):
         with tempfile.TemporaryDirectory() as temp:
