@@ -159,6 +159,26 @@ class HumanTests(unittest.TestCase):
         self.assertEqual(result, [{'status': 'answered', 'answer': 'é'}])
         self.assertEqual(termios.tcgetattr(slave), original)
 
+    def test_default_prompt_waits_for_enter_and_accepts_a_blank_answer(self):
+        master, slave = pty.openpty()
+        self.addCleanup(os.close, master)
+        stream = os.fdopen(slave, 'r')
+        self.addCleanup(stream.close)
+        ready = threading.Event()
+        class Output(io.StringIO):
+            def flush(self):
+                ready.set()
+        result = []
+        thread = threading.Thread(target=lambda: result.append(ask_human(
+            'test', stdin=stream, stdout=Output())), daemon=True)
+        thread.start()
+        self.assertTrue(ready.wait(2))
+        self.assertTrue(thread.is_alive())
+        os.write(master, b'\n')
+        thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(result, [{'status': 'answered', 'answer': ''}])
+
     def test_idle_terminal_times_out(self):
         master, slave = pty.openpty()
         self.addCleanup(os.close, master)

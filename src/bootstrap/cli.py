@@ -11,13 +11,14 @@ import uuid
 from pathlib import Path
 
 from .executor import Executor
-from .runtime import Journal, Limits, OpenAIModel, Runtime
+from .runtime import Journal, Limits, OpenAIModel, Runtime, load_resume
 
 
 def parser():
     result = argparse.ArgumentParser(description="Bootstrap fresh model contexts from a mutable graph and seed")
     result.add_argument("command", choices=("init", "inspect", "run"))
     result.add_argument("--config", type=Path)
+    result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
     result.add_argument("--workspace", type=Path, default=Path.cwd())
     result.add_argument("--graph", type=Path, default=Path("graph.ttl"))
     result.add_argument("--seed", type=Path, default=Path("bootstrap.txt"))
@@ -31,6 +32,8 @@ def parser():
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
+        if args.resume and args.command != "run":
+            raise ValueError("--resume is only available with run")
         config = tomllib.loads(args.config.read_text()) if args.config else {}
         allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "log_dir", "tool_timeout", "output_limit", "limits"}
         unknown = config.keys() - allowed
@@ -54,9 +57,6 @@ def main(argv=None):
         key = os.environ.get(config.get("api_key_env", "OPENAI_API_KEY"))
         if not key:
             raise ValueError("The configured API key environment variable is not set")
-        instructions = resolve(args.instructions).read_text(encoding="utf-8")
-        if not instructions.strip():
-            raise ValueError("Runtime instructions must not be empty")
         log_dir = args.log_dir or Path(config.get("log_dir", str(Path.home() / ".local/state/graph-bootstrap")))
         log_dir = log_dir.expanduser().absolute()
         log_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -67,7 +67,15 @@ def main(argv=None):
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as error:
                 raise ValueError("Another runtime owns this state directory") from error
-            executor.call("initialize", graph_path=str(resolve(args.graph)), seed_path=str(resolve(args.seed)))
+            resume = None
+            if args.resume:
+                resume = load_resume(args.resume, executor, config["model"], args.local)
+                instructions = resume["instructions"]
+            else:
+                executor.call("initialize", graph_path=str(resolve(args.graph)), seed_path=str(resolve(args.seed)))
+                instructions = resolve(args.instructions).read_text(encoding="utf-8")
+            if not instructions.strip():
+                raise ValueError("Runtime instructions must not be empty")
             journal = Journal(log_dir / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]))
             journal.event("configuration", model=config["model"], local=args.local,
                           worker_user=config.get("worker_user"), state_dir=str(state_dir),
@@ -76,7 +84,7 @@ def main(argv=None):
             model = OpenAIModel(config["model"], key, config.get("reasoning_effort"))
             runtime = Runtime(model, executor, instructions, journal, limits)
             try:
-                result = runtime.run()
+                result = runtime.run(resume=resume)
             except KeyboardInterrupt:
                 journal.event("interrupted")
                 print(f"Interrupted. Records: {journal.directory}")

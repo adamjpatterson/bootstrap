@@ -38,14 +38,19 @@ The rate gate runs before every API call; SDK automatic retries are disabled.
 Limits apply per invocation and reset when the operator runs the command again.
 An API failure may still be billable; do not automatically retry it. Keep completed,
 paused, incomplete, and failed observations distinct. Pauses retain the transcript
-in runtime-owned logs; launching again starts from saved graph state, not that
-transcript. Review unfinished work before restarting after a pause.
+in runtime-owned logs. Explicit --resume restores a paused cycle without rerunning
+completed tools and grants the current invocation's call allowance. Check model,
+identity, state directory, revision, and saved graph/seed text before resuming.
+Use the checkpoint's original instructions. Start fresh after cycle completion;
+do not carry the resumed transcript across that boundary. Without --resume, launching
+again starts from saved graph state. Uncertain tool completion requires inspection.
 
 ## Scope
 
 The initial implementation targets the OpenAI Responses API. Browser use can be
 provided by scripts under the worker; a persistent browser tool is a future addition.
-The human terminal prompt waits for typing to begin and then permits completion.
+The human terminal prompt uses normal Enter-to-submit input by default. A positive
+human_timeout enables the optional inactivity timer; zero disables it.
 Do not describe structural or scripted tests as behavioral results.
 
 ## Initial verification

@@ -83,7 +83,7 @@ the active revision. `run` initializes an absent state directory automatically.
 | `read_state` | Read the saved graph, seed, and revision |
 | `update_state` | Save additions/removals or a replacement graph, and optionally a new seed |
 | `shell` | Run Bash under the worker identity with captured output and a timeout |
-| `ask_human` | Ask in the terminal; wait for typing to begin, then allow time to finish |
+| `ask_human` | Ask in the terminal; edit your answer and press Enter |
 | `finish_cycle` | Bootstrap the next cycle from saved state, or stop |
 
 Graph patches contain Turtle triples with their own prefixes. Removals must match
@@ -117,13 +117,29 @@ budget; cost also depends on the selected model, input size, and provider billin
 
 A cycle limit stops after a completed cycle. A call limit, incomplete API response,
 API error, oversized input, or response without `finish_cycle` pauses execution and
-preserves the transcript in logs. Starting the command again uses saved graph state,
-not the paused transcript; review unfinished work before doing so. Exit status is 0
-for a completed run, 2 for a pause, 1 for configuration errors, and 130 for interruption.
+preserves the transcript in logs. Continue a paused cycle explicitly:
 
-Human prompts return `answered`, `timeout`, or `unavailable`. Once typing begins,
-the inactivity timeout no longer applies. Noninteractive runs return unavailable
-instead of waiting. Human input is retained only if the model saves it in the graph.
+```bash
+python -m bootstrap run --local --config runtime.toml --resume /path/to/records-directory
+```
+
+Resume preserves the original instructions, conversation, and completed tool results;
+it does not rerun those tools. It requires the same model, execution identity, and
+saved graph/seed revision. A new invocation grants a fresh bounded call allowance
+from the current configuration. The resumed cycle counts as its first cycle; after
+completion, subsequent cycles use fresh context as usual. New logs link to the
+original records. Unfinished tool calls and interrupted or incomplete responses
+require inspection rather than automatic replay.
+
+Without `--resume`, a run starts from saved graph state. Exit status is 0 for a
+completed run, 2 for a pause, 1 for configuration errors, and 130 for interruption.
+
+Human prompts wait for your answer and submit it when you press Enter. Standard
+terminal editing is available; Ctrl-D on an empty line skips the question. `human_timeout = 0` is the
+default. Set a positive number of seconds to enable an inactivity timeout, which
+stops once typing begins. Prompts return `answered`, `timeout`, or `unavailable`.
+Noninteractive runs return unavailable instead of waiting. Human input persists
+across fresh cycles only if the model saves it in the graph.
 
 ## Separate-user deployment
 

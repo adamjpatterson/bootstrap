@@ -14,4 +14,4 @@ max_calls_per_cycle = 10
 min_call_interval = 2.0
 max_output_tokens = 4096
 max_input_bytes = 1000000
-human_timeout = 10.0
+human_timeout = 0.0  # Wait for Enter; set seconds to enable an inactivity timeout.

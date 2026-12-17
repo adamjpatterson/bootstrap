@@ -10,7 +10,6 @@ All model-controlled file operations must run under the worker identity, includi
 loading snapshots and graph edits. Do not import or execute worker code as root.
 
 Use an isolated environment. Run the formal tests and build the package before
-committing implementation changes. Local commits are authorized. Verify the remote
-before pushing: this checkout may still point to the preserved graph-bootstrap
-example rather than the new bootstrap project. Do not run paid live tests without
+committing implementation changes. Local commits are authorized. Keep commits focused and verify the destination
+before pushing. Do not run paid live tests without
 a configured model and an operator-supplied credential. Never print credentials.

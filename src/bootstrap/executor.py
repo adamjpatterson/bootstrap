@@ -11,6 +11,7 @@ from pathlib import Path
 class Executor:
     def __init__(self, workspace, state_dir, worker_user=None, local=False,
                  timeout=60, output_limit=32000):
+        self.worker_user = worker_user
         self.workspace = Path(workspace).absolute()
         self.state_dir = Path(state_dir).absolute()
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:

@@ -1,4 +1,4 @@
-"""Terminal input with an inactivity timeout that stops once typing begins."""
+"""Editable Enter-to-submit terminal input, with an optional inactivity timeout."""
 import codecs
 import os
 import select
@@ -7,12 +7,31 @@ import termios
 import time
 
 
-def ask_human(question, timeout=10, stdin=None, stdout=None):
+def ask_human(question, timeout=0, stdin=None, stdout=None):
     stdin = stdin or sys.stdin
     stdout = stdout or sys.stdout
-    print(f"\nHuman input: {question}\n(waiting {timeout:g}s for typing to begin)", file=stdout, flush=True)
+    print(f"\n{question}", file=stdout, flush=True)
     if not stdin.isatty():
         return {"status": "unavailable", "answer": None}
+    if timeout == 0:
+        print("Type your answer and press Enter. Ctrl-D on an empty line skips.", file=stdout, flush=True)
+        try:
+            if stdin is sys.stdin and stdout is sys.stdout:
+                try:
+                    import readline  # Standard editing; no history file is written.
+                except ImportError:
+                    pass
+                answer = input("> ")
+            else:
+                print("> ", file=stdout, end="", flush=True)
+                line = stdin.readline()
+                if not line:
+                    return {"status": "unavailable", "answer": None}
+                answer = line.rstrip("\r\n")
+            return {"status": "answered", "answer": answer}
+        except EOFError:
+            return {"status": "unavailable", "answer": None}
+    print(f"Waiting {timeout:g}s for typing to begin; press Enter to send.", file=stdout, flush=True)
     descriptor = stdin.fileno()
     original = termios.tcgetattr(descriptor)
     settings = termios.tcgetattr(descriptor)

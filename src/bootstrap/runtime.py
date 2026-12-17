@@ -18,7 +18,7 @@ class Limits:
     min_call_interval: float = 1.0
     max_output_tokens: int = 4096
     max_input_bytes: int = 1000000
-    human_timeout: float = 10.0
+    human_timeout: float = 0.0
 
     def validate(self):
         for name in ("max_cycles", "max_calls", "max_calls_per_cycle", "max_output_tokens", "max_input_bytes"):
@@ -46,6 +46,65 @@ class Journal:
     def checkpoint(self, **data):
         from .worker import atomic_json
         atomic_json(self.directory / "checkpoint.json", data)
+
+
+def load_resume(directory, executor, model, local):
+    """Load a completed pause, rejecting changed state and unresolved tool calls.
+
+    Old checkpoints are supported using the configuration and state snapshots in
+    their event log. Runtime-owned records are operator-selected input, never a
+    worker-supplied tool argument.
+    """
+    directory = Path(directory).absolute()
+    checkpoint = json.loads((directory / "checkpoint.json").read_text(encoding="utf-8"))
+    if checkpoint.get("status") != "paused":
+        raise ValueError("Only a recorded pause can be resumed; inspect interrupted work first")
+    if checkpoint.get("reason") not in {"cycle_call_limit", "run_call_limit", "input_size_limit",
+                                         "api_error", "response_without_finish_cycle"}:
+        raise ValueError("This pause cannot be resumed automatically")
+    messages = checkpoint.get("messages")
+    if not isinstance(messages, list) or not messages:
+        raise ValueError("Resume checkpoint has no conversation")
+    if not isinstance(checkpoint.get("instructions"), str) or not checkpoint["instructions"].strip():
+        raise ValueError("Resume checkpoint has no fixed instructions")
+    pending = set()
+    for item in messages:
+        if not isinstance(item, dict):
+            raise ValueError("Resume conversation contains an invalid item")
+        if item.get("type") == "function_call":
+            pending.add(item["call_id"])
+        elif item.get("type") == "function_call_output":
+            if item["call_id"] not in pending:
+                raise ValueError("Resume checkpoint has unmatched tool results")
+            pending.remove(item["call_id"])
+    if pending:
+        raise ValueError("Resume checkpoint has uncompleted tool calls; inspect before continuing")
+    configuration = None
+    saved = None
+    for line in (directory / "events.jsonl").read_text(encoding="utf-8").splitlines():
+        event = json.loads(line)
+        if event["event"] == "configuration":
+            configuration = event
+        elif event["event"] in ("cycle_started", "cycle_resumed"):
+            saved = event
+        elif event["event"] == "tool_result":
+            result = event.get("result", {})
+            if result.get("ok") and isinstance(result.get("result"), dict):
+                candidate = result["result"]
+                if all(key in candidate for key in ("revision", "seed", "graph")):
+                    saved = candidate
+    if not configuration or configuration.get("model") != model:
+        raise ValueError("Resume requires the same model as the paused run")
+    if configuration.get("state_dir") != str(executor.state_dir):
+        raise ValueError("Resume state directory does not match; select the original workspace")
+    if configuration.get("local") != local:
+        raise ValueError("Resume execution mode does not match the paused run")
+    if configuration.get("worker_user") != getattr(executor, "worker_user", None):
+        raise ValueError("Resume worker identity does not match the paused run")
+    current = executor.call("read_state")
+    if not saved or any(saved.get(key) != current.get(key) for key in ("revision", "seed", "graph")):
+        raise ValueError("Saved graph or seed changed after this transcript; start a fresh cycle instead")
+    return {**checkpoint, "source": str(directory), "saved_state": current}
 
 
 class OpenAIModel:
@@ -92,14 +151,24 @@ class Runtime:
                                 instructions=self.instructions)
         return {"status": "paused", "reason": reason, "calls": self.calls, "cycles": cycle}
 
-    def run(self):
+    def run(self, resume=None):
+        if resume is not None:
+            self.instructions = resume["instructions"]
         self.journal.event("started", limits=asdict(self.limits))
         for cycle in range(1, self.limits.max_cycles + 1):
             state = self.executor.call("read_state")
-            # No previous messages, tool results, summaries, or response IDs are carried over.
-            messages = [{"role": "user", "content": state["seed"] + "\n\n" + state["graph"]}]
-            self.journal.event("cycle_started", cycle=cycle, revision=state["revision"],
-                               seed=state["seed"], graph=state["graph"])
+            if resume is not None and cycle == 1:
+                if any(resume["saved_state"].get(key) != state.get(key) for key in ("revision", "seed", "graph")):
+                    raise ValueError("State changed while starting the resumed cycle")
+                messages = copy.deepcopy(resume["messages"])
+                self.journal.event("cycle_resumed", cycle=cycle, source=resume["source"],
+                                   previous_calls=resume["calls"], previous_cycle=resume["cycle"], revision=state["revision"],
+                                   seed=state["seed"], graph=state["graph"])
+            else:
+                # Completed cycles discard history. A paused cycle keeps it until completion.
+                messages = [{"role": "user", "content": state["seed"] + "\n\n" + state["graph"]}]
+                self.journal.event("cycle_started", cycle=cycle, revision=state["revision"],
+                                   seed=state["seed"], graph=state["graph"])
             for step in range(self.limits.max_calls_per_cycle):
                 if self.calls >= self.limits.max_calls:
                     return self.pause("run_call_limit", cycle, messages)

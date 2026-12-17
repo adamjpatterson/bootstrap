@@ -24,7 +24,7 @@ TOOLS = [
     function("shell", "Execute a Bash command as the worker in the workspace. Environment has no runtime credentials. Processes have a timeout; output may be truncated.", {
         "command": string("The Bash command to execute"),
     }),
-    function("ask_human", "Ask the human for input. An inactivity timeout applies until typing starts. Returns a response, timeout, or unavailable status.", {
+    function("ask_human", "Ask the human for input. Waits for Enter by default; an optional inactivity timeout applies until typing starts. Returns a response, timeout, or unavailable status.", {
         "question": string("A self-contained question"),
     }),
     function("finish_cycle", "End this cycle and bootstrap fresh context from the latest saved seed and graph. Save needed information with update_state first. A cycle may finish without changes. Set continue_running false to stop the run.", {
