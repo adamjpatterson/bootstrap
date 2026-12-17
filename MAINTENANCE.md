@@ -1,17 +1,57 @@
-# Repository maintenance
+# Maintenance
 
-This repository publishes an experimental graph-encoded process for inquiry.
-Read README.md before making changes. graph.ttl and bootstrap.txt are the payload;
-this file is maintenance guidance, not part of that payload. Load this guidance
-only when explicitly requested for repository maintenance.
+## Environment and checks
 
-Do not automatically bootstrap the graph merely because this repository is open.
-Apply it when the user requests it.
+Python 3.11+ on Linux. Use the operator's selected conda environment or a local
+.venv. Install with `python -m pip install -e ".[dev]"`. Hatchling is the build backend;
+Hatch is optional for development.
 
-Keep the graph and bootstrap prompt consistent with the README. Preserve the
-original prototype in Git before revising it. Describe the graph’s procedures and
-observed behavior accurately. Distinguish intended effects from observations.
+```bash
+python -m unittest discover -s tests -v
+python -m hatchling build
+python -m bootstrap --help
+```
 
-After graph, bootstrap, or README edits, run `python validate.py` using an
-environment with the dependencies in requirements.txt. Runtime use of the graph
-does not require installing a Python package.
+Tests use real RDFLib parsing and temporary files. Scripted model responses verify
+runtime mechanics, not whether a live model spontaneously revises its process.
+No CI is required. Inspect the wheel contents after changing package layout.
+
+## Execution boundary
+
+Executor launches a fixed trusted worker.py through the selected interpreter with
+-I and an allowlisted environment. Normal deployment uses root plus runuser to a
+fixed unprivileged account. Local mode is an explicit non-root development option
+and provides no user isolation.
+
+Install the runtime, interpreter environment, instructions, config, and log directory
+outside worker-writable directories. The runtime's import paths and working directory
+must also be trusted. Launch production with `python -I -m bootstrap` to exclude
+the current directory and PYTHONPATH from module discovery. No Docker socket, sudo access, runtime credentials, or powerful
+capabilities belong to the worker. Initial graph and seed reads happen as the worker,
+so a symlink cannot turn the runtime into a privileged file-reading tool.
+
+State files are untrusted worker data. Validate after every read. Keep atomic paired
+seed/graph updates and revision conflict checks. Do not impose a fixed entry node,
+operation path, or ontology on revised graphs. The initial graph is an example.
+
+The rate gate runs before every API call; SDK automatic retries are disabled.
+Limits apply per invocation and reset when the operator runs the command again.
+An API failure may still be billable; do not automatically retry it. Keep completed,
+paused, incomplete, and failed observations distinct. Pauses retain the transcript
+in runtime-owned logs; launching again starts from saved graph state, not that
+transcript. Review unfinished work before restarting after a pause.
+
+## Scope
+
+The initial implementation targets the OpenAI Responses API. Browser use can be
+provided by scripts under the worker; a persistent browser tool is a future addition.
+The human terminal prompt waits for typing to begin and then permits completion.
+Do not describe structural or scripted tests as behavioral results.
+
+## Initial verification
+
+The initial suite exercises the same-user executor and checks the privileged
+launch arguments without requiring root. An actual root-to-worker deployment
+and a paid live model run still require operator setup. Do not report either as
+verified by the local suite. The OpenAI SDK request test uses an in-memory HTTP
+transport, not an API call.

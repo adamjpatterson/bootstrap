@@ -1,1 +1,1 @@
-Read graph.ttl in full. Enter at q:Bootstrap.
+Enter at q:Bootstrap.

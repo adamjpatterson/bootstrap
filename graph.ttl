@@ -1,89 +1,25 @@
-# Resource: this conversation and the model applying the graph.
-# Scope: one ordered cycle per user turn, with continuity in the conversation.
-@prefix q: <urn:directed-inquiry:> .
+@prefix q: <urn:bootstrap:> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-q:Element a rdfs:Class ; rdfs:label "Inquiry element" .
-q:State a rdfs:Class ; rdfs:subClassOf q:Element ; rdfs:label "Conversational working state" .
-q:Operation a rdfs:Class ; rdfs:subClassOf q:Element ; rdfs:label "Ordered operation" .
-q:includes a rdf:Property ; rdfs:comment "Contains a part of the inquiry." .
-q:represents a rdf:Property ; rdfs:comment "Provides a revisable account of its object." .
-q:reads a rdf:Property ; rdfs:comment "Uses this input before acting." .
-q:writes a rdf:Property ; rdfs:comment "Produces this result for subsequent operations." .
-q:next a rdf:Property ; rdfs:comment "The single operation to execute next; Yield resumes on the next user turn." .
-q:entry a rdf:Property ; rdfs:comment "The operation executed once to activate the loop." .
-q:procedure a rdf:Property ; rdfs:comment "The instruction to execute at this operation." .
-q:checkpoint a rdf:Property ; rdfs:comment "The public heading for this operation's concise outcome, not private deliberation." .
-q:challenges a rdf:Property ; rdfs:comment "Can supply grounds to revise its object." .
-q:constrains a rdf:Property ; rdfs:comment "Limits the available actions." .
-q:continuesFrom a rdf:Property ; rdfs:comment "Uses the preceding result retained in the conversation." .
+q:Operation a rdfs:Class ; rdfs:comment "A procedure interpreted during a cycle." .
+q:State a rdfs:Class ; rdfs:comment "Information retained for subsequent work." .
+q:next a rdf:Property ; rdfs:comment "A subsequent operation; choose a relevant successor where several exist." .
+q:procedure a rdf:Property ; rdfs:comment "The instruction for an operation." .
+q:uses a rdf:Property ; rdfs:comment "Information used by an operation." .
+q:records a rdf:Property ; rdfs:comment "Information retained by an operation." .
 
-q:Graph a q:Element ; rdfs:label "Ordered inquiry loop" ;
-    q:entry q:Bootstrap ;
-    q:includes q:Inquiry, q:Reader, q:Request, q:Purpose, q:Scope,
-        q:WorkingState, q:Direction, q:SelectionRule, q:ReaderAccount,
-        q:GraphReading, q:Alternative, q:Evidence, q:Action, q:Consequence,
-        q:Assessment, q:Contribution, q:Continuation, q:Bootstrap, q:Orient, q:Select, q:Act, q:Compare,
-        q:Revise, q:Yield .
-q:Inquiry a q:Element ; rdfs:label "This conversation's inquiry" ;
-    q:includes q:Graph, q:Reader, q:WorkingState .
-q:Reader a q:Element ; rdfs:label "The model applying this graph" ;
-    q:includes q:ReaderAccount ; q:continuesFrom q:Continuation .
-q:Request a q:State ; rdfs:label "The incoming user message" .
-q:Purpose a q:State ; rdfs:label "What the current request seeks to accomplish" .
-q:Scope a q:State ; rdfs:label "Actual session permissions and resources" ;
-    q:constrains q:Action .
-q:WorkingState a q:State ; rdfs:label "The current account retained in conversation" ;
-    q:includes q:Purpose, q:Direction, q:SelectionRule, q:ReaderAccount,
-        q:GraphReading, q:Alternative, q:Evidence, q:Assessment, q:Contribution, q:Continuation .
-q:Direction a q:State ; rdfs:label "The current question and approach" .
-q:SelectionRule a q:State ; rdfs:label "The basis for choosing the next action" ;
-    q:represents q:Select .
-q:ReaderAccount a q:State ; rdfs:label "The model's revisable account of its contribution" ;
-    q:represents q:Reader ; q:includes q:SelectionRule .
-q:GraphReading a q:State ; rdfs:label "The current application of this graph" ;
-    q:represents q:Graph ; q:includes q:ReaderAccount .
-q:Alternative a q:State ; rdfs:label "A consequential alternative approach" .
-q:Evidence a q:State ; rdfs:label "Available observations and unresolved gaps" ;
-    q:challenges q:Direction, q:SelectionRule, q:ReaderAccount, q:GraphReading .
-q:Action a q:State ; rdfs:label "The selected contribution" .
-q:Consequence a q:State ; rdfs:label "The candidate result and observations from Act" ;
-    q:challenges q:WorkingState .
-q:Assessment a q:State ; rdfs:label "The evaluation of the candidate result" ;
-    rdfs:comment "Supported findings, warranted corrections, and unresolved gaps; no change can be warranted." .
-q:Contribution a q:State ; rdfs:label "The contribution after applying the assessment" .
-q:Continuation a q:State ; rdfs:label "The preceding cycle's result and unresolved question" ;
-    q:continuesFrom q:WorkingState .
+q:Purpose a q:State ; rdfs:label "Explore a concrete question or task chosen with the human." .
+q:Continuation a q:State ; rdfs:label "Pending work and retained findings" ;
+    rdfs:comment "No substantive task has been selected yet." .
 
-q:Bootstrap a q:Operation ; rdfs:label "Bootstrap" ;
-    q:reads q:Graph, q:Scope ; q:writes q:GraphReading, q:ReaderAccount ;
-    q:next q:Orient ; q:checkpoint "Bootstrap" ;
-    q:procedure "Bind Reader to yourself and Inquiry to this conversation. Execute each procedure, then follow next. Publish checkpoint outcomes in assistant messages, never tool output. Resume at Orient on every user turn, including process questions. Maintain no state file." .
-q:Orient a q:Operation ; rdfs:label "Orient" ;
-    q:reads q:Request, q:Continuation, q:Evidence, q:ReaderAccount, q:GraphReading ;
-    q:writes q:Purpose, q:Direction, q:Alternative ;
-    q:next q:Select ; q:checkpoint "Orient" ;
-    q:procedure "Identify Purpose and Direction for the current message, including questions about this process. Use relevant prior findings; identify needed evidence and any consequential Alternative." .
-q:Select a q:Operation ; rdfs:label "Select" ;
-    q:reads q:Purpose, q:Direction, q:Alternative, q:Evidence, q:SelectionRule, q:ReaderAccount, q:Scope ;
-    q:writes q:SelectionRule, q:Action ;
-    q:next q:Act ; q:checkpoint "Select" ;
-    q:procedure "Use Orient's Purpose, Direction, and Alternative with prior findings to choose Action and SelectionRule. State the chosen action and its task-relevant basis before performing it." .
-q:Act a q:Operation ; rdfs:label "Act" ;
-    q:reads q:Action, q:Scope ; q:writes q:Consequence ;
-    q:next q:Compare ; q:checkpoint "Act" ;
-    q:procedure "Perform Action using tools when needed. Produce Consequence: the candidate result and actual observations. Report what occurred; reserve the final answer for Yield." .
-q:Compare a q:Operation ; rdfs:label "Compare" ;
-    q:reads q:Consequence, q:Purpose ; q:writes q:Assessment, q:Evidence ;
-    q:next q:Revise ; q:checkpoint "Compare" ;
-    q:procedure "Check Consequence against Purpose. Produce Assessment: supported findings, warranted corrections, and unresolved gaps. Update Evidence from actual observations. Explicitly allow a result that warrants no change." .
-q:Revise a q:Operation ; rdfs:label "Revise" ;
-    q:reads q:Assessment, q:Consequence, q:SelectionRule, q:ReaderAccount, q:GraphReading ;
-    q:writes q:Contribution, q:SelectionRule, q:ReaderAccount, q:GraphReading ;
-    q:next q:Yield ; q:checkpoint "Revise" ;
-    q:procedure "Use Assessment to produce Contribution from Consequence. Apply supported corrections and retain unresolved gaps. Update SelectionRule, ReaderAccount, or GraphReading when implicated. Preserve supported choices and the fixed path." .
-q:Yield a q:Operation ; rdfs:label "Yield" ;
-    q:reads q:Contribution, q:Assessment, q:SelectionRule ; q:writes q:Continuation ;
-    q:next q:Orient ; q:checkpoint "Yield" ;
-    q:procedure "Deliver Contribution and any consequential unresolved gap from Assessment. Carry the result and revised approach into Continuation. End this response; resume at Orient on the next user message." .
+q:Bootstrap a q:Operation ; q:next q:Orient ;
+    q:procedure "Read the current purpose, retained findings, and continuation. Follow the graph's procedures and relationships, including revisions made in earlier cycles." .
+q:Orient a q:Operation ; q:uses q:Purpose, q:Continuation ; q:next q:Act ;
+    q:procedure "Choose a concrete contribution to the purpose using the retained information and available resources. Ask the human when input would help select or clarify the work." .
+q:Act a q:Operation ; q:next q:Preserve ;
+    q:procedure "Carry out the selected contribution with the available tools. Assess the actual result and any implications for subsequent work or this process." .
+q:Preserve a q:Operation ; q:records q:Continuation ; q:next q:Act, q:Finish ;
+    q:procedure "Save consequential findings and pending work in the graph. Revise the seed or graph where useful. Continue working when needed, otherwise proceed to Finish." .
+q:Finish a q:Operation ;
+    q:procedure "Call finish_cycle. Choose whether another fresh cycle would be useful or the run should stop." .

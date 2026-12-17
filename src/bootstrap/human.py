@@ -1,0 +1,50 @@
+"""Terminal input with an inactivity timeout that stops once typing begins."""
+import codecs
+import os
+import select
+import sys
+import termios
+import time
+
+
+def ask_human(question, timeout=10, stdin=None, stdout=None):
+    stdin = stdin or sys.stdin
+    stdout = stdout or sys.stdout
+    print(f"\nHuman input: {question}\n(waiting {timeout:g}s for typing to begin)", file=stdout, flush=True)
+    if not stdin.isatty():
+        return {"status": "unavailable", "answer": None}
+    descriptor = stdin.fileno()
+    original = termios.tcgetattr(descriptor)
+    settings = termios.tcgetattr(descriptor)
+    settings[3] &= ~(termios.ICANON | termios.ECHO)
+    settings[6][termios.VMIN] = 1
+    settings[6][termios.VTIME] = 0
+    deadline = time.monotonic() + timeout
+    data = []
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    started = False
+    try:
+        termios.tcsetattr(descriptor, termios.TCSANOW, settings)
+        while True:
+            wait = None if started else max(0, deadline - time.monotonic())
+            if not select.select([descriptor], [], [], wait)[0]:
+                print("\nNo response.", file=stdout, flush=True)
+                return {"status": "timeout", "answer": None}
+            char = os.read(descriptor, 1)
+            if not char or char == b"\x04":
+                return {"status": "unavailable", "answer": None}
+            started = True
+            if char in (b"\n", b"\r"):
+                print(file=stdout, flush=True)
+                return {"status": "answered", "answer": "".join(data)}
+            if char in (b"\x7f", b"\x08"):
+                if data:
+                    data.pop()
+                    print("\b \b", file=stdout, end="", flush=True)
+            else:
+                text = decoder.decode(char)
+                if text:
+                    data.append(text)
+                    print(text, file=stdout, end="", flush=True)
+    finally:
+        termios.tcsetattr(descriptor, termios.TCSANOW, original)

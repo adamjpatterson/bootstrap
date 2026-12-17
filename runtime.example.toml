@@ -1,0 +1,17 @@
+# Copy outside worker-writable directories for separated-user deployment.
+model = "gpt-6.2-sol"
+api_key_env = "OPENAI_API_KEY"
+reasoning_effort = "medium"
+worker_user = "bootstrap-worker"
+# log_dir = "/var/lib/bootstrap-runtime/logs"
+tool_timeout = 60
+output_limit = 32000
+
+[limits]
+max_cycles = 2
+max_calls = 20
+max_calls_per_cycle = 10
+min_call_interval = 2.0
+max_output_tokens = 4096
+max_input_bytes = 1000000
+human_timeout = 10.0

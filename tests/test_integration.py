@@ -1,0 +1,131 @@
+import io
+import json
+import os
+import pty
+import tempfile
+import termios
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from bootstrap.cli import main
+from bootstrap.executor import Executor
+from bootstrap.human import ask_human
+from bootstrap.runtime import Journal, Limits, OpenAIModel, Runtime
+from bootstrap.worker import parse_graph
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@unittest.skipIf(os.geteuid() == 0, 'Local mode deliberately refuses root')
+class IntegrationTests(unittest.TestCase):
+    def test_real_state_and_worker_across_two_fresh_cycles(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            executor = Executor(folder, folder/'state', local=True)
+            initial = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'), seed_path=str(ROOT/'bootstrap.txt'))
+            class Model:
+                requests = []
+                def respond(self, instructions, messages, tools, max_output_tokens):
+                    self.requests.append(messages)
+                    index = len(self.requests)
+                    if index == 1:
+                        name = 'update_state'
+                        args = {'expected_revision': initial['revision'],
+                                'graph_turtle': '<urn:New> <urn:retained> "fixture observation" .',
+                                'seed': 'Enter at <urn:New>.', 'reason': 'mechanics test'}
+                    else:
+                        name = 'finish_cycle'
+                        args = {'summary': 'mechanics checked', 'continue_running': index == 2}
+                    return {'status': 'completed', 'output': [{'type': 'function_call',
+                        'name': name, 'call_id': f'call{index}', 'arguments': json.dumps(args)}]}
+            model = Model()
+            runtime = Runtime(model, executor, 'fixed', Journal(folder/'logs'),
+                              Limits(max_cycles=2, min_call_interval=0), emit=lambda t: None)
+            result = runtime.run()
+            self.assertEqual(result['cycles'], 2)
+            self.assertEqual(len(model.requests[-1]), 1)
+            self.assertIn('fixture observation', model.requests[-1][0]['content'])
+            self.assertTrue(model.requests[-1][0]['content'].startswith('Enter at <urn:New>.'))
+            active = folder/'state/current'
+            self.assertTrue(active.is_symlink())
+            self.assertEqual(len(parse_graph((active/'graph.ttl').read_text())), 1)
+            self.assertEqual((active/'bootstrap.txt').read_text(), 'Enter at <urn:New>.')
+
+    def test_cli_init_and_inspect_need_no_credentials(self):
+        with tempfile.TemporaryDirectory() as temp:
+            args = ['--local', '--workspace', str(ROOT), '--state-dir', str(Path(temp)/'state')]
+            output = io.StringIO()
+            with patch('sys.stdout', output):
+                self.assertEqual(main(['init', *args]), 0)
+                output.seek(0); output.truncate()
+                self.assertEqual(main(['inspect', *args]), 0)
+            state = json.loads(output.getvalue())
+            self.assertIn('q:Bootstrap', state['seed'])
+            self.assertGreater(len(parse_graph(state['graph'])), 0)
+
+
+class APITests(unittest.TestCase):
+    def test_official_sdk_posts_stateless_tool_request(self):
+        import httpx
+        from openai import OpenAI
+        requests = []
+        def respond(request):
+            requests.append(json.loads(request.content))
+            return httpx.Response(200, json={
+                'id': 'resp_test', 'object': 'response', 'created_at': 0,
+                'model': 'test-model', 'status': 'completed', 'output': [],
+                'usage': {'input_tokens': 2, 'output_tokens': 3, 'total_tokens': 5},
+            })
+        model = OpenAIModel('test-model', 'dummy-not-a-key')
+        model.client.close()
+        model.client = OpenAI(api_key='dummy-not-a-key', max_retries=0,
+                              http_client=httpx.Client(transport=httpx.MockTransport(respond)))
+        self.addCleanup(model.client.close)
+        result = model.respond('fixed instructions', [{'role': 'user', 'content': 'seed\ngraph'}], [], 1024)
+        self.assertEqual(result['usage']['total_tokens'], 5)
+        self.assertFalse(requests[0]['store'])
+        self.assertFalse(requests[0]['parallel_tool_calls'])
+        self.assertNotIn('previous_response_id', requests[0])
+        self.assertEqual(requests[0]['max_output_tokens'], 1024)
+
+
+class HumanTests(unittest.TestCase):
+    def test_typing_suspends_timeout_and_terminal_settings_are_restored(self):
+        master, slave = pty.openpty()
+        self.addCleanup(os.close, master)
+        stream = os.fdopen(slave, 'r')
+        self.addCleanup(stream.close)
+        original = termios.tcgetattr(slave)
+        result = []
+        errors = []
+        def run():
+            try:
+                result.append(ask_human('test', timeout=0.3, stdin=stream, stdout=io.StringIO()))
+            except Exception as error:
+                errors.append(error)
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        # Wait until noncanonical input is configured, rather than guessing startup latency.
+        deadline = time.monotonic()+2
+        while termios.tcgetattr(slave)[3] & termios.ICANON and time.monotonic() < deadline:
+            time.sleep(0.001)
+        os.write(master, 'é'.encode())
+        time.sleep(0.4)
+        still_waiting = thread.is_alive()
+        os.write(master, b'\n')
+        thread.join(2)
+        self.assertTrue(still_waiting)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(errors, [])
+        self.assertEqual(result, [{'status': 'answered', 'answer': 'é'}])
+        self.assertEqual(termios.tcgetattr(slave), original)
+
+    def test_idle_terminal_times_out(self):
+        master, slave = pty.openpty()
+        self.addCleanup(os.close, master)
+        with os.fdopen(slave, 'r') as stream:
+            result = ask_human('test', timeout=0.01, stdin=stream, stdout=io.StringIO())
+        self.assertEqual(result['status'], 'timeout')
