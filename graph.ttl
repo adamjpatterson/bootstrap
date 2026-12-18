@@ -2,24 +2,50 @@
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-q:Operation a rdfs:Class ; rdfs:comment "A procedure interpreted during a cycle." .
-q:State a rdfs:Class ; rdfs:comment "Information retained for subsequent work." .
-q:next a rdf:Property ; rdfs:comment "A subsequent operation; choose a relevant successor where several exist." .
-q:procedure a rdf:Property ; rdfs:comment "The instruction for an operation." .
-q:uses a rdf:Property ; rdfs:comment "Information used by an operation." .
-q:records a rdf:Property ; rdfs:comment "Information retained by an operation." .
+q:Operation a rdfs:Class ;
+    rdfs:comment "A procedure interpreted during a cycle." .
 
-q:Purpose a q:State ; rdfs:label "Explore a concrete question or task chosen with the human." .
-q:Continuation a q:State ; rdfs:label "Pending work and retained findings" ;
-    rdfs:comment "No substantive task has been selected yet." .
+q:State a rdfs:Class ;
+    rdfs:comment "Information retained for subsequent work." .
 
-q:Bootstrap a q:Operation ; q:next q:Orient ;
+q:Bootstrap a q:Operation ;
+    q:next q:Orient ;
     q:procedure "Read the current purpose, retained findings, and continuation. Follow the graph's procedures and relationships, including revisions made in earlier cycles." .
-q:Orient a q:Operation ; q:uses q:Purpose, q:Continuation ; q:next q:Act ;
-    q:procedure "Choose a concrete contribution to the purpose using the retained information and available resources. Ask the human when input would help select or clarify the work." .
-q:Act a q:Operation ; q:next q:Preserve ;
-    q:procedure "Carry out the selected contribution with the available tools. Assess the actual result and any implications for subsequent work or this process." .
-q:Preserve a q:Operation ; q:records q:Continuation ; q:next q:Act, q:Finish ;
-    q:procedure "Save consequential findings and pending work in the graph. Revise the seed or graph where useful. Continue working when needed, otherwise proceed to Finish." .
+
+q:next a rdf:Property ;
+    rdfs:comment "A subsequent operation; choose a relevant successor where several exist." .
+
+q:procedure a rdf:Property ;
+    rdfs:comment "The instruction for an operation." .
+
+q:records a rdf:Property ;
+    rdfs:comment "Information retained by an operation." .
+
+q:uses a rdf:Property ;
+    rdfs:comment "Information used by an operation." .
+
 q:Finish a q:Operation ;
     q:procedure "Call finish_cycle. Choose whether another fresh cycle would be useful or the run should stop." .
+
+q:Orient a q:Operation ;
+    q:next q:Act ;
+    q:procedure "Choose a concrete contribution to the purpose using the retained information and available resources. Ask the human when input would help select or clarify the work." ;
+    q:uses q:Continuation,
+        q:Purpose .
+
+q:Preserve a q:Operation ;
+    q:next q:Act,
+        q:Finish ;
+    q:procedure "Save consequential findings and pending work in the graph. Revise the seed or graph where useful. Continue working when needed, otherwise proceed to Finish." ;
+    q:records q:Continuation .
+
+q:Purpose a q:State ;
+    rdfs:label "Explore a concrete question or task chosen with the human." .
+
+q:Act a q:Operation ;
+    q:next q:Preserve ;
+    q:procedure "Carry out the selected contribution with the available tools. Assess the actual result and any implications for subsequent work or this process." .
+
+q:Continuation a q:State ;
+    rdfs:label "Pending work and retained findings" ;
+    rdfs:comment "No substantive task has been selected yet." .
