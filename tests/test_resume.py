@@ -54,12 +54,11 @@ class ResumeTests(unittest.TestCase):
                 self.load()
             self.executor.state[field] = original
 
-    def test_model_and_workspace_must_match(self):
+    def test_model_must_match_and_matching_revision_can_move(self):
         with self.assertRaisesRegex(ValueError, 'same model'):
             self.load('different-model')
         self.executor.state_dir = self.root/'other-state'
-        with self.assertRaisesRegex(ValueError, 'state directory'):
-            self.load()
+        self.assertEqual(self.load()['saved_state'], self.executor.state)
 
     def test_pending_tool_calls_are_not_silently_replayed(self):
         path = self.journal.directory/'checkpoint.json'
@@ -116,7 +115,7 @@ class ResumeTests(unittest.TestCase):
         with patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}), \
              patch('bootstrap.cli.OpenAIModel', return_value=model), patch('sys.stdout', io.StringIO()), \
              patch('sys.stderr', io.StringIO()):
-            code = main(['run', '--local', '--workspace', str(work), '--state-dir', str(work/'state'),
+            code = main(['run', '--local', '--home', str(work/'entity'), '--workspace', str(work), '--state-dir', str(work/'state'),
                          '--config', str(config), '--resume', str(old.directory),
                          '--log-dir', str(self.root/'new-logs')])
         self.assertEqual(code, 0)

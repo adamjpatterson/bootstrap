@@ -180,6 +180,9 @@ def shell_action(request):
 
 
 def dispatch(request):
+    if request["action"] == "prepare_workspace":
+        Path(request["workspace"]).mkdir(parents=True, exist_ok=True, mode=0o700)
+        return {"workspace": request["workspace"]}
     if request["action"] == "shell":
         return shell_action(request)
     return state_action(request)

@@ -17,8 +17,11 @@ fresh context from the latest saved seed and graph.
 
 Only the saved seed and graph carry information into a fresh cycle. The runtime
 keeps an execution log, but does not automatically feed it back to the model.
-The model chooses whether to retain a tool result, revise its procedure, ask the
-human, continue working, or finish. There is no required graph update per cycle.
+The model chooses what to retain, how to revise its procedure, whether to ask the
+human, and when to finish. The fixed instructions ask it to develop the graph each
+cycle through additions, revisions, connections, consolidation, or removal, including
+changes to the process guiding its own development. These choices belong to the
+model; the runtime does not impose a particular edit or graph structure.
 
 The initial graph is deliberately small:
 
@@ -51,30 +54,62 @@ RDFLib. Credentials and a model ID are supplied by the operator.
 
 ## Controlled local run
 
-Copy `runtime.example.toml` to ignored `runtime.toml`, set `model` to your API model
-ID, and remove `worker_user` for same-user testing. Set the API key in the environment
-variable named by `api_key_env` (default `OPENAI_API_KEY`).
+Each entity has a configurable home directory. The default is `.bootstrap/`:
+
+```text
+.bootstrap/
+├── runtime.toml          Operator configuration
+├── instructions.md       Fixed instructions for this entity
+├── state/
+│   ├── current → revisions/<revision>
+│   └── revisions/        Saved graph-and-seed pairs
+├── records/              Invocation logs and checkpoints
+└── work/                 Default shell workspace
+```
+
+Create the home and copy the example configuration into it. Set `model` to your
+API model ID and set the environment variable named by `api_key_env` (default
+`OPENAI_API_KEY`). Same-user testing uses `--local` and no `worker_user` setting.
 
 ```bash
-python -m bootstrap init --local --workspace .
-python -m bootstrap inspect --local --workspace .
-python -m bootstrap run --local --workspace . --config runtime.toml
+mkdir -p .bootstrap
+cp runtime.example.toml .bootstrap/runtime.toml
+python -m bootstrap init --local
+python -m bootstrap inspect --local
+python -m bootstrap run --local
 ```
+
+`init` imports the starting graph and seed, copies `instructions.md` into the home
+if absent, and creates the workspace. `run` also initializes an absent state.
+Subsequent runs use saved state and the home's instructions and configuration.
+The root graph, seed, and instructions are starting templates; edit the entity's
+`instructions.md` to change its fixed instructions for future invocations.
+
+Select another entity with `--home`:
+
+```bash
+python -m bootstrap run --local --home .entities/first
+```
+
+Set up its `runtime.toml` in the same way. Homes keep separate state, records, and
+default workspaces. To work in an existing project, set `workspace` in the entity's
+configuration or pass `--workspace`. A relative configured workspace resolves from
+the configuration file, so `workspace = ".."` selects the home's parent directory.
 
 Local mode refuses root and provides no user isolation. Use it for controlled tests.
 The normal deployment described below runs tools as a separate unprivileged account.
 
-Paths to initial inputs can be selected explicitly:
+Initial input files can be selected explicitly:
 
 ```bash
-python -m bootstrap run --local --config runtime.toml \
-  --instructions instructions.txt --seed bootstrap.txt --graph graph.ttl
+python -m bootstrap init --local --home .entities/first \
+  --instructions instructions.md --seed bootstrap.txt --graph graph.ttl
 ```
 
-Initial graph, seed, and instruction paths resolve from `--workspace`. Once the state
-is initialized, later invocations load the saved revision rather than reimporting the
-initial files. Use a new `--state-dir` for an independent experiment. `inspect` prints
-the active revision. `run` initializes an absent state directory automatically.
+Command-line paths resolve from the directory where you invoke the command, not
+from the shell workspace. `--config`, `--instructions`, `--state-dir`, and `--log-dir`
+can override the home's defaults. An explicit configuration or instruction file
+can remain outside the home when sharing operator settings across entities.
 
 ## Tools
 
@@ -91,10 +126,10 @@ existing triples; blank-node edits use a complete graph replacement. Updates nam
 the expected revision so stale edits fail without overwriting newer work. Atomic
 updates pair the seed and graph. Existing revisions remain in the state directory.
 
-The active files are `.bootstrap/current/graph.ttl` and
-`.bootstrap/current/bootstrap.txt`. `current` points to a saved revision directory;
+The active files are `.bootstrap/state/current/graph.ttl` and
+`.bootstrap/state/current/bootstrap.txt`. `current` points to a saved revision directory;
 one atomic pointer switch activates both files together. Earlier pairs and revision
-metadata remain in `.bootstrap/revisions/`. The root `graph.ttl` and `bootstrap.txt`
+metadata remain in `.bootstrap/state/revisions/`. The root `graph.ttl` and `bootstrap.txt`
 are initial inputs. Use `update_state` to change active state while preserving its
 revision history. Relative RDF links resolve from the original graph location,
 recorded through a Turtle base declaration.
@@ -120,7 +155,7 @@ API error, oversized input, or response without `finish_cycle` pauses execution 
 preserves the transcript in logs. Continue a paused cycle explicitly:
 
 ```bash
-python -m bootstrap run --local --config runtime.toml --resume /path/to/records-directory
+python -m bootstrap run --local --home .bootstrap --resume .bootstrap/records/INVOCATION
 ```
 
 Resume preserves the original instructions, conversation, and completed tool results;
@@ -149,19 +184,19 @@ All model-controlled reads and writes, including initial input reads and graph e
 run under that identity. The worker environment excludes the runtime's credentials.
 
 Install the package and its Python environment in a root-owned location outside
-worker-writable directories. Keep the fixed instruction file, runtime configuration,
-credential source, and logs there too. The working directory and mutable state belong
-to the worker. The worker must not have sudo, container-management sockets, access
+worker-writable directories. The runtime owns the entity home, `runtime.toml`,
+`instructions.md`, and `records/`; the worker owns only `state/` and `work/` (or its
+configured workspace). Give the worker traversal access to the home without write
+access to it. Precreate the worker-owned directories with the appropriate ownership.
+Keep API credentials accessible only to the runtime. The worker must not have sudo, container-management sockets, access
 to the credential source, or privilege-bypassing capabilities. Do not install the
 production runtime editable from a worker-writable source tree.
 
-For example, after those accounts, ownerships, and installation are configured:
+For example, after accounts, ownerships, installation, and initial state are configured:
 
 ```bash
 /opt/bootstrap/venv/bin/python -I -m bootstrap run \
-  --workspace /srv/bootstrap/work \
-  --config /etc/bootstrap/runtime.toml \
-  --instructions /etc/bootstrap/instructions.txt
+  --home /srv/bootstrap/entity
 ```
 
 A container can enclose the entire application without becoming an application
@@ -169,13 +204,15 @@ dependency. The runtime controls API calls; the model controls its seed and grap
 
 ## Logs and development
 
-Runtime logs default to `~/.local/state/graph-bootstrap/`, outside the workspace.
-Select another protected directory using `--log-dir` or `log_dir` in the config.
+Logs default to the selected home's `records/` directory. Select another protected
+directory using `--log-dir` or `log_dir` in the config; a configured relative path
+resolves from the configuration file.
 Each invocation records input snapshots, model outputs and usage, tool calls and
 results, revision IDs, and completion or pause reasons. A checkpoint preserves
 in-cycle input for diagnosis. Logs can contain sensitive task data; they are not
-publication artifacts. No API key is intentionally logged. Use the same log directory
-for runtimes sharing state so the runtime lock prevents concurrent execution.
+publication artifacts. No API key is intentionally logged. A runtime-owned lock in the
+entity home prevents concurrent invocations of that entity, independently of the
+records directory.
 
 ```bash
 python -m pip install -e ".[dev]"

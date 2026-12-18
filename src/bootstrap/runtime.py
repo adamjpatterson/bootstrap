@@ -95,15 +95,13 @@ def load_resume(directory, executor, model, local):
                     saved = candidate
     if not configuration or configuration.get("model") != model:
         raise ValueError("Resume requires the same model as the paused run")
-    if configuration.get("state_dir") != str(executor.state_dir):
-        raise ValueError("Resume state directory does not match; select the original workspace")
     if configuration.get("local") != local:
         raise ValueError("Resume execution mode does not match the paused run")
     if configuration.get("worker_user") != getattr(executor, "worker_user", None):
         raise ValueError("Resume worker identity does not match the paused run")
     current = executor.call("read_state")
     if not saved or any(saved.get(key) != current.get(key) for key in ("revision", "seed", "graph")):
-        raise ValueError("Saved graph or seed changed after this transcript; start a fresh cycle instead")
+        raise ValueError("Saved graph or seed changed after this transcript or belongs to another entity; start a fresh cycle instead")
     return {**checkpoint, "source": str(directory), "saved_state": current}
 
 

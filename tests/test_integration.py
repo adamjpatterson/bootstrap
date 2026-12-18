@@ -92,7 +92,7 @@ class IntegrationTests(unittest.TestCase):
 
     def test_cli_init_and_inspect_need_no_credentials(self):
         with tempfile.TemporaryDirectory() as temp:
-            args = ['--local', '--workspace', str(ROOT), '--state-dir', str(Path(temp)/'state')]
+            args = ['--local', '--home', str(Path(temp)/'entity'), '--workspace', str(ROOT), '--state-dir', str(Path(temp)/'state')]
             output = io.StringIO()
             with patch('sys.stdout', output):
                 self.assertEqual(main(['init', *args]), 0)

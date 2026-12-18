@@ -23,8 +23,10 @@ Executor launches a fixed trusted worker.py through the selected interpreter wit
 fixed unprivileged account. Local mode is an explicit non-root development option
 and provides no user isolation.
 
-Install the runtime, interpreter environment, instructions, config, and log directory
-outside worker-writable directories. The runtime's import paths and working directory
+The runtime owns the entity home, instructions.md, runtime.toml, records/, and
+.runtime.lock. The worker owns state/ and its configured workspace. Keep the home
+traversable but not writable by the worker. Install the runtime and interpreter
+environment outside worker-writable directories. The runtime's import paths and working directory
 must also be trusted. Launch production with `python -I -m bootstrap` to exclude
 the current directory and PYTHONPATH from module discovery. No Docker socket, sudo access, runtime credentials, or powerful
 capabilities belong to the worker. Initial graph and seed reads happen as the worker,
@@ -40,7 +42,8 @@ An API failure may still be billable; do not automatically retry it. Keep comple
 paused, incomplete, and failed observations distinct. Pauses retain the transcript
 in runtime-owned logs. Explicit --resume restores a paused cycle without rerunning
 completed tools and grants the current invocation's call allowance. Check model,
-identity, state directory, revision, and saved graph/seed text before resuming.
+execution identity, revision, and saved graph/seed text before resuming. A relocated
+home may resume matching state without rewriting historical records.
 Use the checkpoint's original instructions. Start fresh after cycle completion;
 do not carry the resumed transcript across that boundary. Without --resume, launching
 again starts from saved graph state. Uncertain tool completion requires inspection.
@@ -60,3 +63,19 @@ launch arguments without requiring root. An actual root-to-worker deployment
 and a paid live model run still require operator setup. Do not report either as
 verified by the local suite. The OpenAI SDK request test uses an in-memory HTTP
 transport, not an API call.
+
+## Entity homes and instruction experiments
+
+--home selects one entity; its default state and record paths are state/ and
+records/. Configuration and fixed instructions are entity-local. The default shell
+workspace is work/; an operator may select an existing project instead. Initial
+input CLI paths resolve from the invocation directory. Runtime config workspace
+and log_dir paths resolve from that config's directory. Never silently initialize
+new state over an older flat layout.
+
+The Development section of instructions.md requests graph development each cycle.
+This is an experimental instruction, not a finish_cycle validation rule. Keep it
+separate from the cycle protocol so its effects can be compared independently.
+Tests of entity isolation or file movement do not establish graph-development
+benefits. Copying or relocating a home must preserve symlinks and saved graph/seed
+text; do not rewrite raw logs to conceal original locations.

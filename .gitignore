@@ -10,3 +10,5 @@ build/
 .bootstrap/
 runtime.toml
 runs/
+
+.entities/

@@ -1,7 +1,6 @@
-"""Command-line entry point for initialization, inspection, and execution."""
+"""Command-line entry point for entity homes and model execution."""
 import argparse
 import fcntl
-import hashlib
 import json
 import os
 import sys
@@ -14,19 +13,41 @@ from .executor import Executor
 from .runtime import Journal, Limits, OpenAIModel, Runtime, load_resume
 
 
+def absolute(path):
+    return Path(path).expanduser().absolute()
+
+
 def parser():
     result = argparse.ArgumentParser(description="Bootstrap fresh model contexts from a mutable graph and seed")
     result.add_argument("command", choices=("init", "inspect", "run"))
-    result.add_argument("--config", type=Path)
+    result.add_argument("--home", type=Path, default=Path(".bootstrap"), help="Entity home (default: .bootstrap)")
+    result.add_argument("--config", type=Path, help="Override the entity runtime.toml")
     result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
-    result.add_argument("--workspace", type=Path, default=Path.cwd())
+    result.add_argument("--workspace", type=Path, help="Shell workspace (default: <home>/work)")
     result.add_argument("--graph", type=Path, default=Path("graph.ttl"))
     result.add_argument("--seed", type=Path, default=Path("bootstrap.txt"))
-    result.add_argument("--instructions", type=Path, default=Path("instructions.txt"))
-    result.add_argument("--state-dir", type=Path)
-    result.add_argument("--log-dir", type=Path)
+    result.add_argument("--instructions", type=Path, help="Override the entity instructions.md")
+    result.add_argument("--state-dir", type=Path, help="Override <home>/state")
+    result.add_argument("--log-dir", type=Path, help="Override <home>/records")
     result.add_argument("--local", action="store_true", help="Same-user controlled tests; refuses root")
     return result
+
+
+def instruction_text(home, source=None):
+    target = home / "instructions.md"
+    if source is not None:
+        path = absolute(source)
+    elif target.exists():
+        path = target
+    else:
+        path = Path.cwd() / "instructions.md"
+    text = path.read_text(encoding="utf-8")
+    if not text.strip():
+        raise ValueError("Runtime instructions must not be empty")
+    if not target.exists():
+        target.write_text(text, encoding="utf-8")
+        target.chmod(0o600)
+    return text
 
 
 def main(argv=None):
@@ -34,52 +55,65 @@ def main(argv=None):
     try:
         if args.resume and args.command != "run":
             raise ValueError("--resume is only available with run")
-        config = tomllib.loads(args.config.read_text()) if args.config else {}
-        allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "log_dir", "tool_timeout", "output_limit", "limits"}
+        home = absolute(args.home)
+        config_path = absolute(args.config) if args.config else home / "runtime.toml"
+        config = tomllib.loads(config_path.read_text()) if config_path.exists() else {}
+        if args.config and not config_path.exists():
+            raise ValueError(f"Configuration does not exist: {config_path}")
+        allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "workspace",
+                   "log_dir", "tool_timeout", "output_limit", "limits"}
         unknown = config.keys() - allowed
         if unknown:
             raise ValueError("Unknown configuration fields: " + ", ".join(sorted(unknown)))
-        workspace = args.workspace.absolute()
-        state_dir = args.state_dir.absolute() if args.state_dir else workspace / ".bootstrap"
+        if args.workspace:
+            workspace = absolute(args.workspace)
+        elif config.get("workspace"):
+            workspace = absolute(config_path.parent / config["workspace"])
+        else:
+            workspace = home / "work"
+        state_dir = absolute(args.state_dir) if args.state_dir else home / "state"
+        if not args.state_dir and (home / "current").exists() and not (state_dir / "current").exists():
+            raise ValueError("Existing state is directly under the home; move it into state/ or select --state-dir explicitly")
         executor = Executor(workspace, state_dir, config.get("worker_user"), args.local,
                             config.get("tool_timeout", 60), config.get("output_limit", 32000))
         limits = Limits(**config.get("limits", {})).validate()
-        resolve = lambda p: p if p.is_absolute() else workspace / p
-        if args.command == "init":
-            state = executor.call("initialize", graph_path=str(resolve(args.graph)), seed_path=str(resolve(args.seed)))
-            print(json.dumps({"revision": state["revision"], "state_dir": str(state_dir)}))
-            return 0
         if args.command == "inspect":
             print(json.dumps(executor.call("read_state"), ensure_ascii=False, indent=2))
             return 0
+        home.mkdir(parents=True, exist_ok=True, mode=0o755)
+        if args.command == "init":
+            instruction_text(home, args.instructions)
+            executor.call("prepare_workspace")
+            state = executor.call("initialize", graph_path=str(absolute(args.graph)), seed_path=str(absolute(args.seed)))
+            print(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
+            return 0
         if not config.get("model"):
-            raise ValueError("Set model in runtime.toml")
+            raise ValueError(f"Set model in {home / 'runtime.toml'}, or provide --config")
         key = os.environ.get(config.get("api_key_env", "OPENAI_API_KEY"))
         if not key:
             raise ValueError("The configured API key environment variable is not set")
-        log_dir = args.log_dir or Path(config.get("log_dir", str(Path.home() / ".local/state/graph-bootstrap")))
-        log_dir = log_dir.expanduser().absolute()
+        configured_logs = config.get("log_dir")
+        log_dir = absolute(args.log_dir) if args.log_dir else (
+            absolute(config_path.parent / configured_logs) if configured_logs else home / "records")
         log_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-        # The lock is runtime-owned. Parallel runtimes must use the same log directory.
-        lock_name = hashlib.sha256(str(state_dir).encode()).hexdigest()[:24]
-        with (log_dir / (lock_name + ".lock")).open("a") as lock:
+        # Operator-owned home lock is independent of the configurable records directory.
+        with (home / ".runtime.lock").open("a") as lock:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as error:
-                raise ValueError("Another runtime owns this state directory") from error
+                raise ValueError("Another runtime owns this entity home") from error
             resume = None
             if args.resume:
                 resume = load_resume(args.resume, executor, config["model"], args.local)
                 instructions = resume["instructions"]
             else:
-                executor.call("initialize", graph_path=str(resolve(args.graph)), seed_path=str(resolve(args.seed)))
-                instructions = resolve(args.instructions).read_text(encoding="utf-8")
-            if not instructions.strip():
-                raise ValueError("Runtime instructions must not be empty")
+                instructions = instruction_text(home, args.instructions)
+                executor.call("prepare_workspace")
+                executor.call("initialize", graph_path=str(absolute(args.graph)), seed_path=str(absolute(args.seed)))
             journal = Journal(log_dir / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]))
-            journal.event("configuration", model=config["model"], local=args.local,
+            journal.event("configuration", model=config["model"], local=args.local, home=str(home),
                           worker_user=config.get("worker_user"), state_dir=str(state_dir),
-                          instructions=instructions)
+                          workspace=str(workspace), instructions=instructions, config=config)
             print(f"Records: {journal.directory}", file=sys.stderr, flush=True)
             model = OpenAIModel(config["model"], key, config.get("reasoning_effort"))
             runtime = Runtime(model, executor, instructions, journal, limits)
@@ -89,7 +123,7 @@ def main(argv=None):
                 journal.event("interrupted")
                 print(f"Interrupted. Records: {journal.directory}")
                 return 130
-            print(json.dumps({**result, "records": str(journal.directory)}))
+            print(json.dumps({**result, "home": str(home), "records": str(journal.directory)}))
             return 2 if result["status"] == "paused" else 0
     except (ValueError, TypeError, OSError, RuntimeError) as error:
         print(f"bootstrap: {error}", file=sys.stderr)
