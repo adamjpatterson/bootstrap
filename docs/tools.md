@@ -1,6 +1,6 @@
 # Tool reference
 
-The Host supplies these five tools through the OpenAI function-calling interface.
+The Host supplies these six tools through the OpenAI function-calling interface.
 The graphs guide their use; they do not define or replace their implementations.
 `update_state` and `read_state` operate only on the editable process graph, not
 the Host-owned `system.ttl`. Instruction priority and ownership are described in
@@ -240,6 +240,70 @@ With the default `human_timeout = 0`, input waits for Enter. Ctrl-D on an empty
 line skips the question. A positive timeout applies until typing begins; afterward
 the human can finish typing and press Enter without that deadline. The answer
 enters the current conversation. It is not saved in the graph automatically.
+
+## `reflect`
+
+Queue a model-authored prompt as a separate message for the next model request.
+The original tool call and acknowledgement stay in context: the model can see
+that the question came from its own earlier response.
+
+### Arguments
+
+| Argument | Type | Meaning |
+| --- | --- | --- |
+| `prompt` | string | Nonempty self-authored prompt, preserved exactly |
+| `role` | string | Message role chosen from the Operator's `reflection_roles`; default allowed list is `["user"]` |
+
+### Returned fields
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `status` | string | `queued`: the prompt will be appended after this response's tool results |
+| `role` | string | Accepted message role |
+| `source_call_id` | string | Identifier of the originating `reflect` call |
+| `authored_by` | string | `model`: records authorship rather than presenting it as a human question |
+
+All four fields are present on success. The return value acknowledges delivery
+preparation; it is not a model-generated reflection answer.
+
+### Example
+
+```json
+{"prompt": "What does the preceding result establish, and should I change the next action?", "role": "user"}
+```
+
+### Errors and behavior
+
+The next request retains the preceding tool results, the model's original
+`reflect` call, and its matching `function_call_output`. After acknowledging
+all calls in the response, the Host appends the prompt as a separate message
+with the selected role. Multiple queued prompts preserve call order. The prompt
+text is not rewritten or duplicated in the acknowledgement.
+
+The Host does not call another model inside the tool. The next ordinary request
+responds to the inserted prompt, using the normal call and rate limits. If a
+limit pauses execution first, the prompt and its origin remain in the checkpoint.
+Resume sends that saved conversation without rerunning `reflect`. A completed
+cycle discards the exchange unless the model retained relevant information in
+its graph or artifacts.
+
+Missing/extra arguments, blank or non-string prompts, and roles outside the
+Operator's allowlist return errors without inserting a message. Do not combine
+`reflect` with `finish_cycle` in one response: that reflection is rejected rather
+than being silently discarded at the cycle boundary.
+
+`events.jsonl` contains the original request, tool acknowledgement, and a
+`reflection_queued` event with `source_call_id`, `role`, `prompt`, and `authored_by`.
+This event means the message was appended for a subsequent request, not that the
+provider has already received it. Later API response events contain public text
+and subsequent tool calls. Verbose progress shows a bounded prompt preview.
+These records expose the self-prompt exchange, not private internal reasoning.
+
+The [Responses API reference](https://developers.openai.com/api/reference/resources/responses/methods/create)
+defines the supported message roles; the
+[function-calling guide](https://developers.openai.com/api/docs/guides/function-calling)
+describes returning results with matching call identifiers. Whether role
+assignment improves steering is a research question, not a tool guarantee.
 
 ## `finish_cycle`
 

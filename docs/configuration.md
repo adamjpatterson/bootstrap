@@ -27,18 +27,26 @@ These settings appear before the `[limits]` table.
 | `model` | string | Required for `run` | OpenAI model identifier; must match the original model when resuming |
 | `api_key_env` | string | `"OPENAI_API_KEY"` | Name of the environment variable containing the credential; put the key in the environment, not this file |
 | `reasoning_effort` | string | Omitted from the API request | Reasoning effort sent to OpenAI; supported values depend on the selected model |
+| `reflection_roles` | array of strings | `["user"]` | Nonempty, duplicate-free list of roles allowed for `reflect`: `user`, `assistant`, `developer`, or `system`; the tool schema exposes this list |
 | `worker_user` | string | Unset | Existing non-root Linux account for separate-user execution; required without `--local` and must be unset with `--local` |
 | `workspace` | string | `<home>/work/` | Shell starting directory; relative configured paths resolve from the configuration file’s directory |
 | `log_dir` | string | `<home>/records/` | Parent directory for invocation records; relative configured paths resolve from the configuration file’s directory |
 | `tool_timeout` | number | `60` | Positive, finite seconds allowed for a shell command before timeout handling |
 | `output_limit` | integer | `32000` | Positive byte limit read from each captured shell output stream for its returned result |
 
-`init`, `inspect`, and `migrate` do not make model calls and do not require a model
+`init`, `inspect`, `migrate`, and `adopt-system-graph` do not make model calls and do not require a model
 or API key. Separate-user execution requires starting the Host as root; see
 [deployment](deployment.md) for ownership and permissions.
 
 The shell output limit applies separately to stdout and stderr. It limits the
 returned output, not how much a command can write to temporary capture files.
+
+Reflection prompts use ordinary model requests and the same call, rate, input,
+and output limits. No API request occurs inside the tool handler. Allowing
+`system` or `developer` lets model-authored text enter those roles; it can change
+how instructions are interpreted. The immutable Host graph and native spending
+controls remain separate from that text. Provider/model support still applies.
+See [`reflect`](tools.md#reflect) for message ordering and provenance.
 
 ## `[limits]`
 

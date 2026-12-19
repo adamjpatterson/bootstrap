@@ -178,3 +178,25 @@ entity lock and refuses pending legacy migrations. Resume uses its checkpoint's
 complete original instruction string, including the bootstrap when applicable.
 The original Markdown template is retained only as tests/fixtures/instructions.md
 for compatibility tests and comparison of instruction text.
+
+## Self-prompt reflection
+
+reflect queues a model-authored prompt, not a hidden API request. Keep its native
+function call and matched output in the transcript. Complete all tool outputs
+before appending role messages, preserve prompt/call order, and reject reflection
+combined with finish_cycle. Reflection prompts use the normal request loop,
+input measurement, rate gate, and call allowances. Pauses retain queued prompts;
+fresh cycles discard them along with other transient messages.
+
+reflection_roles is an Operator-owned nonempty allowlist, defaulting to user.
+Expose the same roles in the tool schema and validate them again in the handler.
+A model-authored system/developer message requires explicit opt-in and can affect
+instruction interpretation; it does not grant access to runtime credentials or
+change the spending controls. Log reflection_queued with prompt, role, and source
+call ID. This records an observable message exchange, not internal reasoning.
+
+The reviewed local reflection smoke test completed two fresh cycles in ten API
+calls, with one model-authored user-role self-prompt per cycle followed by a graph
+update. Logs and the final checkpoint retained the originating calls, matched
+acknowledgements, and exact prompts. This verifies the exchange, not a causal
+benefit from message-role changes. Keep raw trial records private under runs/.

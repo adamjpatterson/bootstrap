@@ -20,12 +20,17 @@ The starting process is:
 The dashed arrow shows the Host starting another cycle when continuation is
 requested and limits permit. It is not a `q:next` relationship in the graph.
 
-`q:Orient` chooses work. `q:Act` takes one tool action, then `q:Reflect` assesses
-the result before choosing another action or proceeding to `q:Preserve`.
+`q:Orient` chooses work. `q:Act` takes one tool action, then `q:Reflect` calls
+`reflect` with a self-authored prompt about its result. The Host acknowledges the
+call and inserts the prompt under the chosen allowed message role (by default,
+`user`). The next model response chooses another action or proceeds to
+`q:Preserve`. The originating call stays in context so the model can see that
+it authored the prompt.
 Preservation saves consequential findings and process revisions, checks update
 results, and resolves failed or conflicting writes. It can return to `q:Act`
 for further work or proceed to `q:Finish`, which calls `finish_cycle`. A successful save does not require another revision simply to
-record the save. Reflection is a graph procedure, not a separate Host tool.
+record the save. The graph guides reflection-tool use; the Host does not require
+the model to use it.
 The model can change these operations, their relationships, and the entry-point
 target. Existing entities keep their saved procedures; this starting workflow
 applies when initializing from the revised template.
@@ -101,6 +106,7 @@ for arguments, example calls, results, and failure behavior.
 | `update_state` | Save graph additions/removals or a replacement graph |
 | `shell` | Run Bash in the configured workspace, with a timeout and captured output |
 | `ask_human` | Ask a terminal question; Enter submits the answer |
+| `reflect` | Queue a self-authored prompt under an allowed message role for the next model request |
 | `finish_cycle` | Start a fresh cycle or stop, after saving needed information |
 
 `read_state` and `update_state` return the exact graph snapshot path, shell

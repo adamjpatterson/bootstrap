@@ -54,7 +54,9 @@ file or alter the API instructions. In separate-user deployment, protect the Hos
 file from worker shell writes as well. Same-user local mode does not enforce that
 filesystem boundary. The model can revise its process, including its entry-point
 target, while Host instructions and native tool definitions remain fixed for the
-invocation.
+invocation. `reflect` may append model-authored messages under roles allowed by
+the Operator; it does not rewrite `system.ttl` or replace the API instructions
+string. Higher-priority roles require explicit Operator configuration.
 
 The Host does not execute the procedural edges as a state machine. The model
 interprets them; changing the representation does not add path enforcement.
@@ -106,5 +108,7 @@ new instructions. `--system-graph` is rejected with `--resume`.
 Automated tests verify graph validation, instruction preservation, atomic adoption,
 legacy compatibility, fresh-cycle loading, and separation between Host instructions
 and conflicting editable statements. They do not establish that a model will
-interpret graph-form instructions better than Markdown. A bounded separate-user
-live comparison remains the next practical check.
+interpret graph-form instructions better than Markdown. A separate-user smoke
+test completed two fresh cycles in eight API calls with graph-form Host
+instructions and verified permissions. That establishes an operational handoff,
+not an advantage over Markdown.

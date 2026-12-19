@@ -181,6 +181,30 @@ written by the model.
 - How can broad model control coexist with explicit Operator overrides and a
   dependable budget boundary?
 
+## Recursive self-prompting
+
+The `reflect` tool makes a model-authored prompt available as a new message under
+an Operator-allowed role. Its originating call and matching acknowledgement stay
+in context. Preserving that origin matters: the model sees that it selected the
+question rather than receiving an unexplained external instruction.
+
+**Hypothesis:** changing the role in which a self-authored prompt is encountered
+may help the model steer subsequent work. Possible contributions include role
+assignment, repetition, the prompt's content, and recognition of self-authorship.
+The initial implementation retains all of these; it does not establish which
+contributes to any observed effect. The editable graph guides when to use the
+tool, while the Host leaves that choice unenforced.
+
+### Open questions
+
+- Does a self-authored prompt inserted as a user message change later actions
+  compared with the same text returned only as a tool result?
+- What changes when the originating call remains visible versus when authorship
+  is omitted? This would be a different experimental condition, not the default.
+- Does reflection produce useful reconsideration, repeated restatement, or loops
+  that consume the call allowance?
+- Which effects persist in later cycles through model-authored graph revisions?
+
 ## Continuing the inquiry
 
 Practical runs can expose missing mechanisms before more formal comparisons are

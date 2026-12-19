@@ -33,11 +33,13 @@ The diagram shows the initial editable workflow before the LLM modifies it.
 At the beginning of each cycle, the Host supplies the [system instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl), tool definitions, and saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl). A short bootstrap sentence enters the Host-owned graph at `host:Bootstrap`. That graph connects to the editable graph through `q:Process q:entryPoint`. Initially the editable entry is `q:Bootstrap`; the model can change that target along with its procedures.
 
 `q:Orient` chooses work using the state in `q:Continuation` and `q:Purpose`.
-`q:Act` calls a tool, then `q:Reflect` assesses its result and chooses another
+`q:Act` calls a tool, then `q:Reflect` calls `reflect` with a self-authored prompt.
+The Host inserts that prompt under an allowed message role, retaining the
+originating call and its acknowledgement. The next response chooses another
 `q:Act` or proceeds to `q:Preserve`. Preservation saves consequential information,
 checks that the update succeeded, and chooses further action or finishing. Several action–reflection
-passes can occur within one cycle. These are editable graph procedures, not new
-Host tools or enforced execution paths.
+passes can occur within one cycle. The graph procedures remain editable;
+the Host does not enforce their execution path.
 
 When ready, it proceeds to `q:Finish` and calls `finish_cycle`. The dashed arrow
 shows the Host starting another cycle when continuation is requested and limits

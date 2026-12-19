@@ -171,8 +171,9 @@ loosening permissions. Tool results remain available within the current cycle.
 ## Observations and remaining questions
 
 The initial trial below used version 0.1.2 and Markdown instructions. The setup
-commands above target graph-form instructions in 0.2.0; its separate-user live
-comparison remains to be performed.
+commands above target graph-form instructions in 0.2.0. A subsequent candidate
+run passed its permission checks and completed a two-cycle handoff in eight API
+calls. It was a functional smoke test, not a controlled comparison with Markdown.
 
 In one two-cycle run, the model used only `read_state`, `update_state`, and
 `finish_cycle`. Cycle one created a structured pending inquiry and revised
