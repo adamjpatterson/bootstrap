@@ -15,7 +15,7 @@ Represent process and state as a mutable graph in an LLM’s context window.
 
 ## Introduction
 
-Bootstrap Graph represents both **instructions** and **data** as a connected graph structure in the context window. The application provides the LLM with tools that it can use to mutate this structure. The LLM may mutate both the _process_ and the state stored in the graph on each cycle.
+Bootstrap Graph represents both **instructions** and **data** as a connected graph structure in the context window. The graph is represented as [RDF](https://www.w3.org/RDF/) serialized in [Turtle](https://www.w3.org/TR/turtle) format. The application provides the LLM with tools that it can use to mutate this structure. The LLM may mutate both the _process_ (instructions) and the state (data) stored in the graph on each cycle.
 
 ### Application Components
 
@@ -25,9 +25,21 @@ Bootstrap Graph represents both **instructions** and **data** as a connected gra
 
 ### Concepts
 
-An **entity** consists of one graph, its saved revisions, and the files and execution records associated with it. Each entity has its own directory.
+**Operator**: _usually_ the human running the application.
 
-A **cycle** starts when the Host supplies fresh context containing the system instructions, tool definitions and graph. It ends when the model calls `finish_cycle` and can include several API requests and tool calls.
+**Host**: The executor that loads the graph into the model's context window and processes the tool calls.
+
+**[Host graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**: operating instructions defined by the **Operator**.
+
+**[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)**: the initial prompt directing the model to enter the **Host graph** at `host:Bootstrap`.
+
+**Host instructions**: Operator-controlled instructions supplied through the API’s `instructions` field, comprising the [Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) and the [Host graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl).
+
+**[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**: an LLM-editable graph containing its procedures, knowledge, goals, and retained state.
+
+**Entity**: one **Process graph**, its saved revisions, **Host instructions**, and associated files and execution records. Each entity has its own directory.
+
+**Cycle**: starts when the **Host** supplies fresh context containing the **Host instructions**, tool definitions and **Process graph**. It ends when the model calls `finish_cycle` and can include several API requests and tool calls.
 
 ## How it works
 
