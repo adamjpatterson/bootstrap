@@ -17,12 +17,13 @@ def element(parent, name, **attributes):
     return ET.SubElement(parent, f'{{{NS}}}{name}', {k.replace('_', '-'): str(v) for k, v in attributes.items()})
 
 
-def canvas(width, height, title, description):
+def canvas(width, height, title, description, background=True):
     svg = ET.Element(f'{{{NS}}}svg', {'viewBox': f'0 0 {width} {height}',
         'width': str(width), 'height': str(height), 'role': 'img', 'aria-labelledby': 'title description'})
     element(svg, 'title', id='title').text = title
     element(svg, 'desc', id='description').text = description
-    element(svg, 'rect', width=width, height=height, fill='#ffffff', rx=8)
+    if background:
+        element(svg, 'rect', width=width, height=height, fill='#ffffff', rx=8)
     defs = element(svg, 'defs')
     for name, color in [('arrow', INK), ('restart', BLUE)]:
         marker = element(defs, 'marker', id=name, viewBox='0 0 10 10', refX=9, refY=5,
@@ -70,7 +71,8 @@ def save(svg, name):
 def workflow():
     svg = canvas(760, 800, 'Starting graph workflow',
         'q:Bootstrap, q:Orient, q:Act, q:Preserve, and q:Finish from top to bottom. '
-        'Act and Preserve form the tool-use loop. A dashed runtime restart returns Finish to Bootstrap in fresh context.')
+        'Act and Preserve form the tool-use loop. A dashed runtime restart returns Finish to Bootstrap in fresh context.',
+        background=False)
     element(svg, 'rect', x=110, y=280, width=340, height=320, rx=8,
             fill='#f8fafc', stroke='#cbd5e1', stroke_width=2)
     arrow(svg, [(300,104),(300,170)])
