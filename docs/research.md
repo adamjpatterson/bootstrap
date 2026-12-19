@@ -117,6 +117,51 @@ configuration, rather than RDF triple order as a semantic property.
 - Does ordering affect the model's use of the graph independently of any cache
   savings?
 
+## Model-selected configuration
+
+A configuration node in the graph could let the model request the next cycle's
+model and provider-exposed inference settings, including temperature, reasoning
+effort, sampling controls, and output limits. A revision made in cycle 100 could
+therefore change the configuration used for the first response in cycle 101,
+including the response that selects tool calls. It would not change settings
+retroactively for a response already generated.
+
+**Hypothesis:** revising inference settings alongside procedures and knowledge
+may help the model vary its approach as the inquiry develops. Temperature is a
+particular candidate: investigate whether changing sampling variability helps
+exploration, consolidation, or recovery from an unproductive direction.
+
+The graph could also request how its content is assigned to message roles, such
+as system, user, or assistant where the API permits. Currently the graph is a user
+message and fixed Host instructions are supplied separately. Role assignment
+would be a distinct change from editing the graph's procedural content.
+
+The intended direction is broad model discretion under Operator-defined controls.
+The Operator could restrict or override settings, particularly model selection,
+spending limits, and call rates. Requests must fit the selected provider's role
+protocol and supported parameter combinations.
+
+The model needs to know the effective configuration, not just what it requested.
+The Host could supply that information as graph data or in a separate contextual
+message, including settings that were rejected, overridden, or left at provider
+defaults. Host-reported configuration should remain distinguishable from requests
+written by the model.
+
+### Open questions
+
+- Does choosing temperature or other settings improve subsequent work compared
+  with a fixed configuration?
+- Which settings should apply only at fresh-cycle boundaries, and could any
+  usefully change between calls within a cycle?
+- How should the Host expose effective settings without treating an unspecified
+  provider default as a known numeric value?
+- How should the Host handle unsupported requests or a switch to a model with
+  different parameter and tool capabilities?
+- What does changing message-role assignment contribute beyond changing the
+  instructions themselves?
+- How can broad model control coexist with explicit Operator overrides and a
+  dependable budget boundary?
+
 ## Continuing the inquiry
 
 Practical runs can expose missing mechanisms before more formal comparisons are
