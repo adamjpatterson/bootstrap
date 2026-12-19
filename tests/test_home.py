@@ -37,6 +37,30 @@ class EntityHomeTests(unittest.TestCase):
         (home/'runtime.toml').write_text('model="test-model"\n' + extra +
             '\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
 
+    def test_interrupted_instruction_install_can_be_retried(self):
+        from bootstrap_graph.cli import instruction_text
+
+        home = self.root / "entity"
+        home.mkdir()
+        target = home / "instructions.md"
+        original_replace = os.replace
+
+        def fail_install(source, destination):
+            if Path(destination) == target:
+                self.assertEqual(Path(source).read_text(), (TEMPLATES / "instructions.md").read_text())
+                raise OSError("simulated interrupted installation")
+            return original_replace(source, destination)
+
+        with patch("bootstrap_graph.cli.os.replace", side_effect=fail_install):
+            with self.assertRaisesRegex(OSError, "interrupted installation"):
+                instruction_text(home, TEMPLATES / "instructions.md")
+        self.assertFalse(target.exists())
+        self.assertEqual(list(home.iterdir()), [])
+        text = instruction_text(home, TEMPLATES / "instructions.md")
+        self.assertEqual(text, (TEMPLATES / "instructions.md").read_text())
+        self.assertEqual(target.read_text(), text)
+        self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+
     def test_two_homes_have_independent_revisions_and_workspaces(self):
         homes = [self.root/'first', self.root/'second']
         for home in homes:

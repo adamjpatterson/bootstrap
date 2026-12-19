@@ -102,6 +102,34 @@ class ProgressTests(unittest.TestCase):
 
 @unittest.skipIf(os.geteuid()==0,'Local mode refuses root')
 class ProgressCLITests(unittest.TestCase):
+    def test_closed_verbose_stream_preserves_response_and_cycle_completion(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp) / "entity"
+            home.mkdir()
+            (home / "runtime.toml").write_text('model="test-model"\n[limits]\nmin_call_interval=0\n')
+            stdout, stderr = io.StringIO(), io.StringIO()
+            message = {"type": "message", "role": "assistant",
+                       "content": [{"type": "output_text", "text": "Public contribution"}]}
+
+            class ClosingModel(ScriptedModel):
+                def respond(self, *args, **kwargs):
+                    stderr.close()
+                    return super().respond(*args, **kwargs)
+
+            model = ClosingModel([response(message, finish(False))])
+            with patch.dict(os.environ, {"OPENAI_API_KEY": "dummy-not-a-key"}), \
+                 patch("bootstrap_graph.cli.OpenAIModel", return_value=model), \
+                 patch("sys.stdout", stdout), patch("sys.stderr", stderr):
+                self.assertEqual(main(["run", "--local", "--verbose", "--home", str(home),
+                                       "--graph", str(TEMPLATES / "graph.ttl"),
+                                       "--instructions", str(TEMPLATES / "instructions.md")]), 0)
+            result = json.loads(stdout.getvalue())
+            self.assertEqual(result["reason"], "model_requested_stop")
+            records = Path(result["records"])
+            events = [json.loads(line) for line in (records / "events.jsonl").read_text().splitlines()]
+            self.assertTrue(any(event["event"] == "cycle_finished" for event in events))
+            self.assertIn("Public contribution", (records / "events.jsonl").read_text())
+
     def test_verbose_cli_keeps_final_json_on_stdout_and_progress_on_stderr(self):
         with tempfile.TemporaryDirectory() as temp:
             for verbose in (False,True):

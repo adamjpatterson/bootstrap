@@ -50,8 +50,7 @@ def instruction_text(home, source=None):
     if not text.strip():
         raise ValueError("Runtime instructions must not be empty")
     if not target.exists():
-        target.write_text(text, encoding="utf-8")
-        target.chmod(0o600)
+        atomic_write(target, text.encode("utf-8"))
     return text
 
 
@@ -232,14 +231,15 @@ def main(argv=None):
                 instructions = instruction_text(home, args.instructions)
                 executor.call("prepare_workspace")
                 executor.call("initialize", graph_path=str(absolute(args.graph) if args.graph is not None else template_path("graph.ttl")))
+            progress = Progress(sys.stderr) if args.verbose else None
             journal = Journal(log_dir / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]),
-                              observer=Progress(sys.stderr) if args.verbose else None)
+                              observer=progress)
             journal.event("configuration", model=config["model"], local=args.local, home=str(home),
                           worker_user=config.get("worker_user"), state_dir=str(state_dir),
                           workspace=str(workspace), instructions=instructions, config=config)
             print(f"Records: {journal.directory}", file=sys.stderr, flush=True)
             model = OpenAIModel(config["model"], key, config.get("reasoning_effort"))
-            emit = (lambda text: print(text, file=sys.stderr, flush=True)) if args.verbose else print
+            emit = progress.line if progress is not None else print
             runtime = Runtime(model, executor, instructions, journal, limits, emit=emit, entity_home=home)
             try:
                 result = runtime.run(resume=resume)

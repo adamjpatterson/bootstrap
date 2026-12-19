@@ -38,6 +38,19 @@ class StateTests(unittest.TestCase):
         self.assertEqual(again, new)
         self.assertEqual(len(list((self.state_dir / 'revisions').iterdir())), 2)
 
+    def test_broken_current_link_is_not_reinitialized(self):
+        current = self.state_dir / "current"
+        current.unlink()
+        current.symlink_to("revisions/missing")
+        revisions = set((self.state_dir / "revisions").iterdir())
+        with self.assertRaisesRegex(ValueError, "Active state link is broken"):
+            self.action("initialize", graph_path=str(self.root / "graph.ttl"))
+        self.assertEqual(current.readlink(), Path("revisions/missing"))
+        self.assertEqual(set((self.state_dir / "revisions").iterdir()), revisions)
+        current.unlink()
+        current.symlink_to(Path("revisions") / self.initial["revision"])
+        self.assertEqual(self.action("read_state"), self.initial)
+
     def test_patch_removes_old_edge_and_adds_new_edges_atomically(self):
         new = self.update(remove_turtle=EDGE,
                           add_turtle='<urn:test:Start> <urn:test:next> <urn:test:Review> . <urn:test:Review> <urn:test:next> <urn:test:Act> .')

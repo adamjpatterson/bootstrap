@@ -140,6 +140,8 @@ def state_action(request):
                               metadata["revision"], "Explicit migration to graph-defined entry", metadata.get("base_iri"),
                               migration_id=request["migration_id"])
         if action == "initialize":
+            if current.is_symlink() and not current.exists():
+                raise ValueError("Active state link is broken; inspect and repair it before initializing")
             if current.exists():
                 return load_state(current)
             graph_path = Path(request["graph_path"])
