@@ -1,5 +1,7 @@
 # Bootstrap
 
+Represent process and state as a mutable graph in an LLM’s context window.
+
 ## Introduction
 
 Bootstrap represents both **instructions** and **data** as a connected graph structure in the context window. The application provides the LLM with tools that it can use to mutate this structure. The LLM may mutate both the _process_ and the state stored in the graph on each cycle.
