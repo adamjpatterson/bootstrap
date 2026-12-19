@@ -48,7 +48,7 @@ RDFLib, and Linux process tools. Hatchling builds the Python package.
 | Root template | Active file inside an entity home | How it changes |
 | --- | --- | --- |
 | `graph.ttl` | `state/current/graph.ttl` | The model uses `update_state` |
-| `bootstrap.md` | `state/current/bootstrap.txt` | The model uses `update_state` |
+| `bootstrap.md` | `state/current/bootstrap.md` | The model uses `update_state` |
 | `instructions.md` | `instructions.md` | The operator edits it |
 | `runtime.example.toml` | `runtime.toml` | The operator edits it |
 

@@ -90,3 +90,12 @@ class StateTests(unittest.TestCase):
                 "add_turtle": '<urn:item> <urn:source> <materials/next.txt> .'}
         changed = self.action("update_state", arguments=args)
         self.assertIn((URIRef('urn:item'), URIRef('urn:source'), URIRef((self.root/'materials/next.txt').as_uri())), parse_graph(changed["graph"]))
+
+    def test_legacy_seed_is_read_and_next_revision_uses_markdown(self):
+        current = self.state_dir / "current"
+        (current / "bootstrap.md").rename(current / "bootstrap.txt")
+        self.assertEqual(self.action("read_state"), self.initial)
+        revised = self.update(seed="Continue.")
+        self.assertEqual(revised["seed"], "Continue.")
+        self.assertEqual((current / "bootstrap.md").read_text(), "Continue.")
+        self.assertFalse((current / "bootstrap.txt").exists())

@@ -53,7 +53,7 @@ class IntegrationTests(unittest.TestCase):
             active = folder/'state/current'
             self.assertTrue(active.is_symlink())
             self.assertEqual(len(parse_graph((active/'graph.ttl').read_text())), 1)
-            self.assertEqual((active/'bootstrap.txt').read_text(), 'Enter at <urn:New>.')
+            self.assertEqual((active/'bootstrap.md').read_text(), 'Enter at <urn:New>.')
 
     def test_concurrent_updates_from_same_revision_commit_only_one_pair(self):
         with tempfile.TemporaryDirectory() as temp:

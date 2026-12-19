@@ -31,11 +31,11 @@ The LLM can use its tools to explore a line of inquiry and mutate both the instr
 
 ### The initial graph workflow
 
-The initial graph looks like this:
-
 <img src="docs/diagrams/workflow-360x420.svg" alt="Initial graph workflow" align="right" width="360" height="420">
 
-At the beginning of each cycle, the Host supplies the [system instructions](instructions.md), tool definitions, saved [bootstrap command](bootstrap.md), and [graph](graph.ttl). The initial bootstrap command enters at `q:Bootstrap`; the model can revise that command and its entry point.
+The diagram shows the initial workflow before the LLM modifies it.
+
+At the beginning of each cycle, the Host supplies the [system instructions](instructions.md), tool definitions, saved [bootstrap command](bootstrap.md), and the [graph](graph.ttl). The initial bootstrap command instructs the LLM to enter the graph at `q:Bootstrap`; the model can revise that command and its entry point.
 
 `q:Orient` chooses work using the state in `q:Continuation` and `q:Purpose`.
 In the **`q:Act`–`q:Preserve` loop**, the model uses tools to investigate, act,
@@ -115,7 +115,7 @@ The default entity home is `.bootstrap/`. Choose another with `--home`.
 ├── state/
 │   ├── current/             Link to the active revision
 │   │   ├── graph.ttl        Current graph
-│   │   ├── bootstrap.txt    Current seed
+│   │   ├── bootstrap.md     Current seed
 │   │   └── metadata.json    Revision ID, parent, and reason
 │   └── revisions/           Saved graph-and-seed pairs
 ├── work/                    Default shell workspace

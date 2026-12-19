@@ -55,8 +55,11 @@ def load_state(current):
     # Resolve once so a concurrent pointer switch cannot mix two revisions.
     revision = current.resolve(strict=True)
     metadata = json.loads((revision / "metadata.json").read_text(encoding="utf-8"))
+    seed_path = revision / "bootstrap.md"
+    if not seed_path.exists():
+        seed_path = revision / "bootstrap.txt"
     return validate({**metadata, "graph": (revision / "graph.ttl").read_text(encoding="utf-8"),
-                     "seed": (revision / "bootstrap.txt").read_text(encoding="utf-8")})
+                     "seed": seed_path.read_text(encoding="utf-8")})
 
 
 def save_state(directory, graph, seed, parent, reason, base_iri=None):
@@ -66,7 +69,7 @@ def save_state(directory, graph, seed, parent, reason, base_iri=None):
     revisions.mkdir(exist_ok=True, mode=0o700)
     revision = revisions / state["revision"]
     revision.mkdir(mode=0o700)
-    for name, text in (("graph.ttl", graph), ("bootstrap.txt", seed)):
+    for name, text in (("graph.ttl", graph), ("bootstrap.md", seed)):
         with (revision / name).open("w", encoding="utf-8") as stream:
             stream.write(text)
             stream.flush()
