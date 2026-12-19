@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from .executor import Executor
 from .defaults import template_path
 from .progress import Progress
+from .reflection import validate_reflection_roles
 from .host_graph import compile_host_graph
 from .runtime import Journal, Limits, OpenAIModel, Runtime, load_resume
 
@@ -209,10 +210,11 @@ def main(argv=None):
         if args.config and not config_path.exists():
             raise ValueError(f"Configuration does not exist: {config_path}")
         allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "workspace",
-                   "log_dir", "tool_timeout", "output_limit", "limits"}
+                   "log_dir", "tool_timeout", "output_limit", "reflection_roles", "limits"}
         unknown = config.keys() - allowed
         if unknown:
             raise ValueError("Unknown configuration fields: " + ", ".join(sorted(unknown)))
+        reflection_roles = validate_reflection_roles(config.get("reflection_roles", ["user"]))
         if args.workspace:
             workspace = absolute(args.workspace)
         elif config.get("workspace"):
@@ -281,7 +283,8 @@ def main(argv=None):
             print(f"Records: {journal.directory}", file=sys.stderr, flush=True)
             model = OpenAIModel(config["model"], key, config.get("reasoning_effort"))
             emit = progress.line if progress is not None else print
-            runtime = Runtime(model, executor, instructions, journal, limits, emit=emit, entity_home=home)
+            runtime = Runtime(model, executor, instructions, journal, limits, emit=emit, entity_home=home,
+                              reflection_roles=reflection_roles)
             try:
                 result = runtime.run(resume=resume)
             except KeyboardInterrupt:

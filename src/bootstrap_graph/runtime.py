@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .human import ask_human
-from .tools import TOOLS
+from .reflection import tools_for_roles, validate_reflection_roles
 
 
 @dataclass
@@ -132,8 +132,11 @@ class OpenAIModel:
 
 class Runtime:
     def __init__(self, model, executor, instructions, journal, limits=None,
-                 human=ask_human, clock=time.monotonic, sleep=time.sleep, emit=print, entity_home=None):
+                 human=ask_human, clock=time.monotonic, sleep=time.sleep, emit=print, entity_home=None,
+                 reflection_roles=("user",)):
         self.model = model
+        self.reflection_roles = validate_reflection_roles(reflection_roles)
+        self.tools = tools_for_roles(self.reflection_roles)
         self.executor = executor
         self.instructions = instructions
         self.journal = journal
@@ -176,7 +179,7 @@ class Runtime:
             for step in range(self.limits.max_calls_per_cycle):
                 if self.calls >= self.limits.max_calls:
                     return self.pause("run_call_limit", cycle, messages)
-                size = len(json.dumps([self.instructions, messages, TOOLS], ensure_ascii=False).encode("utf-8"))
+                size = len(json.dumps([self.instructions, messages, self.tools], ensure_ascii=False).encode("utf-8"))
                 if size > self.limits.max_input_bytes:
                     return self.pause("input_size_limit", cycle, messages)
                 if self.last_call is not None:
@@ -190,7 +193,7 @@ class Runtime:
                 self.journal.event("api_requested", cycle=cycle, call=self.calls, input_bytes=size)
                 try:
                     response = self.model.respond(self.instructions, copy.deepcopy(messages),
-                                                  copy.deepcopy(TOOLS), self.limits.max_output_tokens)
+                                                  copy.deepcopy(self.tools), self.limits.max_output_tokens)
                 except Exception as error:
                     # Do not log SDK exception text, which can contain request or credential data.
                     self.journal.event("api_error", error_type=type(error).__name__)
@@ -212,6 +215,7 @@ class Runtime:
                 if not calls:
                     return self.pause("response_without_finish_cycle", cycle, messages)
                 finished = None
+                reflections = []
                 for tool in calls:
                     name = tool["name"]
                     self.journal.event("tool_requested", cycle=cycle, tool=tool)
@@ -230,6 +234,19 @@ class Runtime:
                                     "records_directory": str(self.journal.directory.absolute())}}
                         elif name == "ask_human":
                             result = self.human(args["question"], self.limits.human_timeout)
+                        elif name == "reflect":
+                            if set(args) != {"prompt", "role"}:
+                                raise ValueError("reflect requires exactly prompt and role")
+                            prompt, role = args["prompt"], args["role"]
+                            if not isinstance(prompt, str) or not prompt.strip():
+                                raise ValueError("Reflection prompt must be a nonempty string")
+                            if not isinstance(role, str) or role not in self.reflection_roles:
+                                raise ValueError("Reflection role is not allowed by the Operator")
+                            if any(call["name"] == "finish_cycle" for call in calls):
+                                raise ValueError("reflect cannot be combined with finish_cycle in one response")
+                            reflections.append((tool["call_id"], {"role": role, "content": prompt}))
+                            result = {"status": "queued", "role": role,
+                                      "source_call_id": tool["call_id"], "authored_by": "model"}
                         elif name == "finish_cycle":
                             if type(args.get("continue_running")) is not bool:
                                 raise ValueError("continue_running must be boolean")
@@ -247,6 +264,15 @@ class Runtime:
                     self.journal.event("tool_result", cycle=cycle, call_id=tool["call_id"], result=payload,
                                        duration_seconds=max(0, self.clock() - tool_started))
                     self.journal.checkpoint(status="after_tool", cycle=cycle, calls=self.calls,
+                                            messages=messages, instructions=self.instructions)
+                # Resolve every native tool call before adding self-authored messages.
+                # The original calls, results, and reasoning items stay in the transcript.
+                for source_call_id, message in reflections:
+                    messages.append(message)
+                    self.journal.event("reflection_queued", cycle=cycle, source_call_id=source_call_id,
+                                       role=message["role"], prompt=message["content"], authored_by="model")
+                if reflections:
+                    self.journal.checkpoint(status="after_reflection", cycle=cycle, calls=self.calls,
                                             messages=messages, instructions=self.instructions)
                 if finished is not None:
                     self.journal.event("cycle_finished", cycle=cycle, revision=state["revision"],

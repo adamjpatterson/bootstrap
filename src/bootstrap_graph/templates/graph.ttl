@@ -55,7 +55,7 @@ q:Act a q:Operation ;
 q:Reflect a q:Operation ;
     q:next q:Act,
         q:Preserve ;
-    q:procedure "Assess what the tool result establishes, what remains uncertain, and whether the approach should change. Choose Act when another action is needed; otherwise choose Preserve to retain consequential information and prepare to finish." .
+    q:procedure "Call reflect with your own prompt to assess the preceding action's result, uncertainties, and whether the approach should change. Choose an allowed message role. In the response to that prompt, choose Act for further work or Preserve to retain consequential information." .
 
 q:Continuation a q:State ;
     rdfs:label "Pending work and retained findings" ;

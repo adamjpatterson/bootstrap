@@ -26,6 +26,11 @@ TOOLS = [
     function("ask_human", "Ask the human for input. Waits for Enter by default; an optional inactivity timeout applies until typing starts. Returns a response, timeout, or unavailable status.", {
         "question": string("A self-contained question"),
     }),
+    function("reflect", "Submit your own prompt for the next model response under the selected allowed message role. Your originating tool call and its acknowledgement remain in context, followed by your prompt as a separate message. No model call occurs inside this tool; the next request uses ordinary call limits. Do not combine reflect with finish_cycle in the same response.", {
+        "prompt": string("Your self-authored prompt about the preceding result or next decision"),
+        "role": {"type": "string", "enum": ["user"],
+                 "description": "Message role for your prompt, from the Operator's allowed roles"},
+    }),
     function("finish_cycle", "End this cycle and bootstrap fresh context from the latest saved graph. Save graph revisions and needed information with update_state first. Set continue_running false to stop the run.", {
         "summary": string("Concise account of the contribution and continuation"),
         "continue_running": {"type": "boolean"},

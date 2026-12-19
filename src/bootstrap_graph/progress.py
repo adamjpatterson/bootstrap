@@ -84,6 +84,9 @@ class Progress:
                 self.line(f'{prefix} Human input: {result.get("status", "returned")}{elapsed}')
             else:
                 self.line(f'{prefix} {name} completed{elapsed}')
+        elif kind == 'reflection_queued':
+            self.line(f'{prefix} Self-prompt queued · role {event["role"]} · source {event["source_call_id"]}')
+            self.block('prompt:', event['prompt'], limit=800)
         elif kind == 'cycle_finished':
             continuation = 'continuation requested' if event.get('continue_running') else 'stop requested'
             self.line(f'{prefix} Finished · {continuation}')
