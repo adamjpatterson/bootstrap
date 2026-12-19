@@ -68,8 +68,9 @@ source .venv/bin/activate
 python -m pip install -e .
 ```
 
-Review `runtime.example.toml` for the model and call limits. Set `OPENAI_API_KEY`
-in your terminal environment, then start:
+Review [runtime.example.toml](runtime.example.toml) for the model and call limits;
+the [configuration reference](docs/configuration.md) explains every setting. Set
+`OPENAI_API_KEY` in your terminal environment, then start:
 
 ```bash
 python -m bootstrap run --local
