@@ -62,6 +62,7 @@ def arrow(svg, points, dashed=False):
 
 
 def save(svg, name):
+    name = f"{Path(name).stem}-{svg.get('width')}x{svg.get('height')}.svg"
     ET.indent(svg, space='  ')
     ET.ElementTree(svg).write(OUT/name, encoding='utf-8', xml_declaration=True)
 
