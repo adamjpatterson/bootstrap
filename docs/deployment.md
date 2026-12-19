@@ -15,7 +15,7 @@ configured worker. There is no separate worker service or queue.
 | --- | --- | --- |
 | Installed runtime and Python environment | Runtime administrator | Read/execute as needed; no writes |
 | Entity home directory | Runtime administrator | Traverse; no writes |
-| `runtime.toml` and `instructions.md` | Runtime administrator | No writes |
+| `runtime.toml` and `system.ttl` (or legacy `instructions.md`) | Runtime administrator | No writes |
 | `records/`, `.runtime.lock`, and `.migration.json` | Runtime administrator | No writes; records should be private |
 | `state/` | Worker | Read/write |
 | `work/` or configured workspace | Worker | Read/write |

@@ -23,7 +23,7 @@ Executor launches a fixed trusted worker.py through the selected interpreter wit
 fixed unprivileged account. Local mode is an explicit non-root development option
 and provides no user isolation.
 
-The runtime owns the entity home, instructions.md, runtime.toml, records/, and
+The runtime owns the entity home, system.ttl (or legacy instructions.md), runtime.toml, records/, and
 .runtime.lock. The worker owns state/ and its configured workspace. Keep the home
 traversable but not writable by the worker. Install the runtime and interpreter
 environment outside worker-writable directories. The runtime's import paths and working directory
@@ -75,7 +75,7 @@ input CLI paths resolve from the invocation directory. Runtime config workspace
 and log_dir paths resolve from that config's directory. Never silently initialize
 new state over an older flat layout.
 
-The Development section of src/bootstrap_graph/templates/instructions.md requests
+The host:Development instruction in src/bootstrap_graph/templates/system.ttl requests
 graph development each cycle.
 This is an experimental instruction, not a finish_cycle validation rule. Keep it
 separate from the cycle protocol so its effects can be compared independently.
@@ -143,9 +143,11 @@ Distribution and executable: bootstrap-graph. Python import: bootstrap_graph.
 Version 0.1.0 was the first PyPI release. Earlier Git tags remain as
 pre-publication development history; do not derive the release version from the
 highest historical tag. The explicit version in pyproject.toml is authoritative.
+Use `bootstrap-graph-v<VERSION>` for new release tags: `v0.2.0` already names
+a pre-publication milestone and must not be moved.
 
 src/bootstrap_graph/templates/ contains the authoritative graph.ttl,
-instructions.md, and runtime.example.toml. Hatchling includes them directly as
+system.ttl, and runtime.example.toml. Hatchling includes them directly as
 package data; do not add root copies, force-include mappings, or source-root
 fallbacks. Local working-directory overrides still take precedence.
 
@@ -158,3 +160,21 @@ credential-filtering tests intact.
 Build with Hatchling and check the selected wheel and source archive with Twine.
 Use explicit artifact filenames for publishing. Move superseded local builds out
 of dist/ before the first upload. The operator performs the PyPI upload.
+
+## Connected Host graph
+
+New entities store operator-owned system.ttl. host_graph.py validates its entry,
+instruction set, text literals, and bridge to urn:bootstrap:Process. It prepends a
+fixed bootstrap sentence and passes the graph text through the existing API
+instructions parameter; editable state remains a user message. Never merge the
+graphs or derive authoritative instructions from worker statements, even when they
+use Host IRIs. Automated role tests check transport and file separation, not model
+resistance to conflicting text.
+
+Existing instructions.md files retain their original behavior. The explicit
+adopt-system-graph command validates and atomically installs system.ttl while
+preserving Markdown, editable state, and historical records. Adoption holds the
+entity lock and refuses pending legacy migrations. Resume uses its checkpoint's
+complete original instruction string, including the bootstrap when applicable.
+The original Markdown template is retained only as tests/fixtures/instructions.md
+for compatibility tests and comparison of instruction text.

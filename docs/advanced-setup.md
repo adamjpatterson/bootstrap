@@ -21,7 +21,7 @@ sudo useradd --system --user-group --create-home \
 
 sudo /usr/bin/python3 -m venv /opt/bootstrap-graph/venv
 sudo /opt/bootstrap-graph/venv/bin/python -m pip install \
-  'bootstrap-graph==0.1.2'
+  'bootstrap-graph==0.2.0'
 
 sudo install -d -o root -g root -m 755 \
   /srv/bootstrap-graph \
@@ -125,7 +125,7 @@ for name in (
     "/opt/bootstrap-graph/venv",
     rdflib.__file__,
     "/srv/bootstrap-graph/boundary-test",
-    "/srv/bootstrap-graph/boundary-test/instructions.md",
+    "/srv/bootstrap-graph/boundary-test/system.ttl",
 ):
     assert not os.access(name, os.W_OK), f"Worker can write {name}"
 
@@ -169,6 +169,10 @@ Host-only log directory. Inspect protected artifacts using sudo rather than
 loosening permissions. Tool results remain available within the current cycle.
 
 ## Observations and remaining questions
+
+The initial trial below used version 0.1.2 and Markdown instructions. The setup
+commands above target graph-form instructions in 0.2.0; its separate-user live
+comparison remains to be performed.
 
 In one two-cycle run, the model used only `read_state`, `update_state`, and
 `finish_cycle`. Cycle one created a structured pending inquiry and revised

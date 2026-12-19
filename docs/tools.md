@@ -1,7 +1,10 @@
 # Tool reference
 
 The Host supplies these five tools through the OpenAI function-calling interface.
-The graph guides their use; it does not define or replace their implementations.
+The graphs guide their use; they do not define or replace their implementations.
+`update_state` and `read_state` operate only on the editable process graph, not
+the Host-owned `system.ttl`. Instruction priority and ownership are described in
+[Host instruction graph](host-graph.md).
 The authoritative schemas are in [tools.py](../src/bootstrap_graph/tools.py).
 
 Examples below are JSON arguments supplied to the named tool, not shell commands.

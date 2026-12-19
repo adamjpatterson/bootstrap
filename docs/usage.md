@@ -67,12 +67,15 @@ RDFLib, and Linux process tools. Hatchling builds the Python package.
 | Starting template | Active file inside an entity home | How it changes |
 | --- | --- | --- |
 | `graph.ttl` | `state/current/graph.ttl` | The model uses `update_state` |
-| `instructions.md` | `instructions.md` | The operator edits it |
+| `system.ttl` | `system.ttl` | The Operator edits it |
 | `runtime.example.toml` | `runtime.toml` | The operator edits it |
 
 The application bundles all three templates in `bootstrap_graph/templates/`. A same-named file in the working
-directory overrides its bundled default; explicit `--graph` and `--instructions`
+directory overrides its bundled default; explicit `--graph` and `--system-graph`
 paths select those files directly, and missing explicit files are errors.
+Existing Markdown instruction files remain supported through `--instructions`
+and are not converted automatically. See [Host instruction graph](host-graph.md)
+for selection rules and explicit adoption.
 
 `state/current` points to a directory under `state/revisions/`. Each saved update
 creates a revision containing the graph and metadata. One atomic pointer
@@ -219,15 +222,17 @@ Command-line paths resolve from the directory where the command is invoked:
 
 ```bash
 bootstrap-graph init --local --home .entities/another \
-  --instructions instructions.md --graph graph.ttl
+  --system-graph system.ttl --graph graph.ttl
 ```
 
-`--config` and `--instructions` select operator files. `--state-dir` and `--log-dir`
+`--config` and `--system-graph` select operator files. `--instructions` selects
+legacy Markdown instructions; it cannot be combined with `--system-graph`. `--state-dir` and `--log-dir`
 override storage locations; otherwise all state and records live under the home.
 
 ## Graph entry convention
 
-Fixed system instructions enter through this relationship:
+The Host instruction graph starts at `host:Bootstrap` and connects to the editable
+process through this relationship:
 
 ```turtle
 @prefix q: <urn:bootstrap:> .
@@ -250,8 +255,10 @@ command. Move any instructions that should survive from that command into graph
 procedures before migration. Choose an entry operation already declared in the
 graph with a nonempty procedure.
 
-Review the new [fixed instructions](../src/bootstrap_graph/templates/instructions.md), incorporating any
-operator-specific instructions you need, then run:
+For this older state-format migration, prepare Markdown instructions for
+graph-only execution, incorporating any Operator-specific requirements. The
+[legacy instruction fixture](../tests/fixtures/instructions.md) preserves the
+previous wording as a reference. Then run:
 
 ```bash
 bootstrap-graph migrate --local --home .entities/inquiry-01 \
@@ -275,3 +282,8 @@ to bypass recovery.
 Migration makes no API calls. Resume of an older paused transcript is rejected;
 use the older Host version to finish it, or migrate and start fresh. Do not copy
 old tool-call history into a new graph-only cycle.
+
+After the state-format migration, use
+[explicit Host-graph adoption](host-graph.md#adopt-the-host-graph-in-an-existing-entity)
+if you want graph-form instructions. These are separate operations: adopting the
+Host graph does not migrate the editable state format or revise its process.
