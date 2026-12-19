@@ -15,7 +15,7 @@ part of the model's mutable graph.
 
 The starting process is:
 
-![Starting graph workflow](diagrams/workflow-360x420.svg)
+<img src="diagrams/workflow-720x840.svg" alt="Starting graph workflow" width="360" height="420">
 
 The dashed arrow shows the Host starting another cycle when continuation is
 requested and limits permit. It is not a `q:next` relationship in the graph.

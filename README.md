@@ -26,7 +26,7 @@ Changes to the graph allow the LLM to shape its next cycle. The Host starts each
 
 ### The initial graph workflow
 
-<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/diagrams/workflow-360x420.svg" alt="Initial graph workflow" align="right" width="360" height="420">
+<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/diagrams/workflow-720x840.svg" alt="Initial graph workflow" align="right" width="360" height="420">
 
 The diagram shows the initial workflow before the LLM modifies it.
 
