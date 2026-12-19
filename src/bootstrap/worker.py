@@ -67,7 +67,8 @@ def load_state(current):
     metadata = json.loads((revision / "metadata.json").read_text(encoding="utf-8"))
     if metadata.get("format_version") != 2:
         raise ValueError("Legacy entity: use the explicit migrate command before running")
-    return validate({**metadata, "graph": (revision / "graph.ttl").read_text(encoding="utf-8")})
+    return validate({**metadata, "graph": (revision / "graph.ttl").read_text(encoding="utf-8"),
+                     "locations": {"graph_path": str(revision / "graph.ttl")}})
 
 
 def save_state(directory, graph, parent, reason, base_iri=None, migration_id=None):
@@ -102,7 +103,7 @@ def save_state(directory, graph, parent, reason, base_iri=None, migration_id=Non
     finally:
         if pending.is_symlink():
             pending.unlink()
-    return state
+    return {**state, "locations": {"graph_path": str(revision.resolve(strict=True) / "graph.ttl")}}
 
 
 def state_action(request):

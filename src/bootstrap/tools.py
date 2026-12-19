@@ -12,8 +12,8 @@ def string(description, nullable=False):
 
 
 TOOLS = [
-    function("read_state", "Read the currently saved graph and revision.", {}),
-    function("update_state", "Atomically save graph changes. Returns the full new state. Each call saves a revision without ending the cycle. The graph must retain one entry-point IRI from urn:bootstrap:Process via urn:bootstrap:entryPoint, targeting an urn:bootstrap:Operation with one nonempty literal urn:bootstrap:procedure. Turtle snippets must include their own prefixes. Use null for unchanged fields.", {
+    function("read_state", "Read the currently saved graph, revision, and locations: exact graph snapshot file, shell workspace, entity home, and current invocation records.", {}),
+    function("update_state", "Atomically save graph changes. Returns the full new state with locations for the saved snapshot and current invocation. Each call saves a revision without ending the cycle. The graph must retain one entry-point IRI from urn:bootstrap:Process via urn:bootstrap:entryPoint, targeting an urn:bootstrap:Operation with one nonempty literal urn:bootstrap:procedure. Turtle snippets must include their own prefixes. Use null for unchanged fields.", {
         "expected_revision": string("Revision returned by read_state or the last update"),
         "add_turtle": string("Triples to add; no blank nodes", True),
         "remove_turtle": string("Exact existing triples to remove; no blank nodes", True),

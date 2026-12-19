@@ -33,15 +33,19 @@ class Limits:
 
 
 class Journal:
-    def __init__(self, directory):
+    def __init__(self, directory, observer=None):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=False, mode=0o700)
         self.path = self.directory / "events.jsonl"
+        self.observer = observer
 
     def event(self, kind, **data):
+        event = {"time": time.time(), "event": kind, **data}
         with self.path.open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps({"time": time.time(), "event": kind, **data}, ensure_ascii=False) + "\n")
+            stream.write(json.dumps(event, ensure_ascii=False) + "\n")
             stream.flush()
+        if self.observer is not None:
+            self.observer(copy.deepcopy(event))
 
     def checkpoint(self, **data):
         from .worker import atomic_json
@@ -128,7 +132,7 @@ class OpenAIModel:
 
 class Runtime:
     def __init__(self, model, executor, instructions, journal, limits=None,
-                 human=ask_human, clock=time.monotonic, sleep=time.sleep, emit=print):
+                 human=ask_human, clock=time.monotonic, sleep=time.sleep, emit=print, entity_home=None):
         self.model = model
         self.executor = executor
         self.instructions = instructions
@@ -138,6 +142,7 @@ class Runtime:
         self.clock = clock
         self.sleep = sleep
         self.emit = emit
+        self.entity_home = str(Path(entity_home).absolute()) if entity_home is not None else None
         self.last_call = None
         self.calls = 0
         self.total_tokens = 0
@@ -210,6 +215,7 @@ class Runtime:
                 for tool in calls:
                     name = tool["name"]
                     self.journal.event("tool_requested", cycle=cycle, tool=tool)
+                    tool_started = self.clock()
                     try:
                         args = json.loads(tool["arguments"])
                         if not isinstance(args, dict):
@@ -218,6 +224,10 @@ class Runtime:
                             raise ValueError("The cycle already ended; subsequent calls are not executed")
                         if name in ("read_state", "update_state", "shell"):
                             result = self.executor.call(name, args)
+                            if name in ("read_state", "update_state"):
+                                result = {**result, "locations": {**result.get("locations", {}),
+                                    "entity_home": self.entity_home,
+                                    "records_directory": str(self.journal.directory.absolute())}}
                         elif name == "ask_human":
                             result = self.human(args["question"], self.limits.human_timeout)
                         elif name == "finish_cycle":
@@ -234,12 +244,13 @@ class Runtime:
                         payload = {"ok": False, "error": str(error)}
                     messages.append({"type": "function_call_output", "call_id": tool["call_id"],
                                      "output": json.dumps(payload, ensure_ascii=False)})
-                    self.journal.event("tool_result", cycle=cycle, call_id=tool["call_id"], result=payload)
+                    self.journal.event("tool_result", cycle=cycle, call_id=tool["call_id"], result=payload,
+                                       duration_seconds=max(0, self.clock() - tool_started))
                     self.journal.checkpoint(status="after_tool", cycle=cycle, calls=self.calls,
                                             messages=messages, instructions=self.instructions)
                 if finished is not None:
                     self.journal.event("cycle_finished", cycle=cycle, revision=state["revision"],
-                                       summary=finished["summary"])
+                                       summary=finished["summary"], continue_running=finished["continue_running"])
                     if not finished["continue_running"]:
                         self.journal.event("stopped", reason="model_requested_stop", calls=self.calls)
                         return {"status": "stopped", "reason": "model_requested_stop",

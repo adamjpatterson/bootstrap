@@ -12,6 +12,7 @@ from pathlib import Path
 from contextlib import contextmanager
 
 from .executor import Executor
+from .progress import Progress
 from .runtime import Journal, Limits, OpenAIModel, Runtime, load_resume
 
 
@@ -31,6 +32,7 @@ def parser():
     result.add_argument("--instructions", type=Path, help="Override the entity instructions.md")
     result.add_argument("--state-dir", type=Path, help="Override <home>/state")
     result.add_argument("--log-dir", type=Path, help="Override <home>/records")
+    result.add_argument("--verbose", action="store_true", help="Print live cycle, API, and tool progress to stderr")
     result.add_argument("--local", action="store_true", help="Same-user controlled tests; refuses root")
     return result
 
@@ -231,13 +233,15 @@ def main(argv=None):
                 instructions = instruction_text(home, args.instructions)
                 executor.call("prepare_workspace")
                 executor.call("initialize", graph_path=str(absolute(args.graph)))
-            journal = Journal(log_dir / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]))
+            journal = Journal(log_dir / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]),
+                              observer=Progress(sys.stderr) if args.verbose else None)
             journal.event("configuration", model=config["model"], local=args.local, home=str(home),
                           worker_user=config.get("worker_user"), state_dir=str(state_dir),
                           workspace=str(workspace), instructions=instructions, config=config)
             print(f"Records: {journal.directory}", file=sys.stderr, flush=True)
             model = OpenAIModel(config["model"], key, config.get("reasoning_effort"))
-            runtime = Runtime(model, executor, instructions, journal, limits)
+            emit = (lambda text: print(text, file=sys.stderr, flush=True)) if args.verbose else print
+            runtime = Runtime(model, executor, instructions, journal, limits, emit=emit, entity_home=home)
             try:
                 result = runtime.run(resume=resume)
             except KeyboardInterrupt:

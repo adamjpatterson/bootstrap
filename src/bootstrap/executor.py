@@ -61,4 +61,7 @@ class Executor:
             raise RuntimeError("Worker returned invalid JSON") from error
         if not payload.get("ok"):
             raise ValueError(payload.get("error", "Worker failed"))
-        return payload["result"]
+        value = payload["result"]
+        if isinstance(value, dict) and "graph" in value:
+            value["locations"] = {**value.get("locations", {}), "workspace": str(self.workspace)}
+        return value
