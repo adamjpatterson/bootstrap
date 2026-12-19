@@ -9,7 +9,7 @@ The starting graph asks the model to investigate how its graph can support
 continued inquiry. It chooses a concrete question and may ask you for input.
 
 To start with a different purpose, save a copy of the starting
-[graph.ttl](../graph.ttl), edit `q:Purpose`, and pass its path with `--graph` when
+[graph.ttl](../src/bootstrap_graph/templates/graph.ttl), edit `q:Purpose`, and pass its path with `--graph` when
 creating a new entity. The purpose remains
 part of the model's mutable graph.
 
@@ -43,7 +43,7 @@ default workspace:
 bootstrap-graph run --local --home .entities/inquiry-01
 ```
 
-Review the [default configuration](../runtime.example.toml) before the first run. If the home has no
+Review the [default configuration](../src/bootstrap_graph/templates/runtime.example.toml) before the first run. If the home has no
 `runtime.toml`, `run` uses the local configuration template if present, otherwise
 the bundled default, initializes missing state and instructions, and starts immediately. Existing files are
 preserved. An explicit `--config` is used directly and is not copied; a missing
@@ -65,7 +65,7 @@ RDFLib, and Linux process tools. Hatchling builds the Python package.
 | `instructions.md` | `instructions.md` | The operator edits it |
 | `runtime.example.toml` | `runtime.toml` | The operator edits it |
 
-The application bundles all three templates. A same-named file in the working
+The application bundles all three templates in `bootstrap_graph/templates/`. A same-named file in the working
 directory overrides its bundled default; explicit `--graph` and `--instructions`
 paths select those files directly, and missing explicit files are errors.
 
@@ -104,8 +104,8 @@ newer work. Turtle patches include their own prefixes and remove exact triples.
 Blank-node edits use a complete graph replacement.
 
 The shell uses a small, fixed environment. Its `PATH` searches the Host
-interpreter’s directory first, so a Host launched from `.venv` also makes that
-environment’s Python and RDFLib available to shell commands. Additional task tools
+interpreter’s directory first, making the selected environment’s Python and
+RDFLib available to shell commands. Additional task tools
 must be installed where the worker can use them. Shell scripts can use installed
 browser automation; a persistent Playwright tool is not bundled.
 
@@ -118,7 +118,7 @@ disables that timer. Once typing begins, the timer stops. Noninteractive runs re
 
 The [configuration reference](configuration.md) describes every setting, its
 built-in default, accepted values, path resolution, and behavior when resuming.
-Review [runtime.example.toml](../runtime.example.toml) before a first run.
+Review [runtime.example.toml](../src/bootstrap_graph/templates/runtime.example.toml) before a first run.
 
 `max_cycles` is a ceiling: the model can stop sooner. Limits reset when you start
 another invocation, including an explicit resume. The SDK does not automatically
@@ -245,7 +245,7 @@ command. Move any instructions that should survive from that command into graph
 procedures before migration. Choose an entry operation already declared in the
 graph with a nonempty procedure.
 
-Review the new [fixed instructions](../instructions.md), incorporating any
+Review the new [fixed instructions](../src/bootstrap_graph/templates/instructions.md), incorporating any
 operator-specific instructions you need, then run:
 
 ```bash

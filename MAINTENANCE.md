@@ -75,7 +75,8 @@ input CLI paths resolve from the invocation directory. Runtime config workspace
 and log_dir paths resolve from that config's directory. Never silently initialize
 new state over an older flat layout.
 
-The Development section of instructions.md requests graph development each cycle.
+The Development section of src/bootstrap_graph/templates/instructions.md requests
+graph development each cycle.
 This is an experimental instruction, not a finish_cycle validation rule. Keep it
 separate from the cycle protocol so its effects can be compared independently.
 Tests of entity isolation or file movement do not establish graph-development
@@ -139,16 +140,20 @@ Do not resolve worker-owned snapshot paths with Host privileges.
 ## Packaging and PyPI
 
 Distribution and executable: bootstrap-graph. Python import: bootstrap_graph.
-Version 0.1.0 is the first intended PyPI release. Earlier Git tags remain as
+Version 0.1.0 was the first PyPI release. Earlier Git tags remain as
 pre-publication development history; do not derive the release version from the
 highest historical tag. The explicit version in pyproject.toml is authoritative.
 
-Root graph.ttl, instructions.md, and runtime.example.toml remain authoritative
-starting templates. Hatchling's wheel force-include mapping bundles them under
-bootstrap_graph/templates/. Editable development falls back to the source root
-when no local or bundled file exists. Keep the wheel usable from an empty working
-directory, without source checkout access. Verify both wheel and source archive
-in a clean environment; include CLI init and mocked run tests without paid calls.
+src/bootstrap_graph/templates/ contains the authoritative graph.ttl,
+instructions.md, and runtime.example.toml. Hatchling includes them directly as
+package data; do not add root copies, force-include mappings, or source-root
+fallbacks. Local working-directory overrides still take precedence.
+
+Keep wheel and source installs usable from an empty working directory. Verify
+both in a clean environment, including CLI init and mocked run without paid calls.
+The user chooses their Python environment; Hatch remains optional development
+tooling and must not become a runtime dependency. Keep worker interpreter and
+credential-filtering tests intact.
 
 Build with Hatchling and check the selected wheel and source archive with Twine.
 Use explicit artifact filenames for publishing. Move superseded local builds out

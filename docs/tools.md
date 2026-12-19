@@ -58,7 +58,7 @@ These fields are supplied during a CLI run:
 | `records_directory` | string | Absolute path to the current invocation’s event and checkpoint directory |
 
 Use `graph_path` to inspect this snapshot rather than searching for it or reading
-the root template. Later updates create different files; the returned path still
+a starting template. Later updates create different files; the returned path still
 identifies the original snapshot. Locations are recomputed after moving an entity
 and for each invocation. Worker access permissions still apply to these paths.
 
@@ -193,8 +193,8 @@ output the command writes to its temporary capture files.
 
 Commands receive no interactive stdin. The environment is fixed to `PATH`,
 `HOME`, `USER`, `LOGNAME`, and `LANG`, rather than inheriting the Host's environment.
-`PATH` searches the Host interpreter's directory first. With the documented
-virtual environment, shell `python` therefore has RDFLib available. Additional
+`PATH` searches the Host interpreter's directory first. Shell `python` therefore
+uses that environment, including its installed RDFLib. Additional
 task tools must be installed where the worker can use them. File and network access follow the
 worker's permissions and deployment; the workspace is a starting directory, not
 a filesystem sandbox. See [separate-user deployment](deployment.md).

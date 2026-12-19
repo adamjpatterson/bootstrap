@@ -1,7 +1,7 @@
 # Configuration reference
 
 Each entity uses `<home>/runtime.toml`. Review
-[runtime.example.toml](../runtime.example.toml) before starting a new entity: a
+[runtime.example.toml](../src/bootstrap_graph/templates/runtime.example.toml) before starting a new entity: a
 first `run` copies a local template when present, otherwise the bundled default,
 when the entity has no configuration and then starts immediately. `init` creates
 the same files without making API calls. Existing entity configuration is preserved.
@@ -13,6 +13,10 @@ Defaults below apply when a setting is omitted. **The example is a selected
 configuration, not a list of built-in defaults.** In particular, it selects two
 cycles instead of one, ten calls per cycle instead of twelve, and a two-second
 call interval instead of one second. It also selects a model and reasoning effort.
+
+Installation uses the Python environment selected by the user. The Host and
+worker use that interpreter, and shell commands search its directory first.
+The worker receives a filtered environment without the Host’s API credential.
 
 ## Host settings
 
