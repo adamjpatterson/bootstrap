@@ -26,7 +26,7 @@ class IntegrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             executor = Executor(folder, folder/'state', local=True)
-            initial = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'), seed_path=str(ROOT/'bootstrap.txt'))
+            initial = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'), seed_path=str(ROOT/'bootstrap.md'))
             class Model:
                 requests = []
                 def respond(self, instructions, messages, tools, max_output_tokens):
@@ -60,7 +60,7 @@ class IntegrationTests(unittest.TestCase):
             folder = Path(temp)
             executor = Executor(folder, folder/'state', local=True)
             initial = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'),
-                                    seed_path=str(ROOT/'bootstrap.txt'))
+                                    seed_path=str(ROOT/'bootstrap.md'))
             start = threading.Barrier(2, timeout=5)
 
             def update(label):

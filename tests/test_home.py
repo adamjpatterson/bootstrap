@@ -29,7 +29,7 @@ class EntityHomeTests(unittest.TestCase):
         return code, output.getvalue()
 
     def initial_inputs(self):
-        return ['--graph', str(ROOT/'graph.ttl'), '--seed', str(ROOT/'bootstrap.txt'),
+        return ['--graph', str(ROOT/'graph.ttl'), '--seed', str(ROOT/'bootstrap.md'),
                 '--instructions', str(ROOT/'instructions.md')]
 
     def config(self, home, extra=''):
@@ -101,7 +101,7 @@ class EntityHomeTests(unittest.TestCase):
         home = self.root/'legacy'
         home.mkdir()
         executor = Executor(self.root, home, local=True)
-        state = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'), seed_path=str(ROOT/'bootstrap.txt'))
+        state = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'), seed_path=str(ROOT/'bootstrap.md'))
         code, _ = self.invoke('init', home, *self.initial_inputs())
         self.assertEqual(code, 1)
         self.assertEqual(executor.call('read_state'), state)

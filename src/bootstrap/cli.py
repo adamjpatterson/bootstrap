@@ -25,7 +25,7 @@ def parser():
     result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
     result.add_argument("--workspace", type=Path, help="Shell workspace (default: <home>/work)")
     result.add_argument("--graph", type=Path, default=Path("graph.ttl"))
-    result.add_argument("--seed", type=Path, default=Path("bootstrap.txt"))
+    result.add_argument("--seed", type=Path, default=Path("bootstrap.md"))
     result.add_argument("--instructions", type=Path, help="Override the entity instructions.md")
     result.add_argument("--state-dir", type=Path, help="Override <home>/state")
     result.add_argument("--log-dir", type=Path, help="Override <home>/records")

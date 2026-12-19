@@ -1,63 +1,72 @@
 # Bootstrap
 
-An LLM can revise the process it follows and carry those revisions into a fresh
-context. Bootstrap provides a small Python runtime for exploring that idea.
+## Introduction
 
-The model receives a graph containing procedures and retained knowledge. It can
-use tools to investigate a question, change the graph, and choose what happens
-next. When it finishes a cycle, the runtime starts a fresh context from the saved
-graph and seed, or stops if the model or operator's limits require it.
+Bootstrap represents both **instructions** and **data** as a connected graph structure in the context window. The application provides the LLM with tools that it can use to mutate this structure. The LLM may mutate both the _process_ and the state stored in the graph on each cycle.
 
-In one live run, the model created a task-handoff convention, saved a task for its
-next cycle, and used that convention after the conversation had been cleared from
-its input. See the [two-cycle example](docs/handoff-example.md).
+### Application Components
+
+The application consists of 3 primary components:
+
+| Term      | Role                                                                                                                                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Graph** | A mutable [RDF](https://www.w3.org/RDF/) graph serialized in [Turtle format](https://www.w3.org/TR/turtle/) that contains the LLM's instructions and state |
+| **LLM**   | The interpreter that traces the instructions in the graph and calls tools processed by the Host                                                            |
+| **Host**  | Loads the graph into the LLM, calls the model, manages cycles, runs tool calls, and enforces limits                                                        |
+
+### Concepts
+
+The Bootstrap application defines concepts that help understand how it works:
+
+An **entity** consists of one graph, its bootstrap command, their saved revisions,
+and the files and execution records associated with it. Each entity has its own directory.
+
+A **cycle** is a period of work ending when the model calls `finish_cycle`. It can include several API requests and tool calls.
 
 ## How it works
 
-An **entity** is one graph and seed, their saved revisions, and the files and
-execution records associated with them. Each entity has its own directory.
+The Graph is loaded into the LLM's context window by the Host. The Graph contains both nodes that dictate Operations and nodes that store State. The Graph contains a tool use loop (Act <-> Preserve) where the LLM may call tools and use their results to update state and mutate the graph.
 
-A **cycle** is a period of work ending when the model calls `finish_cycle`. It can
-include several API requests and tool calls. One terminal command can run several
-cycles, subject to your limits.
+The LLM can use its tools to explore a line of inquiry and mutate both the instructions and state in the graph, which permits the LLM to change its trajectory on the next cycle. When it finishes a cycle, the Host starts fresh context from the saved graph and bootstrap command if the model requests continuation and limits permit. The preceding conversation and tool results are left out of the new context. Otherwise, the run stops.
 
-The runtime repeats this cycle:
+### The initial graph workflow
 
-![Runtime execution cycle](docs/diagrams/runtime.svg)
+The initial graph looks like this:
 
-The graph uses [RDF](https://www.w3.org/RDF/) in
-[Turtle format](https://www.w3.org/TR/turtle/). Its procedures are instructions the
-model interprets; the Python runtime handles API requests and tool execution.
+![Initial graph workflow](docs/diagrams/workflow.svg)
 
-### Starting graph workflow
+At the beginning of each cycle, the Host supplies the [system instructions](instructions.md), tool definitions, saved [bootstrap command](bootstrap.md), and [graph](graph.ttl). The initial bootstrap command enters at `q:Bootstrap`; the model can revise that command and its entry point.
 
-The initial [graph.ttl](graph.ttl) defines this editable workflow:
-
-![Starting graph workflow](docs/diagrams/workflow.svg)
-
-The dashed arrow shows the runtime starting another cycle when continuation is
-requested and limits permit. It is not a `q:next` relationship in the graph.
-
-`q:Orient` chooses work. In the **`q:Act`–`q:Preserve` loop**, the model uses
-tools to investigate, act, inspect results, and save graph or seed revisions.
-This loop can involve several tool calls and API requests within one cycle.
-
-When ready, it proceeds to `q:Finish` and calls `finish_cycle`. The graph's
+`q:Orient` chooses work using the state in `q:Continuation` and `q:Purpose`.
+In the **`q:Act`–`q:Preserve` loop**, the model uses tools to investigate, act,
+inspect results, and save graph or bootstrap command revisions. This loop can
+involve several tool calls and API requests within one cycle. The graph's
 relationships and procedures are editable by the model.
 
-| Part | Who controls it? | Purpose |
-| --- | --- | --- |
-| Graph | Model | Procedures, relationships, retained knowledge, and pending work |
-| Seed | Model | Entry instruction, initially `Enter at q:Bootstrap.` |
-| Fixed instructions and tools | Operator | Explain the execution framework and available actions |
-| Runtime configuration | Operator | Model selection, execution identity, and call limits |
+When ready, it proceeds to `q:Finish` and calls `finish_cycle`.
+
+### The execution cycle
+
+This diagram shows the steps in a typical execution cycle.
+
+![Execution cycle](docs/diagrams/runtime.svg)
+
+The dashed arrow shows the Host starting a new cycle when continuation is
+requested and limits permit. It is not a relationship in the graph.
+
+| Part                                             | Who controls it? | Purpose                                                         |
+| ------------------------------------------------ | ---------------- | --------------------------------------------------------------- |
+| [Graph](graph.ttl)                               | Model            | Procedures, relationships, retained knowledge, and pending work |
+| [Bootstrap command](bootstrap.md)                | Model            | Entry instruction, initially `Enter at q:Bootstrap.`            |
+| System [instructions](instructions.md) and tools | Operator         | Explain the execution framework and available actions           |
+| [Configuration](runtime.example.toml)            | Operator         | Model selection, execution identity, and call limits            |
 
 The fixed instructions ask the model to develop its graph each cycle. It chooses
 what to add, revise, connect, consolidate, or remove, including changes to its own
-procedures. The runtime does not require a particular edit or execution path.
+procedures. The Host does not require a particular edit or execution path.
 
-Only the saved seed and graph are automatically carried into the next cycle,
-alongside the fixed instructions and tools. Work files and logs remain on disk,
+Only the bootstrap command and the saved graph are automatically carried into the next cycle,
+alongside the fixed system instructions and tools. Work files and logs remain on disk,
 but their contents are not automatically included in the next context.
 
 ## Try it
@@ -111,7 +120,7 @@ The default entity home is `.bootstrap/`. Choose another with `--home`.
 └── records/                 Logs and checkpoints for each invocation
 ```
 
-The root `graph.ttl`, `bootstrap.txt`, and `instructions.md` are **starting
+The root `graph.ttl`, `bootstrap.md`, and `instructions.md` are **starting
 templates**. Initializing a new home copies their content. Editing a template does
 not change an existing entity.
 
