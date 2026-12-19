@@ -40,7 +40,8 @@ q:Preserve a q:Operation ;
     q:records q:Continuation .
 
 q:Purpose a q:State ;
-    rdfs:label "Explore a concrete question or task chosen with the human." .
+    rdfs:label "Developing inquiry" ;
+    rdfs:comment "Investigate how to make your graph a useful basis for continued inquiry. Choose a concrete question, investigate it using available tools, retain what you learn, and develop your process from the results." .
 
 q:Act a q:Operation ;
     q:next q:Preserve ;
@@ -48,4 +49,4 @@ q:Act a q:Operation ;
 
 q:Continuation a q:State ;
     rdfs:label "Pending work and retained findings" ;
-    rdfs:comment "No substantive task has been selected yet." .
+    rdfs:comment "No findings or next step have been recorded yet." .
