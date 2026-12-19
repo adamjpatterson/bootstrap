@@ -21,7 +21,7 @@ A **cycle** is a period of work ending when the model calls `finish_cycle`. It c
 
 ## How it works
 
-The Graph is loaded into the LLM's context window by the Host. The Graph contains both nodes that dictate Operations and nodes that store State. The Graph contains a tool use loop (Act <-> Preserve) where the LLM may call tools and use their results to update state and mutate the graph.
+The Graph is loaded into the LLM's context window by the Host. The Graph contains both nodes that dictate Operations and nodes that store State. The initial graph contains a tool-use loop (`q:Act` ↔ `q:Preserve`) where the LLM may call tools and use their results to update state and mutate the graph.
 
 The LLM can use its tools to explore a line of inquiry and mutate both the instructions and state in the graph, which permits the LLM to change its trajectory on the next cycle. When it finishes a cycle, the Host starts fresh context from the saved graph and bootstrap command if the model requests continuation and limits permit. The preceding conversation and tool results are left out of the new context. Otherwise, the run stops.
 
@@ -42,8 +42,6 @@ relationships and procedures are editable by the model.
 When ready, it proceeds to `q:Finish` and calls `finish_cycle`. The dashed arrow
 shows the Host starting another cycle when continuation is requested and limits
 permit; it is not a relationship in the graph.
-
-<br clear="right">
 
 ### What the model can change
 
@@ -93,7 +91,7 @@ final status so you can inspect what happened.
 
 `--local` executes tools as your current Linux user. Use it for controlled tests;
 [separate-user deployment](docs/deployment.md) keeps worker tools apart from
-runtime credentials and call controls.
+Host credentials and call controls.
 
 ## Where everything lives
 
@@ -128,7 +126,7 @@ preserves prior revisions and activates the graph and seed together.
 - [Two-cycle example](docs/handoff-example.md): what the model created and how a
   fresh cycle used it.
 - [Research questions](docs/research.md): what continued graph revision might enable.
-- [Separate-user deployment](docs/deployment.md): runtime and worker ownership.
+- [Separate-user deployment](docs/deployment.md): Host and worker ownership.
 - [Development](MAINTENANCE.md): environment, tests, builds, and implementation guidance.
 
 ## License

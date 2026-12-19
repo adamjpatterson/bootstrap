@@ -16,7 +16,7 @@ The starting process is:
 
 ![Starting graph workflow](diagrams/workflow-360x420.svg)
 
-The dashed arrow shows the runtime starting another cycle when continuation is
+The dashed arrow shows the Host starting another cycle when continuation is
 requested and limits permit. It is not a `q:next` relationship in the graph.
 
 `q:Orient` chooses work. The **`q:Act`–`q:Preserve` loop** covers tool use,
@@ -50,7 +50,7 @@ Review that home's configuration before running. The example configuration omits
 `worker_user` for local testing. The API key is read from the environment variable
 named by `api_key_env`, normally `OPENAI_API_KEY`.
 
-The runtime has no container dependency. It currently uses OpenAI's Responses API,
+The Host has no container dependency. It currently uses OpenAI's Responses API,
 RDFLib, and Linux process tools. Hatchling builds the Python package.
 
 ## Templates and active files
@@ -70,13 +70,13 @@ Graph patches are parsed and serialized by RDFLib, which can change Turtle layou
 and ordering. Complete graph replacements can retain the supplied layout. Relative
 RDF links resolve from the initial graph location through its saved base declaration.
 
-The runtime loads fixed instructions and configuration when a command starts.
+The Host loads fixed instructions and configuration when a command starts.
 Changes to those files apply on a later invocation; an explicit resume restores
 the paused cycle's original instructions.
 
 ## Tools available to the model
 
-The runtime supplies tool names, descriptions, and JSON argument schemas through
+The Host supplies tool names, descriptions, and JSON argument schemas through
 the API. The graph guides when and why to use them.
 
 | Tool | Effect |
@@ -92,7 +92,7 @@ newer work. Turtle patches include their own prefixes and remove exact triples.
 Blank-node edits use a complete graph replacement.
 
 The shell uses a small, fixed environment. Its `python` command may resolve to a
-different interpreter from the runtime's virtual environment. Tools and packages
+different interpreter from the Host’s virtual environment. Tools and packages
 used for tasks must be available to the worker. Shell scripts can use installed
 browser automation; a persistent Playwright tool is not bundled.
 
@@ -107,7 +107,7 @@ Review [runtime.example.toml](../runtime.example.toml) for the available setting
 
 | Setting | Controls |
 | --- | --- |
-| `max_cycles` | Completed cycles allowed per invocation, including a resumed cycle |
+| `max_cycles` | Maximum cycles started per invocation, including a resumed cycle |
 | `max_calls` | Total model requests allowed per invocation |
 | `max_calls_per_cycle` | Model requests allowed before pausing one cycle |
 | `min_call_interval` | Minimum interval between the starts of model requests |
@@ -136,7 +136,7 @@ python -m bootstrap inspect --local --home .bootstrap
 ```
 
 Logs can contain task data and human answers. Entity homes are local activity;
-they are not part of the published package. The runtime does not intentionally
+they are not part of the published package. The Host does not intentionally
 log API credentials.
 
 ## Completed and paused cycles
@@ -173,7 +173,8 @@ rather than automatic replay.
 | `response_without_finish_cycle` | The model returned without a cycle-completion call |
 
 Exit status is 0 for a completed run, 2 for a pause, 1 for a configuration or startup
-error, and 130 for interruption. Reported calls and cycles belong to that invocation.
+error, and 130 for interruption. Reported calls and cycles belong to that invocation. The `cycles` count includes
+a cycle that started but paused before completion.
 
 ## Select files and workspaces
 
