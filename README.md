@@ -56,6 +56,8 @@ When ready, it proceeds to `q:Finish` and calls `finish_cycle`. The dashed arrow
 shows the Host starting another cycle when continuation is requested and limits
 permit; it is not a relationship in the graph.
 
+The workflow is a sequence of instructions represented in the graph; these instructions are not enforced by the Host. The model's actions will depend on its interpretation of each operation.
+
 ### What the model can change
 
 | Part                                                                                                                                  | Who controls it? | Purpose                                                         |
