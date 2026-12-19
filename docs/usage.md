@@ -24,6 +24,16 @@ inspection of results, and saving findings or graph revisions. It can repeat
 through several tool calls before `q:Finish` calls `finish_cycle`. The model can
 change these operations, their relationships, and the seed's entry instruction.
 
+## Host execution cycle
+
+The Host processes tool calls within a cycle and starts fresh context when the
+model requests continuation and limits permit.
+
+![Execution cycle](diagrams/runtime-780x800.svg)
+
+The dashed arrow represents a new cycle using the saved graph and bootstrap
+command. The preceding conversation and tool results are not included.
+
 ## Create another entity
 
 Each home keeps independent state, instructions, configuration, records, and a

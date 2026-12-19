@@ -94,7 +94,7 @@ def workflow():
 
 
 def runtime():
-    svg = canvas(780, 710, 'Runtime execution cycle',
+    svg = canvas(780, 800, 'Runtime execution cycle',
         'Load the saved seed and graph. The model calls tools, inspects results, and saves revisions. '
         'finish_cycle either stops the run or starts another cycle with fresh context.')
     arrow(svg, [(380,94),(380,180)])
@@ -113,6 +113,11 @@ def runtime():
     node(svg,245,610,270,64,'End the run')
     text(svg,380,578,'Stop',size=19,background='#ffffff')
     text(svg,635,130,['Continue:', 'fresh context'],size=19,color=BLUE)
+    text(svg,390,742,[
+        'The dashed arrow shows the Host starting a new cycle',
+        'when continuation is requested and limits permit.',
+        'It is not a relationship in the graph.',
+    ],size=18)
     save(svg,'runtime.svg')
 
 

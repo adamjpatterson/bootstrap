@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 710" width="780" height="710" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 800" width="780" height="800" role="img" aria-labelledby="title description">
   <title id="title">Runtime execution cycle</title>
   <desc id="description">Load the saved seed and graph. The model calls tools, inspects results, and saves revisions. finish_cycle either stops the run or starts another cycle with fresh context.</desc>
-  <rect width="780" height="710" fill="#ffffff" rx="8" />
+  <rect width="780" height="800" fill="#ffffff" rx="8" />
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" />
@@ -54,5 +54,10 @@
   <text x="635" y="130" fill="#2563a6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" dominant-baseline="middle">
     <tspan x="635" y="118.22">Continue:</tspan>
     <tspan x="635" y="141.78">fresh context</tspan>
+  </text>
+  <text x="390" y="742" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="18" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="390" y="719.68">The dashed arrow shows the Host starting a new cycle</tspan>
+    <tspan x="390" y="742.0">when continuation is requested and limits permit.</tspan>
+    <tspan x="390" y="764.3199999999999">It is not a relationship in the graph.</tspan>
   </text>
 </svg>

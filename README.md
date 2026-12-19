@@ -43,18 +43,13 @@ inspect results, and save graph or bootstrap command revisions. This loop can
 involve several tool calls and API requests within one cycle. The graph's
 relationships and procedures are editable by the model.
 
-When ready, it proceeds to `q:Finish` and calls `finish_cycle`.
+When ready, it proceeds to `q:Finish` and calls `finish_cycle`. The dashed arrow
+shows the Host starting another cycle when continuation is requested and limits
+permit; it is not a relationship in the graph.
 
 <br clear="right">
 
-### The execution cycle
-
-This diagram shows the steps in a typical execution cycle.
-
-![Execution cycle](docs/diagrams/runtime-780x710.svg)
-
-The dashed arrow shows the Host starting a new cycle when continuation is
-requested and limits permit. It is not a relationship in the graph.
+### What the model can change
 
 | Part                                             | Who controls it? | Purpose                                                         |
 | ------------------------------------------------ | ---------------- | --------------------------------------------------------------- |
