@@ -126,6 +126,8 @@ for name in (
     rdflib.__file__,
     "/srv/bootstrap-graph/boundary-test",
     "/srv/bootstrap-graph/boundary-test/system.ttl",
+    "/srv/bootstrap-graph/boundary-test/bootstrap.md",
+    "/srv/bootstrap-graph/boundary-test/initial-graph.ttl",
 ):
     assert not os.access(name, os.W_OK), f"Worker can write {name}"
 

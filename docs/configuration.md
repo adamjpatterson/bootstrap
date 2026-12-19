@@ -3,8 +3,9 @@
 Each entity uses `<home>/runtime.toml`. Review
 [runtime.example.toml](../src/bootstrap_graph/templates/runtime.example.toml) before starting a new entity: a
 first `run` copies a local template when present, otherwise the bundled default,
-when the entity has no configuration and then starts immediately. `init` creates
-the same files without making API calls. Existing entity configuration is preserved.
+when the entity has no configuration and then starts immediately. `prepare` exposes
+the Operator inputs without creating state or making API calls; `init` also
+initializes state. Existing entity configuration is preserved.
 
 `--config /path/to/settings.toml` selects another configuration file directly;
 it is not copied. A missing explicit configuration is an error.
@@ -34,7 +35,7 @@ These settings appear before the `[limits]` table.
 | `tool_timeout` | number | `60` | Positive, finite seconds allowed for a shell command before timeout handling |
 | `output_limit` | integer | `32000` | Positive byte limit read from each captured shell output stream for its returned result |
 
-`init`, `inspect`, `migrate`, and `adopt-system-graph` do not make model calls and do not require a model
+`prepare`, `init`, `inspect`, `migrate`, and `adopt-system-graph` do not make model calls and do not require a model
 or API key. Separate-user execution requires starting the Host as root; see
 [deployment](deployment.md) for ownership and permissions.
 

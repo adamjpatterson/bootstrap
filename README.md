@@ -26,15 +26,15 @@ Bootstrap Graph represents both **instructions** and **data** as a connected gra
 
 ### Concepts
 
-**[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md#ownership)**: _usually_ the human running the application.
+**[Operator](https://en.wikipedia.org/wiki/Human)**: _usually_ the human running the application.
 
-**[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/runtime.py)**: The executor that loads the graph into the model's context window and processes the tool calls.
+**[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/runtime.py)**: the executor that loads the graph into the model's context window and processes the tool calls.
 
 **[Host graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**: operating instructions defined by the **Operator**.
 
 **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)**: the initial prompt directing the model to enter the **Host graph** at `host:Bootstrap`.
 
-**[Host instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/host-graph.md)**: Operator-controlled instructions supplied through the API’s `instructions` field, comprising the [Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) and the [Host graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl).
+**[Host instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/host-graph.md)**: **Operator-controlled** instructions supplied through the API’s `instructions` field, comprising the **Bootstrap instructions** and the **Host graph**.
 
 **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**: an LLM-editable graph containing its procedures, knowledge, goals, and retained state.
 
@@ -48,13 +48,13 @@ The Graph contains nodes that define operations and nodes that store state. The 
 
 Changes to the graph allow the LLM to shape its next cycle. The Host starts each new cycle with fresh context containing the saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl), alongside fixed system [instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl) and tool [definitions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/tools.md). The preceding conversation and tool results are omitted.
 
-### The initial graph workflow
+### The initial graph workflow (Process instructions)
 
 <img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/diagrams/workflow-reflect-split-720x840.svg" alt="Initial graph workflow" align="right" width="360" height="420">
 
 The diagram shows the initial editable workflow before the LLM modifies it.
 
-At the beginning of each cycle, the Host supplies the [system instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl), tool definitions, and saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl). A short [bootstrap instruction](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) enters the Host-owned graph at `host:Bootstrap`. That graph connects to the editable graph through `q:Process q:entryPoint`. Initially the editable entry is `q:Bootstrap`; the model can change that target along with its procedures.
+At the beginning of each cycle, the Host supplies the [system instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl), tool definitions, and saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl). A short [bootstrap instruction](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) instructs the LLM to enter the Host-owned graph at `host:Bootstrap`. That graph connects to the LLM-editable graph through `q:Process q:entryPoint`. Initially the editable entry is `q:Bootstrap`; the model can change that target along with its procedures.
 
 `q:Orient` chooses work using the state in `q:Continuation` and `q:Purpose`.
 `q:Act` calls a tool, then `q:Reflect` calls `reflect` with a self-authored prompt.
@@ -73,11 +73,13 @@ permit; it is not a relationship in the graph.
 
 ### What the model can change
 
-| Part                                                                                                                                  | Who controls it? | Purpose                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
-| [Graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)                          | Model            | Procedures, relationships, retained knowledge, and pending work |
-| System [instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl) and tools | Operator         | Explain the execution framework and available actions           |
-| [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml)       | Operator         | Model selection, execution identity, and call limits            |
+| Part                                                                                                                                                      | Who controls it? | Purpose                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
+| [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)                                      | Model            | Procedures, relationships, retained knowledge, and pending work |
+| [Host instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/host-graph.md) and [tools](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/tools.md) | Operator         | Explain the execution framework and available actions           |
+| [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml)                           | Operator         | Model selection, execution identity, and call limits            |
+
+### Host instructions
 
 The fixed instructions ask the model to develop its graph each cycle. It chooses
 what to add, revise, connect, consolidate, or remove, including changes to its own
@@ -112,9 +114,18 @@ then starts the model. Defaults are bundled in `bootstrap_graph/templates/`; loc
 `runtime.example.toml`, `system.ttl`, and `graph.ttl` files take precedence.
 Later runs use the entity’s existing configuration and state.
 
-To create the files for review without making API calls, first run
-`bootstrap-graph init --local` and edit `.bootstrap/runtime.toml` before running.
-The module form `python -m bootstrap_graph` is also available.
+To review and edit the Operator inputs before creating active state or making
+API calls:
+
+```bash
+bootstrap-graph prepare --local
+```
+
+Edit `.bootstrap/bootstrap.md`, `.bootstrap/system.ttl`,
+`.bootstrap/initial-graph.ttl`, and `.bootstrap/runtime.toml`, then run
+`bootstrap-graph run --local`. The packaged templates are defaults; these copies
+are the Operator's working inputs. `init` additionally creates active state without
+calling the API. The module form `python -m bootstrap_graph` is also available.
 
 If the model asks a question, type your answer and press Enter. It may choose to
 continue into another cycle or stop. The terminal prints a records directory and
@@ -131,7 +142,9 @@ The default entity home is `.bootstrap/`. Choose another with `--home`.
 
 ```text
 .bootstrap/
-├── system.ttl               Host-owned operating instructions
+├── bootstrap.md             Operator-editable bootstrap instructions
+├── system.ttl               Operator-editable Host graph
+├── initial-graph.ttl        Starting Process graph; used only to create state
 ├── runtime.toml             Your model and execution settings
 ├── state/
 │   ├── current/             Link to the active revision
@@ -142,13 +155,14 @@ The default entity home is `.bootstrap/`. Choose another with `--home`.
 └── records/                 Logs and checkpoints for each invocation
 ```
 
-The application bundles **starting templates** for the graph, fixed instructions,
-and configuration. Files with the same names in the working directory override
-those defaults when creating an entity. Editing a template does not change an
-existing entity.
+The application bundles **starting templates**, then preserves the Operator's
+entity-local copies. Editing a bundled template does not overwrite an existing
+input. Editing `initial-graph.ttl` does not replace active state; the
+current Process graph is `state/current/graph.ttl`. Host instruction edits apply
+when starting a new invocation; paused runs retain their original instructions.
 
-For an entity created with an earlier version, follow the explicit
-[migration procedure](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/usage.md#migrate-an-existing-entity) before running it.
+For an older entity that stores a separate editable bootstrap command, follow
+the explicit [migration procedure](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/usage.md#migrate-an-existing-entity) before running it.
 
 For an existing entity, read `state/current/graph.ttl` to see its current process
 and knowledge. The model normally saves changes through `update_state`, which

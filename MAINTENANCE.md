@@ -23,7 +23,8 @@ Executor launches a fixed trusted worker.py through the selected interpreter wit
 fixed unprivileged account. Local mode is an explicit non-root development option
 and provides no user isolation.
 
-The runtime owns the entity home, system.ttl (or legacy instructions.md), runtime.toml, records/, and
+The runtime owns the entity home, bootstrap.md, system.ttl (or legacy instructions.md),
+initial-graph.ttl, runtime.toml, records/, and
 .runtime.lock. The worker owns state/ and its configured workspace. Keep the home
 traversable but not writable by the worker. Install the runtime and interpreter
 environment outside worker-writable directories. The runtime's import paths and working directory
@@ -202,9 +203,20 @@ update. Logs and the final checkpoint retained the originating calls, matched
 acknowledgements, and exact prompts. This verifies the exchange, not a causal
 benefit from message-role changes. Keep raw trial records private under runs/.
 
-The initial bootstrap text lives in templates/bootstrap.md and is read by
-host_graph.bootstrap_text from the installed package, not the working directory.
-Append two newlines before the Host graph and preserve the instruction wording.
-Do not introduce an editable-state or current-directory override for this fixed
-instruction. Resume continues to use the original complete saved instruction
-string rather than rereading the Markdown file.
+The default bootstrap lives in templates/bootstrap.md. Setup creates an
+Operator-owned bootstrap.md in the entity home and compiles that copy before
+system.ttl. Append two newlines between them. There is no current-directory or
+model-tool override for bootstrap selection. Resume uses the original complete
+saved instruction string rather than rereading either input.
+
+prepare exposes bootstrap.md, system.ttl, initial-graph.ttl, and runtime.toml
+without active state or API calls. init and run initialize state separately.
+Keep Operator inputs private and outside worker-writable directories. External
+Process graph reads must stay in the worker. Copy validated worker-returned graph
+text into the Operator seed; do not read --graph paths with Host privileges.
+When state is absent, the Host can read its own initial-graph.ttl and pass its
+text to the worker. read_state_optional checks state under the worker identity;
+never treat damaged or legacy state as missing. A missing starting copy can be
+recovered from an initial revision, but do not fabricate one from developed state.
+Preserve base declarations when exposing an initial graph so source-relative IRIs
+retain their meaning. Seed edits must never replace existing active state.

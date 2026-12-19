@@ -8,10 +8,21 @@ The [README](../README.md#try-it) covers installation and a first run.
 The starting graph asks the model to investigate how its graph can support
 continued inquiry. It chooses a concrete question and may ask you for input.
 
-To start with a different purpose, save a copy of the starting
-[graph.ttl](../src/bootstrap_graph/templates/graph.ttl), edit `q:Purpose`, and pass its path with `--graph` when
-creating a new entity. The purpose remains
-part of the model's mutable graph.
+To review the inputs and choose a purpose before creating state:
+
+```bash
+bootstrap-graph prepare --local --home .entities/inquiry-01
+```
+
+Edit `q:Purpose` in that home's `initial-graph.ttl`, then run:
+
+```bash
+bootstrap-graph run --local --home .entities/inquiry-01
+```
+
+The purpose becomes part of the model's mutable Process graph. Alternatively,
+pass an external starting graph with `--graph` when creating a new entity; that
+source must be readable by the worker.
 
 The starting process is:
 
@@ -60,7 +71,8 @@ preserved. An explicit `--config` is used directly and is not copied; a missing
 explicit configuration is an error. Resume requires an existing configuration.
 
 After creation, edit the entity's `runtime.toml` to change its settings.
-`init` creates configuration, instructions, and state without API calls.
+`prepare` exposes the inputs without creating active state; `init` additionally
+creates state. Neither makes API calls.
 The example configuration omits `worker_user` for local testing. The API key is read from the environment variable
 named by `api_key_env`, normally `OPENAI_API_KEY`.
 
@@ -69,22 +81,29 @@ RDFLib, and Linux process tools. Hatchling builds the Python package.
 
 ## Templates and active files
 
-| Starting template | Active file inside an entity home | How it changes |
+| Packaged default | Operator copy inside an entity home | How it is used |
 | --- | --- | --- |
-| `graph.ttl` | `state/current/graph.ttl` | The model uses `update_state` |
-| `system.ttl` | `system.ttl` | The Operator edits it |
-| `runtime.example.toml` | `runtime.toml` | The operator edits it |
+| `bootstrap.md` | `bootstrap.md` | Prepended to the Host graph for each invocation |
+| `system.ttl` | `system.ttl` | Host operating instructions |
+| `graph.ttl` | `initial-graph.ttl` | Starting Process graph, used only when state is absent |
+| `runtime.example.toml` | `runtime.toml` | Model and execution configuration |
 
-The three starting templates above are bundled in `bootstrap_graph/templates/`. A same-named file in the working
-directory overrides its bundled default; explicit `--graph` and `--system-graph`
-paths select those files directly, and missing explicit files are errors.
-Existing Markdown instruction files remain supported through `--instructions`
-and are not converted automatically. See [Host instruction graph](host-graph.md)
-for selection rules and explicit adoption.
+These inputs are exposed by `prepare`, `init`, or a first `run`; existing files
+are preserved. `prepare` lets the Operator edit them before initializing state.
+The model changes the live Process graph through `update_state`, not by editing
+`initial-graph.ttl`. Editing the starting copy does not reset an existing entity.
 
-The package also contains [bootstrap.md](../src/bootstrap_graph/templates/bootstrap.md),
-the fixed initial instruction prepended to the Host graph. Unlike the templates
-above, it has no working-directory override or entity copy.
+A local `system.ttl`, `graph.ttl`, or `runtime.example.toml` can override the
+packaged starting default. `bootstrap.md` uses its entity copy, falling back to
+the packaged default when missing; it has no working-directory override.
+Explicit `--graph` and `--system-graph` select starting source files. External
+Process graph sources are read and validated by the worker. The saved starting
+copy preserves their base IRI so relative links retain their original meaning.
+
+Existing legacy `instructions.md` files remain supported and are not converted
+automatically. Developed older entities missing an initial-graph copy are not
+backfilled from their current graph. See [Host instruction graph](host-graph.md)
+for instruction selection and explicit adoption.
 
 `state/current` points to a directory under `state/revisions/`. Each saved update
 creates a revision containing the graph and metadata. One atomic pointer
@@ -289,7 +308,9 @@ instructions and asks you to retry. If the active state matches neither outcome,
 the Host leaves execution blocked for inspection. Do not delete the pending file
 to bypass recovery.
 
-Migration makes no API calls. Resume of an older paused transcript is rejected;
+The old editable bootstrap files inside saved revisions are distinct from the
+Operator-owned `bootstrap.md` in the entity home. Migration makes no API calls.
+Resume of an older paused transcript is rejected;
 use the older Host version to finish it, or migrate and start fresh. Do not copy
 old tool-call history into a new graph-only cycle.
 

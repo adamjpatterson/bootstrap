@@ -31,10 +31,11 @@ The editable graph identifies its own starting operation:
 q:Process q:entryPoint q:Bootstrap .
 ```
 
-The bootstrap is loaded from the installed package and precedes the Host graph
-in the API instructions. It is not selected from the working directory or copied
-into editable state. Its wording is separate from the Turtle so the initial
-instruction can be read directly.
+The bootstrap is loaded from the entity's Operator-owned `bootstrap.md` and
+precedes the Host graph in the API instructions. A missing copy is initialized
+from the installed package; it is not selected from the working directory or
+stored in model-editable state. Its wording is separate from the Turtle so the
+initial instruction can be read and edited directly.
 
 The full [Host template](../src/bootstrap_graph/templates/system.ttl) defines
 `host:Operation`, `host:Instruction`, and `host:InstructionSet`, their properties,
@@ -54,7 +55,8 @@ loaded as authoritative Host configuration.
 
 ## Ownership
 
-`update_state` only edits the process graph. It cannot select a different Host
+The entity home, `bootstrap.md`, `system.ttl`, `initial-graph.ttl`, and runtime
+configuration are Operator-owned inputs. `update_state` only edits the Process graph. It cannot select a different Host
 file or alter the API instructions. In separate-user deployment, protect the Host
 file from worker shell writes as well. Same-user local mode does not enforce that
 filesystem boundary. The model can revise its process, including its entry-point
@@ -69,8 +71,12 @@ interprets them; changing the representation does not add path enforcement.
 ## Select instructions for a new entity
 
 ```bash
-bootstrap-graph init --local --home .entities/host-graph-trial
+bootstrap-graph prepare --local --home .entities/host-graph-trial
 ```
+
+This exposes the four Operator inputs without state or API calls. Edit them, then
+use `run` to initialize the Process graph and start the model. Use `init` instead
+if you want to initialize state without starting model execution.
 
 Default selection prefers an entity's existing `system.ttl`, then its existing
 legacy `instructions.md`. For a new entity, a local `system.ttl` takes precedence,
@@ -95,8 +101,9 @@ bootstrap-graph adopt-system-graph --local --home .entities/inquiry-01 \
 Omit `--system-graph` to choose a local `system.ttl` or the bundled template.
 Adoption requires initialized graph-only state and makes no API calls. It holds
 the entity lock, validates the chosen graph, and atomically installs the home's
-`system.ttl`. It preserves `instructions.md`, the process graph, revisions, and
-execution records. Once both instruction files exist, normal fresh runs select
+`system.ttl`, creating `bootstrap.md` from the packaged default if missing. It
+preserves an existing bootstrap, `instructions.md`, the Process graph, revisions,
+and execution records. Once both instruction files exist, normal fresh runs select
 `system.ttl`. Edit that Operator-owned file to customize it.
 
 Use the configured worker account without `--local` in separate-user deployment.

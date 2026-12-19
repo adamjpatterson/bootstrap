@@ -15,11 +15,16 @@ configured worker. There is no separate worker service or queue.
 | --- | --- | --- |
 | Installed runtime and Python environment | Runtime administrator | Read/execute as needed; no writes |
 | Entity home directory | Runtime administrator | Traverse; no writes |
-| `runtime.toml` and `system.ttl` (or legacy `instructions.md`) | Runtime administrator | No writes |
+| `runtime.toml`, `bootstrap.md`, `system.ttl`, `initial-graph.ttl` (or legacy `instructions.md`) | Runtime administrator | No writes |
 | `records/`, `.runtime.lock`, and `.migration.json` | Runtime administrator | No writes; records should be private |
 | `state/` | Worker | Read/write |
 | `work/` or configured workspace | Worker | Read/write |
 | API credential source | Runtime administrator | No access |
+
+Keep these Operator inputs in a directory the worker cannot modify. A prepared
+`initial-graph.ttl` may be private to the Host: the Host passes its text to the
+worker for validation and state creation. External `--graph` sources are read by
+the worker, never through privileged Host file reads.
 
 Set `worker_user` in the entity's configuration to the unprivileged account.
 Precreate its state and workspace directories with worker ownership, and give the
