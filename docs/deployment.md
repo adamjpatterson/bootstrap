@@ -50,6 +50,9 @@ It is an optional deployment boundary, not a runtime dependency.
 
 ## Verification
 
+The preliminary [advanced setup guide](advanced-setup.md) provides installation,
+account creation, permission checks, and bounded live-run commands.
+
 Before using real credentials, check the account boundary with a dummy secret:
 the worker must not be able to read it, alter runtime files, or bypass the model-call
 controls. Check the configured worker's actual groups and permissions.
@@ -58,3 +61,7 @@ The automated suite exercises local execution and privileged launch construction
 It does not provision accounts or establish that a particular deployment's ownership,
 capabilities, and mounts are correct. API integration and live graph revisions have
 been exercised separately, as described in the [example](handoff-example.md).
+
+One separate-user deployment has passed the targeted permission checks and
+two-cycle trial described in the advanced setup guide. Verify each new deployment
+independently.
