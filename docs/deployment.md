@@ -43,7 +43,7 @@ are prepared, start from a trusted directory using the protected interpreter:
 
 `-I` excludes the current directory and `PYTHONPATH` from Python's module discovery.
 Supply the API key to the runtime environment. The model receives tools for revising
-its graph and seed; runtime configuration and credentials remain operator-controlled.
+its graph; runtime configuration and credentials remain operator-controlled.
 
 A container can enclose the whole application to limit access to other host files.
 It is an optional deployment boundary, not a runtime dependency.

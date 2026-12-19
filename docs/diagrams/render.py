@@ -95,7 +95,7 @@ def workflow():
 
 def runtime():
     svg = canvas(780, 800, 'Runtime execution cycle',
-        'Load the saved seed and graph. The model calls tools, inspects results, and saves revisions. '
+        'Load the saved graph. The model calls tools, inspects results, and saves revisions. '
         'finish_cycle either stops the run or starts another cycle with fresh context.')
     arrow(svg, [(380,94),(380,180)])
     arrow(svg, [(245,212),(135,212),(135,330)])
@@ -105,10 +105,10 @@ def runtime():
     arrow(svg, [(380,244),(380,480)])
     arrow(svg, [(380,544),(380,610)])
     arrow(svg, [(515,512),(750,512),(750,62),(515,62)], dashed=True)
-    node(svg,245,30,270,64,['Load saved seed', 'and graph'])
+    node(svg,245,30,270,64,'Load saved graph')
     node(svg,245,180,270,64,['Model interprets', 'the graph'])
     node(svg,20,330,230,76,['Call tools and', 'inspect results'])
-    node(svg,510,330,230,76,['Save graph or', 'seed revisions'])
+    node(svg,510,330,230,76,['Save graph', 'revisions'])
     node(svg,245,480,270,64,'finish_cycle')
     node(svg,245,610,270,64,'End the run')
     text(svg,380,578,'Stop',size=19,background='#ffffff')
@@ -118,7 +118,7 @@ def runtime():
         'when continuation is requested and limits permit.',
         'It is not a relationship in the graph.',
     ],size=18)
-    save(svg,'runtime.svg')
+    save(svg,'runtime-graph-entry.svg')
 
 
 if __name__ == '__main__':

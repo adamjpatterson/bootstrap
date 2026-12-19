@@ -29,12 +29,13 @@ traversable but not writable by the worker. Install the runtime and interpreter
 environment outside worker-writable directories. The runtime's import paths and working directory
 must also be trusted. Launch production with `python -I -m bootstrap` to exclude
 the current directory and PYTHONPATH from module discovery. No Docker socket, sudo access, runtime credentials, or powerful
-capabilities belong to the worker. Initial graph and seed reads happen as the worker,
+capabilities belong to the worker. Initial graph reads happen as the worker,
 so a symlink cannot turn the runtime into a privileged file-reading tool.
 
-State files are untrusted worker data. Validate after every read. Keep atomic paired
-seed/graph updates and revision conflict checks. Do not impose a fixed entry node,
-operation path, or ontology on revised graphs. The initial graph is an example.
+State files are untrusted worker data. Validate after every read. Keep atomic graph revision updates and revision conflict checks. Enforce the
+small graph-entry contract: one IRI target from urn:bootstrap:Process via
+urn:bootstrap:entryPoint, declared an Operation with one nonempty procedure.
+The target name and remaining process are editable. The initial graph is an example.
 
 The rate gate runs before every API call; SDK automatic retries are disabled.
 Limits apply per invocation and reset when the operator runs the command again.
@@ -42,7 +43,7 @@ An API failure may still be billable; do not automatically retry it. Keep comple
 paused, incomplete, and failed observations distinct. Pauses retain the transcript
 in runtime-owned logs. Explicit --resume restores a paused cycle without rerunning
 completed tools and grants the current invocation's call allowance. Check model,
-execution identity, revision, and saved graph/seed text before resuming. A relocated
+execution identity, revision, and saved graph text before resuming. A relocated
 home may resume matching state without rewriting historical records.
 Use the checkpoint's original instructions. Start fresh after cycle completion;
 do not carry the resumed transcript across that boundary. Without --resume, launching
@@ -78,7 +79,7 @@ The Development section of instructions.md requests graph development each cycle
 This is an experimental instruction, not a finish_cycle validation rule. Keep it
 separate from the cycle protocol so its effects can be compared independently.
 Tests of entity isolation or file movement do not establish graph-development
-benefits. Copying or relocating a home must preserve symlinks and saved graph/seed
+benefits. Copying or relocating a home must preserve symlinks and saved graph
 text; do not rewrite raw logs to conceal original locations.
 
 ## Public documentation
@@ -94,3 +95,14 @@ Documentation diagrams use fixed-layout SVG so GitHub and editor previews show t
 same node order. Edit docs/diagrams/render.py and run it to regenerate both SVGs;
 commit source and images together. The dashed restart arrow belongs to the runtime,
 not the graph's q:next relationships.
+
+## Graph-only state and publishing
+
+State format 2 stores graph.ttl and metadata.json. It does not read legacy bootstrap
+files or old transcripts as current inputs. The migrate command requires explicit
+entry and instruction choices; preserve historical revisions and raw records.
+Test migrations on fixtures or copies, not the operator’s active entities.
+
+Use a minor pre-1.0 version bump for interface changes such as graph-only state.
+Run formal tests and build before implementation commits, then push reviewed work
+and create an annotated milestone tag. Do not create GitHub Releases or archives.

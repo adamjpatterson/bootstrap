@@ -26,7 +26,7 @@ invocation's `events.jsonl`.
 
 ## `read_state`
 
-Read the active saved graph, bootstrap command, and revision metadata.
+Read the active saved graph and revision metadata.
 
 Arguments:
 
@@ -34,17 +34,17 @@ Arguments:
 {}
 ```
 
-The result contains `revision`, `parent`, `reason`, `base_iri`, `graph`, and `seed`.
-`graph` is Turtle text; `seed` is the bootstrap command text. `parent` is `null`
-for the initial revision. The revision identifies the paired graph and seed,
-not just the graph. Use it as `expected_revision` in an update.
+The result contains `revision`, `parent`, `reason`, `base_iri`, `format_version`, and `graph`.
+`graph` is Turtle text, and `format_version` is `2` for graph-only state.
+`parent` is `null` for the initial revision. Use `revision` as
+`expected_revision` in an update.
 
-Reading validates that the graph parses as nonempty Turtle and the seed is
-nonempty text. Missing, unreadable, or invalid state returns an error.
+Reading validates that the graph parses and satisfies the
+[entry convention](usage.md#graph-entry-convention). Missing, unreadable, or invalid state returns an error.
 
 ## `update_state`
 
-Save a new revision of the graph, bootstrap command, or both.
+Save a new graph revision.
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
@@ -52,10 +52,9 @@ Save a new revision of the graph, bootstrap command, or both.
 | `add_turtle` | string or null | Triples to add |
 | `remove_turtle` | string or null | Exact existing triples to remove |
 | `graph_turtle` | string or null | Complete replacement graph, instead of a patch |
-| `seed` | string or null | Replacement bootstrap command |
 | `reason` | string | Reason for saving this revision |
 
-For example, add a retained finding without changing the bootstrap command:
+For example, add a retained finding:
 
 ```json
 {
@@ -63,7 +62,6 @@ For example, add a retained finding without changing the bootstrap command:
   "add_turtle": "@prefix q: <urn:bootstrap:> . q:Continuation q:finding q:Finding01 . q:Finding01 q:description \"The inspected file contains three operations.\" .",
   "remove_turtle": null,
   "graph_turtle": null,
-  "seed": null,
   "reason": "Retain the inspected operation count"
 }
 ```
@@ -79,20 +77,20 @@ patches because their identifiers do not reliably identify nodes across parses.
 RDFLib serialization can reorder and reformat patched graphs. Replacement text
 retains its supplied layout, with a saved base declaration prepended where needed.
 
-To change only the bootstrap command, supply `seed` and leave all three Turtle
-arguments null. The new seed must be nonempty; the resulting graph must parse and
-contain at least one triple. The Host does not enforce a particular entry node,
-workflow, or connection between the seed's wording and the graph.
+Every resulting graph must preserve the [entry convention](usage.md#graph-entry-convention).
+To change the entry operation, retarget `q:Process q:entryPoint` and declare the
+new operation and its procedure in the same update. Its name is not fixed.
+The Host does not impose a path through the remaining operations.
 
 A successful result contains the full saved state, in the same form as
-`read_state`, including the new revision. The graph and seed are written together
+`read_state`, including the new revision. The graph and metadata are saved as a revision
 and activated by one atomic pointer switch. Earlier revisions remain on disk.
 Saving does not end the cycle or replace its existing conversation. The next fresh
-cycle receives the latest saved pair.
+cycle receives the latest saved graph.
 
 A revision conflict means another update changed the active revision. Read the
-state again and reconsider the edit before retrying. Invalid Turtle, an empty
-resulting graph or seed, blank-node patches, absent removal triples, or mixing
+state again and reconsider the edit before retrying. Invalid Turtle, an invalid
+entry point or empty resulting graph, blank-node patches, absent removal triples, or mixing
 replacement text with a nonempty patch also return errors without activating the
 proposed revision.
 
@@ -155,12 +153,12 @@ End the current cycle and request either fresh context or a stopped run.
 ```
 
 The result contains the active `revision` and supplied `summary`. The Host rereads
-and validates saved state before accepting completion. Save any graph or bootstrap
+and validates saved state before accepting completion. Save any graph
 changes with `update_state` first: the summary is logged but is not automatically
 added to the graph or supplied to the next cycle.
 
 With `continue_running: true`, the Host starts another cycle from the latest saved
-seed and graph if the operator's limits permit. With `false`, it stops. Tools
+graph if the operator's limits permit. With `false`, it stops. Tools
 following an accepted `finish_cycle` in the same model response are not executed.
 A normal text response without this tool pauses the run instead of completing a
 cycle. See [completed and paused cycles](usage.md#completed-and-paused-cycles).

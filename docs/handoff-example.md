@@ -1,4 +1,23 @@
-# A task carried through a fresh context
+# Work carried through fresh context
+
+## Graph-defined entry point
+
+A bounded live check on December 19, 2026 used the graph-only Host with
+`gpt-6.2-sol`, medium reasoning. The diagnostic explicitly asked the model to
+choose a new entry operation and marker in its first cycle, then use them in
+fresh context.
+
+The model changed the entry from `q:Bootstrap` to `q:HandoffCheck` and saved
+`fern-27`. In the second cycle it emitted that marker through `shell`, recorded
+the successful check, and stopped. The run used seven API calls across two cycles.
+Inspection confirmed that the second cycle received only the revised graph as its
+user input, alongside fixed instructions and tool definitions. No editable
+bootstrap command or first-cycle conversation was supplied.
+
+This checks a directed handoff through a mutable entry point. The earlier example
+below concerns a continuation convention the model selected during an inquiry.
+
+## Earlier inquiry handoff
 
 In a live run on December 18, 2026, Bootstrap completed two cycles using
 `gpt-6.2-sol` with medium reasoning. The model made nine API calls: six in the
@@ -9,7 +28,10 @@ and fixed instructions asking it to develop its graph. The starting purpose was
 to investigate how the graph could support continued inquiry. The operator did
 not supply the task-handoff convention described below.
 
-## Cycle 1: construct a handoff
+This historical run used version 0.2’s editable bootstrap command. Current versions
+locate the entry operation through the graph using fixed system instructions.
+
+### Cycle 1: construct a handoff
 
 The model chose to investigate what makes a saved task actionable in fresh context.
 Its shell's Python could not import RDFLib, so it found the installed RDF tools
@@ -31,7 +53,7 @@ The pending task asked whether a fresh cycle could recover that task and check
 its fields from the graph alone. The model called `finish_cycle` with
 `continue_running: true`.
 
-## Cycle 2: use the handoff
+### Cycle 2: use the handoff
 
 The runtime started fresh context from the unchanged seed and revised graph.
 The first cycle's messages and tool results were absent from the new input.
@@ -44,7 +66,7 @@ It added a `q:HandoffCheckResult` finding, removed the pending-task link to mark
 the task complete, and called `finish_cycle` with `continue_running: false`.
 The task node and convention remained in the graph. The seed was unchanged.
 
-## What was checked
+### What was checked
 
 Review of the runtime records confirmed the cycle boundary and the second cycle's
 initial input: its seed and saved graph, without first-cycle tool messages.

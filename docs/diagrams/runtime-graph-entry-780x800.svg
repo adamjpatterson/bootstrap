@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 800" width="780" height="800" role="img" aria-labelledby="title description">
   <title id="title">Runtime execution cycle</title>
-  <desc id="description">Load the saved seed and graph. The model calls tools, inspects results, and saves revisions. finish_cycle either stops the run or starts another cycle with fresh context.</desc>
+  <desc id="description">Load the saved graph. The model calls tools, inspects results, and saves revisions. finish_cycle either stops the run or starts another cycle with fresh context.</desc>
   <rect width="780" height="800" fill="#ffffff" rx="8" />
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
@@ -21,8 +21,7 @@
   <polyline points="515,512 750,512 750,62 515,62" fill="none" stroke="#2563a6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#restart)" stroke-dasharray="7 6" />
   <rect x="245" y="30" width="270" height="64" rx="6" fill="#edf5ff" stroke="#32658a" stroke-width="2" />
   <text x="380.0" y="62.0" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">
-    <tspan x="380.0" y="48.36">Load saved seed</tspan>
-    <tspan x="380.0" y="75.64">and graph</tspan>
+    <tspan x="380.0" y="62.0">Load saved graph</tspan>
   </text>
   <rect x="245" y="180" width="270" height="64" rx="6" fill="#edf5ff" stroke="#32658a" stroke-width="2" />
   <text x="380.0" y="212.0" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">
@@ -36,8 +35,8 @@
   </text>
   <rect x="510" y="330" width="230" height="76" rx="6" fill="#edf5ff" stroke="#32658a" stroke-width="2" />
   <text x="625.0" y="368.0" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">
-    <tspan x="625.0" y="354.36">Save graph or</tspan>
-    <tspan x="625.0" y="381.64">seed revisions</tspan>
+    <tspan x="625.0" y="354.36">Save graph</tspan>
+    <tspan x="625.0" y="381.64">revisions</tspan>
   </text>
   <rect x="245" y="480" width="270" height="64" rx="6" fill="#edf5ff" stroke="#32658a" stroke-width="2" />
   <text x="380.0" y="512.0" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">

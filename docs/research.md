@@ -6,7 +6,7 @@ both procedures and knowledge, so a revision can change what a later cycle knows
 and how it approaches a task.
 
 The unit of study is the model operating with its runtime, fixed instructions,
-tools, seed, and graph. The graph is an explicit artifact whose revisions can be inspected, compared, and restored.
+tools, and graph. The graph is an explicit artifact whose revisions can be inspected, compared, and restored.
 The fixed Development instruction supplies pressure to change; the model chooses
 the changes.
 

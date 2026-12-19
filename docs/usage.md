@@ -22,17 +22,16 @@ requested and limits permit. It is not a `q:next` relationship in the graph.
 `q:Orient` chooses work. The **`q:Act`–`q:Preserve` loop** covers tool use,
 inspection of results, and saving findings or graph revisions. It can repeat
 through several tool calls before `q:Finish` calls `finish_cycle`. The model can
-change these operations, their relationships, and the seed's entry instruction.
+change these operations, their relationships, and the entry-point target.
 
 ## Host execution cycle
 
 The Host processes tool calls within a cycle and starts fresh context when the
 model requests continuation and limits permit.
 
-![Execution cycle](diagrams/runtime-780x800.svg)
+![Execution cycle](diagrams/runtime-graph-entry-780x800.svg)
 
-The dashed arrow represents a new cycle using the saved graph and bootstrap
-command. The preceding conversation and tool results are not included.
+The dashed arrow represents a new cycle using the saved graph. The preceding conversation and tool results are not included.
 
 ## Create another entity
 
@@ -58,13 +57,12 @@ RDFLib, and Linux process tools. Hatchling builds the Python package.
 | Root template | Active file inside an entity home | How it changes |
 | --- | --- | --- |
 | `graph.ttl` | `state/current/graph.ttl` | The model uses `update_state` |
-| `bootstrap.md` | `state/current/bootstrap.md` | The model uses `update_state` |
 | `instructions.md` | `instructions.md` | The operator edits it |
 | `runtime.example.toml` | `runtime.toml` | The operator edits it |
 
 `state/current` points to a directory under `state/revisions/`. Each saved update
-creates a revision containing the graph, seed, and metadata. One atomic pointer
-switch activates the pair. It does not end the cycle.
+creates a revision containing the graph and metadata. One atomic pointer
+switch activates the revision. It does not end the cycle.
 
 Graph patches are parsed and serialized by RDFLib, which can change Turtle layout
 and ordering. Complete graph replacements can retain the supplied layout. Relative
@@ -82,8 +80,8 @@ for arguments, example calls, results, and failure behavior.
 
 | Tool | Effect |
 | --- | --- |
-| `read_state` | Read the saved graph, seed, and revision |
-| `update_state` | Save graph additions/removals or a replacement graph, and optionally a new seed |
+| `read_state` | Read the saved graph and revision |
+| `update_state` | Save graph additions/removals or a replacement graph |
 | `shell` | Run Bash in the configured workspace, with a timeout and captured output |
 | `ask_human` | Ask a terminal question; Enter submits the answer |
 | `finish_cycle` | Start a fresh cycle or stop, after saving needed information |
@@ -130,7 +128,7 @@ The terminal prints the invocation's records directory. Inside it:
 - `checkpoint.json` preserves in-cycle conversation for diagnosis or a supported resume.
 
 Compare the current revision with its parent to see graph changes. To print the
-current seed, graph, and revision metadata:
+current graph and revision metadata:
 
 ```bash
 python -m bootstrap inspect --local --home .bootstrap
@@ -143,7 +141,7 @@ log API credentials.
 ## Completed and paused cycles
 
 A **completed cycle** ends with `finish_cycle`. If another cycle follows, its
-context contains the saved seed and graph, without the preceding conversation or
+context contains the saved graph, without the preceding conversation or
 tool results. The prior transcript remains on disk as a record.
 
 A **paused cycle** has unfinished work. A call limit, oversized input, API error,
@@ -159,7 +157,7 @@ python -m bootstrap run --local --home .bootstrap \
 
 Resume retains the original instructions, conversation, and completed tool results.
 It does not rerun completed tools. The model, execution identity, and saved graph
-and seed must match. Matching state can be resumed after relocating its home.
+must match. Matching state can be resumed after relocating its home.
 Unfinished tool calls and interrupted or incomplete responses need inspection
 rather than automatic replay.
 
@@ -192,8 +190,51 @@ Command-line paths resolve from the directory where the command is invoked:
 
 ```bash
 python -m bootstrap init --local --home .entities/another \
-  --instructions instructions.md --seed bootstrap.md --graph graph.ttl
+  --instructions instructions.md --graph graph.ttl
 ```
 
 `--config` and `--instructions` select operator files. `--state-dir` and `--log-dir`
 override storage locations; otherwise all state and records live under the home.
+
+## Graph entry convention
+
+Fixed system instructions enter through this relationship:
+
+```turtle
+@prefix q: <urn:bootstrap:> .
+q:Process q:entryPoint q:Bootstrap .
+q:Bootstrap a q:Operation ; q:procedure "Read the purpose and choose work." .
+```
+
+The Host requires exactly one entry-point IRI from `urn:bootstrap:Process`,
+targeting a node declared as `urn:bootstrap:Operation` with exactly one nonempty
+literal `urn:bootstrap:procedure`. The model may rename or replace that operation
+by updating the target and its definition together. It is not asked to rename it.
+Other operations and relationships remain editable.
+
+## Migrate an existing entity
+
+Older entities used a separate editable bootstrap command. They require explicit
+migration; normal `init` or `run` commands do not convert them. Back up the entity
+home first, preserving symlinks, and review its current graph and old bootstrap
+command. Move any instructions that should survive from that command into graph
+procedures before migration. Choose an entry operation already declared in the
+graph with a nonempty procedure.
+
+Review the new [fixed instructions](../instructions.md), incorporating any
+operator-specific instructions you need, then run:
+
+```bash
+python -m bootstrap migrate --local --home .entities/inquiry-01 \
+  --entry-point urn:bootstrap:Bootstrap --instructions instructions.md
+```
+
+Migration replaces that home's fixed instructions with the selected file and
+creates a graph-only revision pointing to the selected operation. It preserves
+historical revisions, their bootstrap files, and execution records. Invalid graph
+migration restores the prior instructions and leaves the active revision unchanged.
+Interrupted migration requires inspection before continuing.
+
+Migration makes no API calls. Resume of an older paused transcript is rejected;
+use the older Host version to finish it, or migrate and start fresh. Do not copy
+old tool-call history into a new graph-only cycle.
