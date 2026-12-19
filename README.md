@@ -33,7 +33,7 @@ The LLM can use its tools to explore a line of inquiry and mutate both the instr
 
 The initial graph looks like this:
 
-![Initial graph workflow](docs/diagrams/workflow-570x600.svg)
+<img src="docs/diagrams/workflow-570x600.svg" alt="Initial graph workflow" align="right" width="570" height="600">
 
 At the beginning of each cycle, the Host supplies the [system instructions](instructions.md), tool definitions, saved [bootstrap command](bootstrap.md), and [graph](graph.ttl). The initial bootstrap command enters at `q:Bootstrap`; the model can revise that command and its entry point.
 
@@ -44,6 +44,8 @@ involve several tool calls and API requests within one cycle. The graph's
 relationships and procedures are editable by the model.
 
 When ready, it proceeds to `q:Finish` and calls `finish_cycle`.
+
+<br clear="right">
 
 ### The execution cycle
 
