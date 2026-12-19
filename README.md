@@ -6,17 +6,11 @@ Bootstrap represents both **instructions** and **data** as a connected graph str
 
 ### Application Components
 
-The application consists of 3 primary components:
-
-| Term      | Role                                                                                                                                                       |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Graph** | A mutable [RDF](https://www.w3.org/RDF/) graph serialized in [Turtle format](https://www.w3.org/TR/turtle/) that contains the LLM's instructions and state |
-| **LLM**   | The interpreter that traces the instructions in the graph and calls tools processed by the Host                                                            |
-| **Host**  | Loads the graph into the LLM, calls the model, manages cycles, runs tool calls, and enforces limits                                                        |
+- **Graph:** A mutable [RDF](https://www.w3.org/RDF/) graph in [Turtle format](https://www.w3.org/TR/turtle/) containing instructions and state.
+- **LLM:** Interprets the graph’s instructions and calls tools.
+- **Host:** Supplies context, executes tool calls, manages cycles, and enforces limits.
 
 ### Concepts
-
-The Bootstrap application defines concepts that help understand how it works:
 
 An **entity** consists of one graph, its bootstrap command, their saved revisions,
 and the files and execution records associated with it. Each entity has its own directory.
