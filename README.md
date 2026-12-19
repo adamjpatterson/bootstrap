@@ -83,7 +83,8 @@ the configuration is copied when you subsequently run the entity.
 
 If the model asks a question, type your answer and press Enter. It may choose to
 continue into another cycle or stop. The terminal prints a records directory and
-final status so you can inspect what happened.
+final status so you can inspect what happened. Add `--verbose` to watch cycle, API,
+and tool activity in the terminal.
 
 `--local` executes tools as your current Linux user. Use it for controlled tests;
 [separate-user deployment](docs/deployment.md) keeps worker tools apart from

@@ -20,32 +20,77 @@ Each tool result is returned as JSON with one of these envelopes:
 {"ok": false, "error": "Description of the failure"}
 ```
 
+| Field | Type | When present | Meaning |
+| --- | --- | --- | --- |
+| `ok` | boolean | Always | Whether the tool invocation succeeded |
+| `result` | object | When `ok` is `true` | The tool-specific fields documented below |
+| `error` | string | When `ok` is `false` | Description of the failure |
+
 An error is returned to the model so it can decide what to do next. A tool failure
 alone does not end the cycle. Arguments, results, and errors are recorded in the
 invocation's `events.jsonl`.
+
+## Shared state result
+
+`read_state` and `update_state` return this object inside the success envelope’s
+`result` field. `update_state` returns the newly saved revision.
+
+| Field | Type | When present | Meaning |
+| --- | --- | --- | --- |
+| `revision` | string | Always | Identifier of this saved revision; use as `expected_revision` for the next update |
+| `parent` | string or null | Always | Previous revision’s identifier; `null` for the initial import |
+| `reason` | string | Always | Reason recorded when the revision was saved |
+| `base_iri` | string or null | Always | Base IRI for relative RDF links; initially the original graph file’s IRI; may be `null` when state was created without a base |
+| `format_version` | integer | Always | Saved-state format; currently `2` for graph-only state |
+| `graph` | string | Always | Complete Turtle text for this revision |
+| `locations` | object | Always | Current file locations described below; supplied as metadata, not stored in the graph |
+| `migration_id` | string | Only on the revision created by migration | Identifies the migration transaction for Host recovery; subsequent ordinary updates omit it |
+
+### Locations
+
+These fields are supplied during a CLI run:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `graph_path` | string | Absolute path to the exact saved revision file matching `graph` |
+| `workspace` | string | Absolute path to the directory where shell commands start |
+| `entity_home` | string or null | Absolute path to the entity’s home; `null` when embedding the Host without supplying an entity home |
+| `records_directory` | string | Absolute path to the current invocation’s event and checkpoint directory |
+
+Use `graph_path` to inspect this snapshot rather than searching for it or reading
+the root template. Later updates create different files; the returned path still
+identifies the original snapshot. Locations are recomputed after moving an entity
+and for each invocation. Worker access permissions still apply to these paths.
 
 ## `read_state`
 
 Read the active saved graph and revision metadata.
 
-Arguments:
+### Arguments
+
+No arguments.
+
+### Returned fields
+
+Returns the [shared state result](#shared-state-result).
+
+### Example
 
 ```json
 {}
 ```
 
-The result contains `revision`, `parent`, `reason`, `base_iri`, `format_version`, and `graph`.
-`graph` is Turtle text, and `format_version` is `2` for graph-only state.
-A migrated revision also includes its `migration_id` for Host recovery.
-`parent` is `null` for the initial revision. Use `revision` as
-`expected_revision` in an update.
+### Errors and behavior
 
 Reading validates that the graph parses and satisfies the
-[entry convention](usage.md#graph-entry-convention). Missing, unreadable, or invalid state returns an error.
+[entry convention](usage.md#graph-entry-convention). Missing, unreadable, or invalid
+state returns an error.
 
 ## `update_state`
 
 Save a new graph revision.
+
+### Arguments
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
@@ -55,7 +100,15 @@ Save a new graph revision.
 | `graph_turtle` | string or null | Complete replacement graph, instead of a patch |
 | `reason` | string | Reason for saving this revision |
 
-For example, add a retained finding:
+### Returned fields
+
+Returns the [shared state result](#shared-state-result) for the new revision.
+`parent` identifies the revision that was active before this update, and
+`locations.graph_path` points to the new snapshot.
+
+### Example
+
+Add a retained finding:
 
 ```json
 {
@@ -66,6 +119,8 @@ For example, add a retained finding:
   "reason": "Retain the inspected operation count"
 }
 ```
+
+### Errors and behavior
 
 Each Turtle snippet supplies its own prefixes. Relative IRIs resolve using the
 saved base IRI, initially the original graph file's location. Patches remove exact
@@ -83,8 +138,7 @@ To change the entry operation, retarget `q:Process q:entryPoint` and declare the
 new operation and its procedure in the same update. Its name is not fixed.
 The Host does not impose a path through the remaining operations.
 
-A successful result contains the full saved state, in the same form as
-`read_state`, including the new revision. The graph and metadata are saved as a revision
+The graph and metadata are saved as a revision
 and activated by one atomic pointer switch. Earlier revisions remain on disk.
 Saving does not end the cycle or replace its existing conversation. The next fresh
 cycle receives the latest saved graph.
@@ -99,12 +153,35 @@ proposed revision.
 
 Run Bash as the worker in its configured workspace.
 
+### Arguments
+
+| Argument | Type | Meaning |
+| --- | --- | --- |
+| `command` | string | Bash command to execute |
+
+### Returned fields
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `returncode` | integer | Process exit code; negative values identify the terminating signal on Linux |
+| `timed_out` | boolean | Whether the worker’s wait for the command exceeded `tool_timeout` |
+| `stdout` | string | Captured standard output, decoded as UTF-8 with invalid bytes replaced |
+| `stderr` | string | Captured standard error, decoded the same way |
+| `stdout_truncated` | boolean | Whether standard output exceeded the returned byte limit |
+| `stderr_truncated` | boolean | Whether standard error exceeded the returned byte limit |
+
+All six fields are present on success, including when the command exits nonzero
+or times out. Empty output streams are returned as empty strings.
+
+### Example
+
 ```json
 {"command": "pwd && ls -la"}
 ```
 
-The result contains `returncode`, `timed_out`, `stdout`, `stderr`,
-`stdout_truncated`, and `stderr_truncated`. A nonzero command exit is a successful
+### Errors and behavior
+
+A nonzero command exit is a successful
 tool invocation reporting that exit code; inspect `returncode` rather than only
 `ok`. Launch failures return a tool error.
 
@@ -126,17 +203,35 @@ a filesystem sandbox. See [separate-user deployment](deployment.md).
 
 Ask a self-contained question in the operator's terminal.
 
+### Arguments
+
+| Argument | Type | Meaning |
+| --- | --- | --- |
+| `question` | string | Self-contained question to display to the human |
+
+### Returned fields
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `status` | string | One of `answered`, `timeout`, or `unavailable` |
+| `answer` | string or null | Submitted text for `answered`, including an empty string; `null` for the other statuses |
+
+Both fields are always present on success. A timeout or unavailable terminal is a
+successful tool invocation reporting that status, not an `ok: false` error.
+
+### Example
+
 ```json
 {"question": "Which local document should I investigate next?"}
 ```
 
-The result contains `status` and `answer`:
+### Errors and behavior
 
-| Status | Answer | Meaning |
-| --- | --- | --- |
-| `answered` | string | The human submitted an answer, possibly empty |
-| `timeout` | null | No typing began before the configured timeout |
-| `unavailable` | null | No interactive terminal or input was closed/skipped |
+| Status | Meaning |
+| --- | --- |
+| `answered` | The human submitted an answer, possibly empty |
+| `timeout` | No typing began before the configured timeout |
+| `unavailable` | No interactive terminal, or input was closed/skipped |
 
 With the default `human_timeout = 0`, input waits for Enter. Ctrl-D on an empty
 line skips the question. A positive timeout applies until typing begins; afterward
@@ -147,6 +242,25 @@ enters the current conversation. It is not saved in the graph automatically.
 
 End the current cycle and request either fresh context or a stopped run.
 
+### Arguments
+
+| Argument | Type | Meaning |
+| --- | --- | --- |
+| `summary` | string | Concise account of the contribution and continuation |
+| `continue_running` | boolean | Request another fresh cycle when `true`, or stop when `false` |
+
+### Returned fields
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `revision` | string | Active saved revision confirmed at cycle completion |
+| `summary` | string | The supplied summary, retained in the execution record |
+
+Both fields are always present on success. `continue_running` is an argument,
+not a returned field; the final run status is reported separately by the CLI.
+
+### Example
+
 ```json
 {
   "summary": "Saved the finding and a concrete next investigation.",
@@ -154,8 +268,10 @@ End the current cycle and request either fresh context or a stopped run.
 }
 ```
 
-The result contains the active `revision` and supplied `summary`. The Host rereads
-and validates saved state before accepting completion. Save any graph
+### Errors and behavior
+
+The Host rereads and validates saved state before accepting completion. A failure
+to read or validate state returns a tool error and leaves the cycle unfinished. Save any graph
 changes with `update_state` first: the summary is logged but is not automatically
 added to the graph or supplied to the next cycle.
 

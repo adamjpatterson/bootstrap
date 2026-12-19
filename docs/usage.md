@@ -90,6 +90,10 @@ for arguments, example calls, results, and failure behavior.
 | `ask_human` | Ask a terminal question; Enter submits the answer |
 | `finish_cycle` | Start a fresh cycle or stop, after saving needed information |
 
+`read_state` and `update_state` return the exact graph snapshot path, shell
+workspace, entity home, and current records directory in `locations`. Use those
+paths to find files rather than rediscovering the directory layout.
+
 Updates identify the expected revision so stale edits fail instead of replacing
 newer work. Turtle patches include their own prefixes and remove exact triples.
 Blank-node edits use a complete graph replacement.
@@ -123,6 +127,24 @@ Review [runtime.example.toml](../runtime.example.toml) for the available setting
 another invocation, including an explicit resume. The SDK does not automatically
 retry failed requests. Cost also depends on the model, input size, and provider
 billing; these controls are not an exact dollar budget.
+
+## Watch a run
+
+Add `--verbose` for live terminal progress:
+
+```bash
+python -m bootstrap run --local --home .entities/inquiry-03 --verbose
+```
+
+Progress shows cycle boundaries, API requests and responses, tool calls, shell
+commands and bounded output, revision IDs and update reasons, and stop or pause
+reasons. Updates appear at request, response, and tool boundaries. Large graphs
+and raw API responses are not printed.
+
+The display is rendered from the same events saved in `events.jsonl`. Progress
+and model text go to stderr in verbose mode; the final JSON status remains on
+stdout. Saved events retain the tool results even when their terminal display is
+shortened. Without the flag, the normal terminal behavior is unchanged.
 
 ## Inspect a run
 

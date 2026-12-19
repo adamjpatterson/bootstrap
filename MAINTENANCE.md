@@ -117,3 +117,19 @@ invocation directory under the entity lock, then initializes and runs. Preserve
 existing configuration; explicit --config and --resume never create a default.
 Templates remain operator-controlled inputs. Test first-run setup with a scripted
 model so verification does not make paid API calls.
+
+## Terminal progress
+
+--verbose attaches a terminal observer to Journal. Persist each event before
+notifying observers; do not build a separate execution path for logging. Keep
+progress bounded, avoid graph and raw response dumps, and send it to stderr.
+A closed progress stream must not interrupt tool execution or change resume
+semantics. Tool durations use the monotonic clock and are included in saved events.
+
+## State location metadata
+
+The worker supplies graph_path from the same resolved revision used to read or
+save the graph. Executor supplies the workspace; Runtime adds the operator-selected
+entity home and current journal directory. Keep these as result metadata, not
+persistent graph content. Recompute paths after relocation and on each invocation.
+Do not resolve worker-owned snapshot paths with Host privileges.
