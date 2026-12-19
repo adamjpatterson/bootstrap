@@ -14,16 +14,15 @@ Bootstrap represents both **instructions** and **data** as a connected graph str
 
 ### Concepts
 
-An **entity** consists of one graph, its bootstrap command, their saved revisions,
-and the files and execution records associated with it. Each entity has its own directory.
+An **entity** consists of one graph, its bootstrap command, saved revisions, and the files and execution records associated with it. Each entity has its own directory.
 
 A **cycle** is a period of work ending when the model calls `finish_cycle`. It can include several API requests and tool calls.
 
 ## How it works
 
-The Graph is loaded into the LLM's context window by the Host. The Graph contains both nodes that dictate Operations and nodes that store State. The initial graph contains a tool-use loop (`q:Act` ↔ `q:Preserve`) where the LLM may call tools and use their results to update state and mutate the graph.
+The Graph contains nodes that dictate operations and nodes that store state. The initial set-up instructs the LLM to enter the graph at `q:Bootstrap`, where it follows the graph’s procedures and relationships. The initial graph contains a tool-use loop (`q:Act` ↔ `q:Preserve`) where the LLM may call tools and use the results to update state and mutate operations in the graph.
 
-The LLM can use its tools to explore a line of inquiry and mutate both the instructions and state in the graph, which permits the LLM to change its trajectory on the next cycle. When it finishes a cycle, the Host starts fresh context from the saved graph and bootstrap command if the model requests continuation and limits permit. The preceding conversation and tool results are left out of the new context. Otherwise, the run stops.
+Changes to the graph allow the LLM to shape its next cycle. The Host starts each new cycle with fresh context containing the saved graph and bootstrap command, alongside fixed instructions and tool definitions. The preceding conversation and tool results are omitted.
 
 ### The initial graph workflow
 
@@ -48,7 +47,7 @@ permit; it is not a relationship in the graph.
 | Part                                             | Who controls it? | Purpose                                                         |
 | ------------------------------------------------ | ---------------- | --------------------------------------------------------------- |
 | [Graph](graph.ttl)                               | Model            | Procedures, relationships, retained knowledge, and pending work |
-| [Bootstrap command](bootstrap.md)                | Model            | Entry instruction, initially `Enter at q:Bootstrap.`            |
+| Bootstrap [command](bootstrap.md)                | Model            | Entry instruction, initially `Enter at q:Bootstrap.`            |
 | System [instructions](instructions.md) and tools | Operator         | Explain the execution framework and available actions           |
 | [Configuration](runtime.example.toml)            | Operator         | Model selection, execution identity, and call limits            |
 
