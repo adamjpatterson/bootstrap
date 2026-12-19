@@ -16,6 +16,7 @@ from bootstrap.executor import Executor
 from bootstrap.human import ask_human
 from bootstrap.runtime import Journal, Limits, OpenAIModel, Runtime
 from bootstrap.worker import parse_graph
+from graph_fixture import process_graph
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,7 +27,7 @@ class IntegrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             executor = Executor(folder, folder/'state', local=True)
-            initial = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'), seed_path=str(ROOT/'bootstrap.md'))
+            initial = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'))
             class Model:
                 requests = []
                 def respond(self, instructions, messages, tools, max_output_tokens):
@@ -35,8 +36,7 @@ class IntegrationTests(unittest.TestCase):
                     if index == 1:
                         name = 'update_state'
                         args = {'expected_revision': initial['revision'],
-                                'graph_turtle': '<urn:New> <urn:retained> "fixture observation" .',
-                                'seed': 'Enter at <urn:New>.', 'reason': 'mechanics test'}
+                                'graph_turtle': process_graph('urn:New', '<urn:New> <urn:retained> "fixture observation" .'), 'reason': 'mechanics test'}
                     else:
                         name = 'finish_cycle'
                         args = {'summary': 'mechanics checked', 'continue_running': index == 2}
@@ -49,26 +49,24 @@ class IntegrationTests(unittest.TestCase):
             self.assertEqual(result['cycles'], 2)
             self.assertEqual(len(model.requests[-1]), 1)
             self.assertIn('fixture observation', model.requests[-1][0]['content'])
-            self.assertTrue(model.requests[-1][0]['content'].startswith('Enter at <urn:New>.'))
+            self.assertEqual(model.requests[-1][0]['content'], executor.call('read_state')['graph'])
             active = folder/'state/current'
             self.assertTrue(active.is_symlink())
-            self.assertEqual(len(parse_graph((active/'graph.ttl').read_text())), 1)
-            self.assertEqual((active/'bootstrap.md').read_text(), 'Enter at <urn:New>.')
+            self.assertEqual(len(parse_graph((active/'graph.ttl').read_text())), 4)
+            self.assertFalse(list(active.glob('bootstrap.*')))
 
-    def test_concurrent_updates_from_same_revision_commit_only_one_pair(self):
+    def test_concurrent_updates_from_same_revision_commit_only_one_graph(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             executor = Executor(folder, folder/'state', local=True)
-            initial = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'),
-                                    seed_path=str(ROOT/'bootstrap.md'))
+            initial = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'))
             start = threading.Barrier(2, timeout=5)
 
             def update(label):
                 start.wait()
                 return executor.call('update_state', {
                     'expected_revision': initial['revision'],
-                    'graph_turtle': f'<urn:{label}> <urn:state> <urn:updated> .',
-                    'seed': f'Enter at <urn:{label}>.', 'reason': label,
+                    'graph_turtle': process_graph(f'urn:{label}', f'<urn:{label}> <urn:state> <urn:updated> .'), 'reason': label,
                 })
 
             committed = []
@@ -85,7 +83,6 @@ class IntegrationTests(unittest.TestCase):
             self.assertEqual(rejected, ['ValueError: Revision conflict: read_state before retrying'])
             label, winner = committed[0]
             self.assertEqual(winner['parent'], initial['revision'])
-            self.assertEqual(winner['seed'], f'Enter at <urn:{label}>.')
             self.assertIn(f'<urn:{label}> <urn:state> <urn:updated> .', winner['graph'])
             self.assertEqual(executor.call('read_state'), winner)
             self.assertEqual(len(list((folder/'state/revisions').iterdir())), 2)
@@ -99,7 +96,8 @@ class IntegrationTests(unittest.TestCase):
                 output.seek(0); output.truncate()
                 self.assertEqual(main(['inspect', *args]), 0)
             state = json.loads(output.getvalue())
-            self.assertIn('q:Bootstrap', state['seed'])
+            self.assertIn('q:entryPoint', state['graph'])
+            self.assertNotIn('seed', state)
             self.assertGreater(len(parse_graph(state['graph'])), 0)
 
 
@@ -120,7 +118,7 @@ class APITests(unittest.TestCase):
         model.client = OpenAI(api_key='dummy-not-a-key', max_retries=0,
                               http_client=httpx.Client(transport=httpx.MockTransport(respond)))
         self.addCleanup(model.client.close)
-        result = model.respond('fixed instructions', [{'role': 'user', 'content': 'seed\ngraph'}], [], 1024)
+        result = model.respond('fixed instructions', [{'role': 'user', 'content': 'graph'}], [], 1024)
         self.assertEqual(result['usage']['total_tokens'], 5)
         self.assertFalse(requests[0]['store'])
         self.assertFalse(requests[0]['parallel_tool_calls'])

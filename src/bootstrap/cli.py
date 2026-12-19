@@ -4,6 +4,7 @@ import fcntl
 import json
 import os
 import sys
+import tempfile
 import time
 import tomllib
 import uuid
@@ -18,14 +19,14 @@ def absolute(path):
 
 
 def parser():
-    result = argparse.ArgumentParser(description="Bootstrap fresh model contexts from a mutable graph and seed")
-    result.add_argument("command", choices=("init", "inspect", "run"))
+    result = argparse.ArgumentParser(description="Bootstrap fresh model contexts from a mutable graph")
+    result.add_argument("command", choices=("init", "inspect", "run", "migrate"))
     result.add_argument("--home", type=Path, default=Path(".bootstrap"), help="Entity home (default: .bootstrap)")
     result.add_argument("--config", type=Path, help="Override the entity runtime.toml")
     result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
     result.add_argument("--workspace", type=Path, help="Shell workspace (default: <home>/work)")
     result.add_argument("--graph", type=Path, default=Path("graph.ttl"))
-    result.add_argument("--seed", type=Path, default=Path("bootstrap.md"))
+    result.add_argument("--entry-point", help="Absolute operation IRI for an explicit legacy migration")
     result.add_argument("--instructions", type=Path, help="Override the entity instructions.md")
     result.add_argument("--state-dir", type=Path, help="Override <home>/state")
     result.add_argument("--log-dir", type=Path, help="Override <home>/records")
@@ -50,11 +51,32 @@ def instruction_text(home, source=None):
     return text
 
 
+def replace_instructions(target, data):
+    descriptor, temporary = tempfile.mkstemp(prefix=".instructions-", dir=target.parent)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, target)
+        directory = os.open(target.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
         if args.resume and args.command != "run":
             raise ValueError("--resume is only available with run")
+        if args.entry_point and args.command != "migrate":
+            raise ValueError("--entry-point is only available with migrate")
+        if args.command == "migrate" and (not args.entry_point or not args.instructions):
+            raise ValueError("migrate requires --entry-point and an explicit --instructions file")
         home = absolute(args.home)
         config_path = absolute(args.config) if args.config else home / "runtime.toml"
         config = tomllib.loads(config_path.read_text()) if config_path.exists() else {}
@@ -84,7 +106,31 @@ def main(argv=None):
         if args.command == "init":
             instruction_text(home, args.instructions)
             executor.call("prepare_workspace")
-            state = executor.call("initialize", graph_path=str(absolute(args.graph)), seed_path=str(absolute(args.seed)))
+            state = executor.call("initialize", graph_path=str(absolute(args.graph)))
+            print(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
+            return 0
+        if args.command == "migrate":
+            # Publish the new fixed instructions first; legacy state cannot run until
+            # graph migration commits. Restore instructions if migration is rejected.
+            text = absolute(args.instructions).read_text(encoding="utf-8")
+            if not text.strip():
+                raise ValueError("Migration instructions must not be empty")
+            with (home / ".runtime.lock").open("a") as lock:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as error:
+                    raise ValueError("Another Host owns this entity home") from error
+                target = home / "instructions.md"
+                previous = target.read_bytes() if target.exists() else None
+                replace_instructions(target, text.encode("utf-8"))
+                try:
+                    state = executor.call("migrate_state", entry_point=args.entry_point)
+                except Exception:
+                    if previous is None:
+                        target.unlink(missing_ok=True)
+                    else:
+                        replace_instructions(target, previous)
+                    raise
             print(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
             return 0
         if not config.get("model"):
@@ -109,7 +155,7 @@ def main(argv=None):
             else:
                 instructions = instruction_text(home, args.instructions)
                 executor.call("prepare_workspace")
-                executor.call("initialize", graph_path=str(absolute(args.graph)), seed_path=str(absolute(args.seed)))
+                executor.call("initialize", graph_path=str(absolute(args.graph)))
             journal = Journal(log_dir / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]))
             journal.event("configuration", model=config["model"], local=args.local, home=str(home),
                           worker_user=config.get("worker_user"), state_dir=str(state_dir),

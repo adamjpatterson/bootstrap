@@ -8,6 +8,11 @@ q:Operation a rdfs:Class ;
 q:State a rdfs:Class ;
     rdfs:comment "Information retained for subsequent work." .
 
+q:Process q:entryPoint q:Bootstrap .
+
+q:entryPoint a rdf:Property ;
+    rdfs:comment "The operation at which a fresh cycle begins." .
+
 q:Bootstrap a q:Operation ;
     q:next q:Orient ;
     q:procedure "Read the current purpose, retained findings, and continuation. Follow the graph's procedures and relationships, including revisions made in earlier cycles." .
@@ -36,7 +41,7 @@ q:Orient a q:Operation ;
 q:Preserve a q:Operation ;
     q:next q:Act,
         q:Finish ;
-    q:procedure "Save consequential findings and pending work in the graph. Revise the seed or graph where useful. Continue working when needed, otherwise proceed to Finish." ;
+    q:procedure "Save consequential findings and pending work in the graph. Revise the graph where useful. Continue working when needed, otherwise proceed to Finish." ;
     q:records q:Continuation .
 
 q:Purpose a q:State ;

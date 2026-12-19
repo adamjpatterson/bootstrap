@@ -10,6 +10,7 @@ from unittest.mock import patch
 from bootstrap.cli import main
 from bootstrap.executor import Executor
 from bootstrap.runtime import Journal, Limits, Runtime, load_resume
+from graph_fixture import process_graph
 from test_runtime import MemoryExecutor, ScriptedModel, finish, response, tool
 
 
@@ -47,7 +48,7 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(result['calls'], 2)  # Explicit resume grants the new invocation's allowance.
 
     def test_changed_graph_or_revision_blocks_resume(self):
-        for field in ('revision', 'graph', 'seed'):
+        for field in ('revision', 'graph'):
             original = self.executor.state[field]
             self.executor.state[field] = 'changed'
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'changed'):
@@ -95,11 +96,9 @@ class ResumeTests(unittest.TestCase):
         work = self.root/'workspace'
         work.mkdir()
         graph = work/'initial.ttl'
-        graph.write_text('<urn:a> <urn:p> <urn:b> .')
-        seed = work/'initial.txt'
-        seed.write_text('Start.')
+        graph.write_text(process_graph())
         executor = Executor(work, work/'state', local=True)
-        executor.call('initialize', graph_path=str(graph), seed_path=str(seed))
+        executor.call('initialize', graph_path=str(graph))
         old = Journal(self.root/'old-real-run')
         old.event('configuration', model='test-model', local=True,
                   worker_user=None, state_dir=str(executor.state_dir))
@@ -108,7 +107,6 @@ class ResumeTests(unittest.TestCase):
                           Limits(max_calls_per_cycle=1, min_call_interval=0), emit=lambda t: None)
         runtime.run()
         graph.unlink()
-        seed.unlink()
         config = work/'runtime.toml'
         config.write_text('model="test-model"\n[limits]\nmin_call_interval=0\n')
         model = ScriptedModel([response(finish(False))])
@@ -121,3 +119,11 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual((work/'marker').read_text(), 'once')
         self.assertIn('once', json.dumps(model.requests[0]))
+
+    def test_legacy_checkpoint_is_rejected_before_execution(self):
+        path = self.journal.directory/'checkpoint.json'
+        checkpoint = json.loads(path.read_text())
+        del checkpoint['state_format']
+        path.write_text(json.dumps(checkpoint))
+        with self.assertRaisesRegex(ValueError, 'Legacy transcripts'):
+            self.load()

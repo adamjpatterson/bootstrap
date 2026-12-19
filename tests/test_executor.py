@@ -11,6 +11,7 @@ from unittest.mock import patch
 from bootstrap.executor import Executor
 from bootstrap.human import ask_human
 from bootstrap.worker import shell_action
+from graph_fixture import process_graph
 
 
 class ExecutorTests(unittest.TestCase):
@@ -26,14 +27,13 @@ class ExecutorTests(unittest.TestCase):
     def test_real_worker_has_clean_environment_and_edits_real_state(self):
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {'BOOTSTRAP_SECRET_CANARY': 'do-not-inherit'}):
             root = Path(temp)
-            (root / 'graph.ttl').write_text('<urn:a> <urn:b> <urn:c> .')
-            (root / 'seed').write_text('Start.')
+            (root / 'graph.ttl').write_text(process_graph())
             executor = Executor(root, root / 'state', local=True)
-            state = executor.call('initialize', graph_path=str(root/'graph.ttl'), seed_path=str(root/'seed'))
+            state = executor.call('initialize', graph_path=str(root/'graph.ttl'))
             result = executor.call('shell', {'command': 'test -z "${BOOTSTRAP_SECRET_CANARY+x}" && printf clean'})
             self.assertEqual(result['stdout'], 'clean')
-            new = executor.call('update_state', {'expected_revision': state['revision'], 'seed': 'Resume.', 'reason': 'test'})
-            self.assertEqual(executor.call('read_state')['seed'], 'Resume.')
+            new = executor.call('update_state', {'expected_revision': state['revision'], 'add_turtle': '<urn:status> <urn:value> \"Resume\" .', 'reason': 'test'})
+            self.assertIn('Resume', executor.call('read_state')['graph'])
             self.assertNotEqual(new['revision'], state['revision'])
 
     def test_shell_timeout_and_output_limit(self):

@@ -12,8 +12,10 @@ import sys
 import tempfile
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from rdflib import BNode, Graph
+from rdflib import BNode, Graph, URIRef, Literal
+from rdflib.namespace import RDF
 
 
 def parse_graph(text, base=None):
@@ -26,9 +28,17 @@ def parse_graph(text, base=None):
 
 
 def validate(state):
-    if not isinstance(state.get("seed"), str) or not state["seed"].strip():
-        raise ValueError("The seed must be nonempty text")
-    parse_graph(state["graph"], base=state.get("base_iri"))
+    graph = parse_graph(state["graph"], base=state.get("base_iri"))
+    ns = "urn:bootstrap:"
+    entries = list(graph.objects(URIRef(ns + "Process"), URIRef(ns + "entryPoint")))
+    if len(entries) != 1 or not isinstance(entries[0], URIRef):
+        raise ValueError("Exactly one IRI entry point is required")
+    entry = entries[0]
+    if (entry, RDF.type, URIRef(ns + "Operation")) not in graph:
+        raise ValueError("Entry point must be declared an Operation")
+    procedures = list(graph.objects(entry, URIRef(ns + "procedure")))
+    if len(procedures) != 1 or not isinstance(procedures[0], Literal) or not str(procedures[0]).strip():
+        raise ValueError("Entry point must have one nonempty procedure")
     return state
 
 
@@ -55,32 +65,29 @@ def load_state(current):
     # Resolve once so a concurrent pointer switch cannot mix two revisions.
     revision = current.resolve(strict=True)
     metadata = json.loads((revision / "metadata.json").read_text(encoding="utf-8"))
-    seed_path = revision / "bootstrap.md"
-    if not seed_path.exists():
-        seed_path = revision / "bootstrap.txt"
-    return validate({**metadata, "graph": (revision / "graph.ttl").read_text(encoding="utf-8"),
-                     "seed": seed_path.read_text(encoding="utf-8")})
+    if metadata.get("format_version") != 2:
+        raise ValueError("Legacy entity: use the explicit migrate command before running")
+    return validate({**metadata, "graph": (revision / "graph.ttl").read_text(encoding="utf-8")})
 
 
-def save_state(directory, graph, seed, parent, reason, base_iri=None):
-    state = validate({"revision": uuid.uuid4().hex, "parent": parent,
-                      "graph": graph, "seed": seed, "reason": reason, "base_iri": base_iri})
+def save_state(directory, graph, parent, reason, base_iri=None):
+    state = validate({"format_version": 2, "revision": uuid.uuid4().hex, "parent": parent,
+                      "graph": graph, "reason": reason, "base_iri": base_iri})
     revisions = directory / "revisions"
     revisions.mkdir(exist_ok=True, mode=0o700)
     revision = revisions / state["revision"]
     revision.mkdir(mode=0o700)
-    for name, text in (("graph.ttl", graph), ("bootstrap.md", seed)):
-        with (revision / name).open("w", encoding="utf-8") as stream:
-            stream.write(text)
-            stream.flush()
-            os.fsync(stream.fileno())
-    atomic_json(revision / "metadata.json", {k: v for k, v in state.items() if k not in ("graph", "seed")})
+    with (revision / "graph.ttl").open("w", encoding="utf-8") as stream:
+        stream.write(graph)
+        stream.flush()
+        os.fsync(stream.fileno())
+    atomic_json(revision / "metadata.json", {k: v for k, v in state.items() if k != "graph"})
     descriptor = os.open(revisions, os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.fsync(descriptor)
     finally:
         os.close(descriptor)
-    # One atomic pointer switch activates both files. Incomplete archives are harmless.
+    # One atomic pointer switch activates the graph and metadata. Incomplete archives are harmless.
     pending = directory / (".current-" + state["revision"])
     try:
         pending.symlink_to(Path("revisions") / state["revision"], target_is_directory=True)
@@ -103,6 +110,22 @@ def state_action(request):
         fcntl.flock(lock, fcntl.LOCK_EX)
         current = directory / "current"
         action = request["action"]
+        if action == "migrate_state":
+            if not current.exists():
+                raise ValueError("No active legacy state to migrate")
+            revision = current.resolve(strict=True)
+            metadata = json.loads((revision / "metadata.json").read_text(encoding="utf-8"))
+            if metadata.get("format_version") == 2:
+                raise ValueError("Entity already uses graph-only state")
+            if metadata.get("format_version") not in (None, 1):
+                raise ValueError("Unsupported legacy state format")
+            entry_text = request["entry_point"]
+            if not urlsplit(entry_text).scheme or any(c.isspace() or c in '<>"{}|^`\\' for c in entry_text):
+                raise ValueError("Entry point must be an absolute IRI")
+            graph = parse_graph((revision / "graph.ttl").read_text(encoding="utf-8"), base=metadata.get("base_iri"))
+            graph.set((URIRef("urn:bootstrap:Process"), URIRef("urn:bootstrap:entryPoint"), URIRef(entry_text)))
+            return save_state(directory, graph.serialize(format="turtle", base=metadata.get("base_iri")),
+                              metadata["revision"], "Explicit migration to graph-defined entry", metadata.get("base_iri"))
         if action == "initialize":
             if current.exists():
                 return load_state(current)
@@ -111,8 +134,7 @@ def state_action(request):
             base = graph_path.absolute().as_uri()
             parse_graph(graph, base=base)
             graph = f"@base <{base}> .\n" + graph
-            seed = Path(request["seed_path"]).read_text(encoding="utf-8")
-            return save_state(directory, graph, seed, None, "initial import", base)
+            return save_state(directory, graph, None, "initial import", base)
         if not current.exists():
             raise ValueError("State has not been initialized")
         state = load_state(current)
@@ -121,6 +143,8 @@ def state_action(request):
         if action != "update_state":
             raise ValueError("Unknown state operation")
         args = request["arguments"]
+        if "seed" in args:
+            raise ValueError("Bootstrap commands are no longer editable; update the graph entry point")
         if args["expected_revision"] != state["revision"]:
             raise ValueError("Revision conflict: read_state before retrying")
         graph = parse_graph(state["graph"], base=state.get("base_iri"))
@@ -150,8 +174,7 @@ def state_action(request):
             graph_text = graph.serialize(format="turtle", base=state.get("base_iri"))
         else:
             graph_text = state["graph"]
-        seed = state["seed"] if args.get("seed") is None else args["seed"]
-        return save_state(directory, graph_text, seed, state["revision"], args["reason"], state.get("base_iri"))
+        return save_state(directory, graph_text, state["revision"], args["reason"], state.get("base_iri"))
 
 
 def shell_action(request):

@@ -12,13 +12,12 @@ def string(description, nullable=False):
 
 
 TOOLS = [
-    function("read_state", "Read the currently saved seed, graph, and revision.", {}),
-    function("update_state", "Atomically save graph and/or seed changes. Returns the full new state. Each call saves a revision without ending the cycle. Turtle snippets must include their own prefixes. Use null for unchanged fields.", {
+    function("read_state", "Read the currently saved graph and revision.", {}),
+    function("update_state", "Atomically save graph changes. Returns the full new state. Each call saves a revision without ending the cycle. The graph must retain one entry-point IRI from urn:bootstrap:Process via urn:bootstrap:entryPoint, targeting an urn:bootstrap:Operation with one nonempty literal urn:bootstrap:procedure. Turtle snippets must include their own prefixes. Use null for unchanged fields.", {
         "expected_revision": string("Revision returned by read_state or the last update"),
         "add_turtle": string("Triples to add; no blank nodes", True),
         "remove_turtle": string("Exact existing triples to remove; no blank nodes", True),
         "graph_turtle": string("Complete replacement graph, instead of add/remove; supports blank nodes", True),
-        "seed": string("Replacement seed prompt", True),
         "reason": string("Concise reason for this revision"),
     }),
     function("shell", "Execute a Bash command as the worker in the workspace. Environment has no runtime credentials. Processes have a timeout; output may be truncated.", {
@@ -27,7 +26,7 @@ TOOLS = [
     function("ask_human", "Ask the human for input. Waits for Enter by default; an optional inactivity timeout applies until typing starts. Returns a response, timeout, or unavailable status.", {
         "question": string("A self-contained question"),
     }),
-    function("finish_cycle", "End this cycle and bootstrap fresh context from the latest saved seed and graph. Save graph revisions and needed information with update_state first. Set continue_running false to stop the run.", {
+    function("finish_cycle", "End this cycle and bootstrap fresh context from the latest saved graph. Save graph revisions and needed information with update_state first. Set continue_running false to stop the run.", {
         "summary": string("Concise account of the contribution and continuation"),
         "continue_running": {"type": "boolean"},
     }),

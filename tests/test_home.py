@@ -29,8 +29,7 @@ class EntityHomeTests(unittest.TestCase):
         return code, output.getvalue()
 
     def initial_inputs(self):
-        return ['--graph', str(ROOT/'graph.ttl'), '--seed', str(ROOT/'bootstrap.md'),
-                '--instructions', str(ROOT/'instructions.md')]
+        return ['--graph', str(ROOT/'graph.ttl'), '--instructions', str(ROOT/'instructions.md')]
 
     def config(self, home, extra=''):
         home.mkdir(parents=True, exist_ok=True)
@@ -49,7 +48,7 @@ class EntityHomeTests(unittest.TestCase):
         before = second.call('read_state')
         state = first.call('read_state')
         first.call('update_state', {'expected_revision': state['revision'],
-                                   'seed': 'Changed first entity.', 'reason': 'test'})
+                                   'add_turtle': '<urn:entity> <urn:changed> true .', 'reason': 'test'})
         self.assertEqual(second.call('read_state'), before)
         self.assertNotEqual(state['revision'], before['revision'])
 
@@ -101,7 +100,7 @@ class EntityHomeTests(unittest.TestCase):
         home = self.root/'legacy'
         home.mkdir()
         executor = Executor(self.root, home, local=True)
-        state = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'), seed_path=str(ROOT/'bootstrap.md'))
+        state = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'))
         code, _ = self.invoke('init', home, *self.initial_inputs())
         self.assertEqual(code, 1)
         self.assertEqual(executor.call('read_state'), state)

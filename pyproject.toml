@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "graph-bootstrap-runtime"
-version = "0.2.0"
-description = "Fresh-context execution of a mutable Turtle process and seed"
+version = "0.3.0"
+description = "Fresh-context execution of a mutable Turtle process graph"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -22,7 +22,7 @@ graph-bootstrap = "bootstrap.cli:main"
 packages = ["src/bootstrap"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "docs", "README.md", "LICENSE", "pyproject.toml", "graph.ttl", "bootstrap.md", "instructions.md", "runtime.example.toml", "AGENTS.md", "MAINTENANCE.md"]
+include = ["src", "tests", "docs", "README.md", "LICENSE", "pyproject.toml", "graph.ttl", "instructions.md", "runtime.example.toml", "AGENTS.md", "MAINTENANCE.md"]
 
 [tool.hatch.envs.default.scripts]
 test = "python -m unittest discover -s tests -v"

@@ -1,4 +1,4 @@
-"""Bounded API execution. Only the current seed and graph cross cycle boundaries."""
+"""Bounded API execution. Only the current graph crosses cycle boundaries."""
 import copy
 import json
 import math
@@ -45,18 +45,19 @@ class Journal:
 
     def checkpoint(self, **data):
         from .worker import atomic_json
-        atomic_json(self.directory / "checkpoint.json", data)
+        atomic_json(self.directory / "checkpoint.json", {**data, "state_format": 2})
 
 
 def load_resume(directory, executor, model, local):
-    """Load a completed pause, rejecting changed state and unresolved tool calls.
+    """Load a graph-only pause, rejecting changed state and unresolved tool calls.
 
-    Old checkpoints are supported using the configuration and state snapshots in
-    their event log. Runtime-owned records are operator-selected input, never a
-    worker-supplied tool argument.
+    Configuration and state snapshots are read from the event log. Runtime-owned
+    records are operator-selected input, never a worker-supplied tool argument.
     """
     directory = Path(directory).absolute()
     checkpoint = json.loads((directory / "checkpoint.json").read_text(encoding="utf-8"))
+    if checkpoint.get("state_format") != 2:
+        raise ValueError("Legacy transcripts cannot be resumed with graph-only execution; use the old version or migrate and start fresh")
     if checkpoint.get("status") != "paused":
         raise ValueError("Only a recorded pause can be resumed; inspect interrupted work first")
     if checkpoint.get("reason") not in {"cycle_call_limit", "run_call_limit", "input_size_limit",
@@ -91,7 +92,7 @@ def load_resume(directory, executor, model, local):
             result = event.get("result", {})
             if result.get("ok") and isinstance(result.get("result"), dict):
                 candidate = result["result"]
-                if all(key in candidate for key in ("revision", "seed", "graph")):
+                if all(key in candidate for key in ("revision", "graph")):
                     saved = candidate
     if not configuration or configuration.get("model") != model:
         raise ValueError("Resume requires the same model as the paused run")
@@ -100,8 +101,8 @@ def load_resume(directory, executor, model, local):
     if configuration.get("worker_user") != getattr(executor, "worker_user", None):
         raise ValueError("Resume worker identity does not match the paused run")
     current = executor.call("read_state")
-    if not saved or any(saved.get(key) != current.get(key) for key in ("revision", "seed", "graph")):
-        raise ValueError("Saved graph or seed changed after this transcript or belongs to another entity; start a fresh cycle instead")
+    if not saved or any(saved.get(key) != current.get(key) for key in ("revision", "graph")):
+        raise ValueError("Saved graph changed after this transcript or belongs to another entity; start a fresh cycle instead")
     return {**checkpoint, "source": str(directory), "saved_state": current}
 
 
@@ -156,17 +157,17 @@ class Runtime:
         for cycle in range(1, self.limits.max_cycles + 1):
             state = self.executor.call("read_state")
             if resume is not None and cycle == 1:
-                if any(resume["saved_state"].get(key) != state.get(key) for key in ("revision", "seed", "graph")):
+                if any(resume["saved_state"].get(key) != state.get(key) for key in ("revision", "graph")):
                     raise ValueError("State changed while starting the resumed cycle")
                 messages = copy.deepcopy(resume["messages"])
                 self.journal.event("cycle_resumed", cycle=cycle, source=resume["source"],
                                    previous_calls=resume["calls"], previous_cycle=resume["cycle"], revision=state["revision"],
-                                   seed=state["seed"], graph=state["graph"])
+                                   graph=state["graph"])
             else:
                 # Completed cycles discard history. A paused cycle keeps it until completion.
-                messages = [{"role": "user", "content": state["seed"] + "\n\n" + state["graph"]}]
+                messages = [{"role": "user", "content": state["graph"]}]
                 self.journal.event("cycle_started", cycle=cycle, revision=state["revision"],
-                                   seed=state["seed"], graph=state["graph"])
+                                   graph=state["graph"])
             for step in range(self.limits.max_calls_per_cycle):
                 if self.calls >= self.limits.max_calls:
                     return self.pause("run_call_limit", cycle, messages)

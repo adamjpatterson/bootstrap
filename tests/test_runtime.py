@@ -22,11 +22,11 @@ class ScriptedModel:
 
 class MemoryExecutor:
     def __init__(self):
-        self.state = {"revision": "r0", "seed": "Enter at Start.", "graph": "initial graph"}
+        self.state = {"revision": "r0", "graph": "initial graph"}
         self.shell_calls = 0
     def call(self, name, args=None):
         if name == "update_state":
-            self.state = {"revision": "r1", "seed": args["seed"], "graph": args["graph_turtle"]}
+            self.state = {"revision": "r1", "graph": args["graph_turtle"]}
         if name == "shell":
             self.shell_calls += 1
             return {"stdout": "TRANSIENT_TOOL_RESULT"}
@@ -57,8 +57,8 @@ class RuntimeTests(unittest.TestCase):
         events = [json.loads(line) for line in journal.path.read_text().splitlines()]
         return result, model, events, journal
 
-    def test_fresh_cycle_uses_revised_pair_and_drops_transient_history(self):
-        update = tool('update_state', {"seed": "Enter at New.", "graph_turtle": "new graph"})
+    def test_fresh_cycle_uses_revised_graph_and_drops_transient_history(self):
+        update = tool('update_state', {"graph_turtle": "new graph"})
         reasoning = {"type": "reasoning", "id": "rs_1", "encrypted_content": "opaque", "summary": []}
         message = {"type": "message", "role": "assistant", "phase": "commentary",
                    "content": [{"type": "output_text", "text": "temporary account"}]}
@@ -70,7 +70,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertIn(reasoning, model.requests[1])
         self.assertIn(message, model.requests[1])
         self.assertIn('TRANSIENT_TOOL_RESULT', json.dumps(model.requests[1]))
-        self.assertEqual(model.requests[-1], [{'role': 'user', 'content': 'Enter at New.\n\nnew graph'}])
+        self.assertEqual(model.requests[-1], [{'role': 'user', 'content': 'new graph'}])
         self.assertEqual(result['reason'], 'model_requested_stop')
 
     def test_multiple_tools_do_not_restart_until_finish(self):
@@ -147,3 +147,8 @@ class RuntimeTests(unittest.TestCase):
         for spec in TOOLS:
             self.assertEqual(set(spec['parameters']['required']), set(spec['parameters']['properties']))
             self.assertFalse(spec['parameters']['additionalProperties'])
+
+    def test_tool_schemas_have_no_bootstrap_argument(self):
+        for tool in TOOLS:
+            self.assertNotIn('seed', tool['parameters']['properties'])
+            self.assertNotIn('seed', tool['parameters']['required'])
