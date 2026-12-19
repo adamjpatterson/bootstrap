@@ -130,6 +130,12 @@ preserves prior revisions and activates each saved graph atomically.
 - [Separate-user deployment](docs/deployment.md): Host and worker ownership.
 - [Development](MAINTENANCE.md): environment, tests, builds, and implementation guidance.
 
+## Explore the graph
+
+Use [Turtle Explorer](https://github.com/adamjpatterson/ttl-explorer) to visualize
+and explore an entity’s `state/current/graph.ttl` file. See its README for
+installation and usage.
+
 ## License
 
 [MIT](LICENSE).
