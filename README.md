@@ -16,13 +16,13 @@ Bootstrap represents both **instructions** and **data** as a connected graph str
 
 An **entity** consists of one graph, its bootstrap command, saved revisions, and the files and execution records associated with it. Each entity has its own directory.
 
-A **cycle** is a period of work ending when the model calls `finish_cycle`. It can include several API requests and tool calls.
+A **cycle** starts when the Host supplies fresh context containing the system instructions, tool definitions, bootstrap command, and graph. It ends when the model calls `finish_cycle` and can include several API requests and tool calls.
 
 ## How it works
 
 The Graph contains nodes that dictate operations and nodes that store state. The initial set-up instructs the LLM to enter the graph at `q:Bootstrap`, where it follows the graph’s procedures and relationships. The initial graph contains a tool-use loop (`q:Act` ↔ `q:Preserve`) where the LLM may call tools and use the results to update state and mutate operations in the graph.
 
-Changes to the graph allow the LLM to shape its next cycle. The Host starts each new cycle with fresh context containing the saved graph and bootstrap command, alongside fixed instructions and tool definitions. The preceding conversation and tool results are omitted.
+Changes to the graph allow the LLM to shape its next cycle. The Host starts each new cycle with fresh context containing the saved [graph](graph.ttl) and bootstrap [command](bootstrap.md), alongside fixed system [instructions](instructions.md) and tool [definitions](docs/tools.md). The preceding conversation and tool results are omitted.
 
 ### The initial graph workflow
 
