@@ -11,6 +11,7 @@ Represent process and state as a mutable graph in an LLM’s context window.
 - [Read more](#read-more)
 - [Explore the graph](#explore-the-graph)
 - [Security](#security)
+- [Related work](#related-work)
 - [License](#license)
 
 ## Introduction
@@ -25,21 +26,21 @@ Bootstrap Graph represents both **instructions** and **data** as a connected gra
 
 ### Concepts
 
-**Operator**: _usually_ the human running the application.
+**[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md#ownership)**: _usually_ the human running the application.
 
-**Host**: The executor that loads the graph into the model's context window and processes the tool calls.
+**[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/runtime.py)**: The executor that loads the graph into the model's context window and processes the tool calls.
 
 **[Host graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**: operating instructions defined by the **Operator**.
 
 **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)**: the initial prompt directing the model to enter the **Host graph** at `host:Bootstrap`.
 
-**Host instructions**: Operator-controlled instructions supplied through the API’s `instructions` field, comprising the [Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) and the [Host graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl).
+**[Host instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/host-graph.md)**: Operator-controlled instructions supplied through the API’s `instructions` field, comprising the [Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) and the [Host graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl).
 
 **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**: an LLM-editable graph containing its procedures, knowledge, goals, and retained state.
 
-**Entity**: one **Process graph**, its saved revisions, **Host instructions**, and associated files and execution records. Each entity has its own directory.
+**[Entity](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/usage.md#create-another-entity)**: one **Process graph**, its saved revisions, **Host instructions**, and associated files and execution records. Each entity has its own directory.
 
-**Cycle**: starts when the **Host** supplies fresh context containing the **Host instructions**, tool definitions and **Process graph**. It ends when the model calls `finish_cycle` and can include several API requests and tool calls.
+**[Cycle](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/usage.md#host-execution-cycle)**: starts when the **Host** supplies fresh context containing the **Host instructions**, tool definitions and **Process graph**. It ends when the model calls `finish_cycle` and can include several API requests and tool calls.
 
 ## How it works
 
@@ -180,6 +181,10 @@ not sanitized or restricted to an allowlist.
 It is advisable to run it in a container without privileged host access or an isolated virtual machine, exposing only the files and network access needed for the experiment.
 
 The `--local` argument runs both the Host and worker with your account's permissions. You may alternatively run the worker as a separate user. See [Separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md) for guidance.
+
+## Related work
+
+Bootstrap Graph was inspired in part by Google Research’s [SKILL.state: Scalable Long-Horizon Agent Skills](https://research.google/pubs/skillstate-scalable-long-horizon-agent-skills/).
 
 ## License
 
