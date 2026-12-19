@@ -77,7 +77,8 @@ the paused cycle's original instructions.
 ## Tools available to the model
 
 The Host supplies tool names, descriptions, and JSON argument schemas through
-the API. The graph guides when and why to use them.
+the API. The graph guides when and why to use them. See the [tool reference](tools.md)
+for arguments, example calls, results, and failure behavior.
 
 | Tool | Effect |
 | --- | --- |
