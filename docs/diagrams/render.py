@@ -87,8 +87,9 @@ def workflow():
     text(svg,218,450,'More work',size=18)
     text(svg,300,632,'Ready to finish',size=19,background='#ffffff')
     text(svg,645,388,['New cycle', 'fresh context'],size=20,color=BLUE)
-    svg.set('width', '570')
-    svg.set('height', '600')
+    svg.set('viewBox', '100 30 630 735')
+    svg.set('width', '360')
+    svg.set('height', '420')
     save(svg,'workflow.svg')
 
 
