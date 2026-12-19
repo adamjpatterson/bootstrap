@@ -70,27 +70,29 @@ def save(svg, name):
 
 def workflow():
     svg = canvas(760, 800, 'Starting graph workflow',
-        'q:Bootstrap, q:Orient, q:Act, q:Preserve, and q:Finish from top to bottom. '
-        'Act and Preserve form the tool-use loop. A dashed runtime restart returns Finish to Bootstrap in fresh context.',
+        'q:Bootstrap, q:Orient, q:Act, q:Reflect, q:Preserve, and q:Finish from top to bottom. '
+        'Reflect chooses another Act or Preserve; Preserve can return to Act or finish. A dashed runtime restart returns Finish to Bootstrap in fresh context.',
         background=False)
-    element(svg, 'rect', x=110, y=280, width=340, height=320, rx=8,
+    element(svg, 'rect', x=110, y=280, width=340, height=370, rx=8,
             fill='#f8fafc', stroke='#cbd5e1', stroke_width=2)
     arrow(svg, [(300,104),(300,170)])
     arrow(svg, [(300,234),(300,340)])
-    arrow(svg, [(300,404),(300,500)])
-    arrow(svg, [(190,532),(145,532),(145,372),(190,372)])
-    arrow(svg, [(300,564),(300,690)])
+    arrow(svg, [(300,404),(300,450)])
+    arrow(svg, [(190,482),(145,482),(145,372),(190,372)])
+    arrow(svg, [(410,592),(435,592),(435,372),(410,372)])
+    arrow(svg, [(300,514),(300,560)])
+    arrow(svg, [(300,624),(300,690)])
     arrow(svg, [(410,722),(535,722),(535,72),(410,72)], dashed=True)
     text(svg, 280, 310, 'Tool use and graph revision', size=19, background='#f8fafc')
-    for label, y in [('q:Bootstrap',40),('q:Orient',170),('q:Act',340),('q:Preserve',500),('q:Finish',690)]:
+    for label, y in [('q:Bootstrap',40),('q:Orient',170),('q:Act',340),('q:Reflect',450),('q:Preserve',560),('q:Finish',690)]:
         node(svg,190,y,220,64,label)
-    text(svg,218,450,'More work',size=18)
-    text(svg,300,632,'Ready to finish',size=19,background='#ffffff')
+    text(svg,210,427,'More work',size=18)
+    text(svg,300,660,'Ready to finish',size=19,background='#ffffff')
     text(svg,645,388,['New cycle', 'fresh context'],size=20,color=BLUE)
     svg.set('viewBox', '100 30 630 735')
     svg.set('width', '720')
     svg.set('height', '840')
-    save(svg,'workflow.svg')
+    save(svg,'workflow-reflect-split.svg')
 
 
 def runtime():

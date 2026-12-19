@@ -175,6 +175,9 @@ written by the model.
   different parameter and tool capabilities?
 - What does changing message-role assignment contribute beyond changing the
   instructions themselves?
+- Could reflection retained as graph content or supplied through a selected message
+  role help steer the next action? How does that compare with reflection in an
+  ordinary assistant response?
 - How can broad model control coexist with explicit Operator overrides and a
   dependable budget boundary?
 

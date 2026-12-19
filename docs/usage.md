@@ -15,15 +15,20 @@ part of the model's mutable graph.
 
 The starting process is:
 
-<img src="diagrams/workflow-720x840.svg" alt="Starting graph workflow" width="360" height="420">
+<img src="diagrams/workflow-reflect-split-720x840.svg" alt="Starting graph workflow" width="360" height="420">
 
 The dashed arrow shows the Host starting another cycle when continuation is
 requested and limits permit. It is not a `q:next` relationship in the graph.
 
-`q:Orient` chooses work. The **`q:Act`–`q:Preserve` loop** covers tool use,
-inspection of results, and saving findings or graph revisions. It can repeat
-through several tool calls before `q:Finish` calls `finish_cycle`. The model can
-change these operations, their relationships, and the entry-point target.
+`q:Orient` chooses work. `q:Act` takes one tool action, then `q:Reflect` assesses
+the result before choosing another action or proceeding to `q:Preserve`.
+Preservation saves consequential findings and process revisions, checks update
+results, and resolves failed or conflicting writes. It can return to `q:Act`
+for further work or proceed to `q:Finish`, which calls `finish_cycle`. A successful save does not require another revision simply to
+record the save. Reflection is a graph procedure, not a separate Host tool.
+The model can change these operations, their relationships, and the entry-point
+target. Existing entities keep their saved procedures; this starting workflow
+applies when initializing from the revised template.
 
 ## Host execution cycle
 
