@@ -28,7 +28,7 @@ and fixed instructions asking it to develop its graph. The starting purpose was
 to investigate how the graph could support continued inquiry. The operator did
 not supply the task-handoff convention described below.
 
-This historical run used version 0.2’s editable bootstrap command. Current versions
+This historical run used pre-publication version 0.2’s editable bootstrap command. Current versions
 locate the entry operation through the graph using fixed system instructions.
 
 ### Cycle 1: construct a handoff

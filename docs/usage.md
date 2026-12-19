@@ -1,6 +1,6 @@
-# Using Bootstrap
+# Using Bootstrap Graph
 
-Run these commands from the repository with its Python environment activated.
+Run these commands with Bootstrap Graph installed and its Python environment activated.
 The [README](../README.md#try-it) covers installation and a first run.
 
 ## Choose an inquiry
@@ -8,8 +8,9 @@ The [README](../README.md#try-it) covers installation and a first run.
 The starting graph asks the model to investigate how its graph can support
 continued inquiry. It chooses a concrete question and may ask you for input.
 
-To start with a different purpose, edit `q:Purpose` in the root
-[graph.ttl](../graph.ttl) before initializing a new entity. The purpose remains
+To start with a different purpose, save a copy of the starting
+[graph.ttl](../graph.ttl), edit `q:Purpose`, and pass its path with `--graph` when
+creating a new entity. The purpose remains
 part of the model's mutable graph.
 
 The starting process is:
@@ -39,17 +40,17 @@ Each home keeps independent state, instructions, configuration, records, and a
 default workspace:
 
 ```bash
-python -m bootstrap run --local --home .entities/inquiry-01
+bootstrap-graph run --local --home .entities/inquiry-01
 ```
 
-Review `runtime.example.toml` before the first run. If the home has no
-`runtime.toml`, `run` copies the template from the current directory, initializes
-missing state and instructions, and starts immediately. Existing files are
+Review the [default configuration](../runtime.example.toml) before the first run. If the home has no
+`runtime.toml`, `run` uses the local configuration template if present, otherwise
+the bundled default, initializes missing state and instructions, and starts immediately. Existing files are
 preserved. An explicit `--config` is used directly and is not copied; a missing
 explicit configuration is an error. Resume requires an existing configuration.
 
 After creation, edit the entity's `runtime.toml` to change its settings.
-`init` remains available to initialize state without API calls.
+`init` creates configuration, instructions, and state without API calls.
 The example configuration omits `worker_user` for local testing. The API key is read from the environment variable
 named by `api_key_env`, normally `OPENAI_API_KEY`.
 
@@ -58,11 +59,15 @@ RDFLib, and Linux process tools. Hatchling builds the Python package.
 
 ## Templates and active files
 
-| Root template | Active file inside an entity home | How it changes |
+| Starting template | Active file inside an entity home | How it changes |
 | --- | --- | --- |
 | `graph.ttl` | `state/current/graph.ttl` | The model uses `update_state` |
 | `instructions.md` | `instructions.md` | The operator edits it |
 | `runtime.example.toml` | `runtime.toml` | The operator edits it |
+
+The application bundles all three templates. A same-named file in the working
+directory overrides its bundled default; explicit `--graph` and `--instructions`
+paths select those files directly, and missing explicit files are errors.
 
 `state/current` points to a directory under `state/revisions/`. Each saved update
 creates a revision containing the graph and metadata. One atomic pointer
@@ -125,7 +130,7 @@ billing; these controls are not an exact dollar budget.
 Add `--verbose` for live terminal progress:
 
 ```bash
-python -m bootstrap run --local --home .entities/inquiry-03 --verbose
+bootstrap-graph run --local --home .entities/inquiry-03 --verbose
 ```
 
 Progress shows cycle boundaries, API requests and responses, tool calls, shell
@@ -150,7 +155,7 @@ Compare the current revision with its parent to see graph changes. To print the
 current graph and revision metadata:
 
 ```bash
-python -m bootstrap inspect --local --home .bootstrap
+bootstrap-graph inspect --local --home .bootstrap
 ```
 
 Logs can contain task data and human answers. Entity homes are local activity;
@@ -170,7 +175,7 @@ A normal run starts fresh from saved graph state; it does not resume that transc
 To continue a supported pause explicitly, use the records path printed by that run:
 
 ```bash
-python -m bootstrap run --local --home .bootstrap \
+bootstrap-graph run --local --home .bootstrap \
   --resume .bootstrap/records/INVOCATION
 ```
 
@@ -199,7 +204,7 @@ a cycle that started but paused before completion.
 The default shell workspace is `<home>/work/`. To use an existing project:
 
 ```bash
-python -m bootstrap run --local --home .bootstrap --workspace /path/to/project
+bootstrap-graph run --local --home .bootstrap --workspace /path/to/project
 ```
 
 Or set `workspace` in the entity configuration. Relative configured `workspace`
@@ -208,7 +213,7 @@ and `log_dir` paths resolve from that configuration file's directory.
 Command-line paths resolve from the directory where the command is invoked:
 
 ```bash
-python -m bootstrap init --local --home .entities/another \
+bootstrap-graph init --local --home .entities/another \
   --instructions instructions.md --graph graph.ttl
 ```
 
@@ -244,7 +249,7 @@ Review the new [fixed instructions](../instructions.md), incorporating any
 operator-specific instructions you need, then run:
 
 ```bash
-python -m bootstrap migrate --local --home .entities/inquiry-01 \
+bootstrap-graph migrate --local --home .entities/inquiry-01 \
   --entry-point urn:bootstrap:Bootstrap --instructions instructions.md
 ```
 

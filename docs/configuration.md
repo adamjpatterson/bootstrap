@@ -2,8 +2,9 @@
 
 Each entity uses `<home>/runtime.toml`. Review
 [runtime.example.toml](../runtime.example.toml) before starting a new entity: a
-normal first `run` copies that file when the entity has no configuration and then
-starts immediately. Existing entity configuration is preserved.
+first `run` copies a local template when present, otherwise the bundled default,
+when the entity has no configuration and then starts immediately. `init` creates
+the same files without making API calls. Existing entity configuration is preserved.
 
 `--config /path/to/settings.toml` selects another configuration file directly;
 it is not copied. A missing explicit configuration is an error.
@@ -83,7 +84,8 @@ setting. See [watching a run](usage.md#watch-a-run).
 
 The Host reads configuration when a command starts. Editing the file during a run
 does not alter that run. Edit the entity’s configuration for later invocations;
-editing `runtime.example.toml` affects future copies, not existing entity files.
+editing `runtime.example.toml` affects future local copies, not existing entity files.
+Updating the installed application updates bundled defaults for future entities.
 
 Each invocation receives fresh call and cycle allowances. This includes an
 explicit `--resume`: its resumed cycle counts toward the new invocation’s

@@ -1,6 +1,6 @@
 # Research questions
 
-Bootstrap explores whether a model can develop useful capabilities by repeatedly
+Bootstrap Graph explores whether a model can develop useful capabilities by repeatedly
 revising the persistent structure that guides its work. That structure contains
 both procedures and knowledge, so a revision can change what a later cycle knows
 and how it approaches a task.

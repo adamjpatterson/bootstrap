@@ -1,4 +1,4 @@
-# Bootstrap development
+# Bootstrap Graph development
 
 This is a Python runtime for fresh-context execution from a mutable RDF
 graph. Read README.md and MAINTENANCE.md before substantive changes. graph.ttl

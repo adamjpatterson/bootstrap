@@ -2,7 +2,7 @@
 
 The Host supplies these five tools through the OpenAI function-calling interface.
 The graph guides their use; it does not define or replace their implementations.
-The authoritative schemas are in [tools.py](../src/bootstrap/tools.py).
+The authoritative schemas are in [tools.py](../src/bootstrap_graph/tools.py).
 
 Examples below are JSON arguments supplied to the named tool, not shell commands.
 Every listed argument is required by the API schema. Nullable arguments use `null`

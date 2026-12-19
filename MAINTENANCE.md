@@ -9,7 +9,7 @@ Hatch is optional for development.
 ```bash
 python -m unittest discover -s tests -v
 python -m hatchling build
-python -m bootstrap --help
+python -m bootstrap_graph --help
 ```
 
 Tests use real RDFLib parsing and temporary files. Scripted model responses verify
@@ -27,7 +27,7 @@ The runtime owns the entity home, instructions.md, runtime.toml, records/, and
 .runtime.lock. The worker owns state/ and its configured workspace. Keep the home
 traversable but not writable by the worker. Install the runtime and interpreter
 environment outside worker-writable directories. The runtime's import paths and working directory
-must also be trusted. Launch production with `python -I -m bootstrap` to exclude
+must also be trusted. Launch production with `python -I -m bootstrap_graph` to exclude
 the current directory and PYTHONPATH from module discovery. No Docker socket, sudo access, runtime credentials, or powerful
 capabilities belong to the worker. Initial graph reads happen as the worker,
 so a symlink cannot turn the runtime into a privileged file-reading tool.
@@ -113,8 +113,9 @@ and create an annotated milestone tag. Do not create GitHub Releases or archives
 
 ## First-run configuration
 
-A normal run with no entity configuration copies runtime.example.toml from the
-invocation directory under the entity lock, then initializes and runs. Preserve
+Init and a normal run with no entity configuration copy a local
+runtime.example.toml when present, otherwise the bundled default, under the
+entity lock. Init stops after setup; run continues into model execution. Preserve
 existing configuration; explicit --config and --resume never create a default.
 Templates remain operator-controlled inputs. Test first-run setup with a scripted
 model so verification does not make paid API calls.
@@ -135,10 +136,20 @@ entity home and current journal directory. Keep these as result metadata, not
 persistent graph content. Recompute paths after relocation and on each invocation.
 Do not resolve worker-owned snapshot paths with Host privileges.
 
-## PyPI preparation
+## Packaging and PyPI
 
-The distribution name is bootstrap-graph. The current Python import remains
-bootstrap; import and executable naming can be aligned in a later packaging pass.
+Distribution and executable: bootstrap-graph. Python import: bootstrap_graph.
+Version 0.1.0 is the first intended PyPI release. Earlier Git tags remain as
+pre-publication development history; do not derive the release version from the
+highest historical tag. The explicit version in pyproject.toml is authoritative.
+
+Root graph.ttl, instructions.md, and runtime.example.toml remain authoritative
+starting templates. Hatchling's wheel force-include mapping bundles them under
+bootstrap_graph/templates/. Editable development falls back to the source root
+when no local or bundled file exists. Keep the wheel usable from an empty working
+directory, without source checkout access. Verify both wheel and source archive
+in a clean environment; include CLI init and mocked run tests without paid calls.
+
 Build with Hatchling and check the selected wheel and source archive with Twine.
-Use explicit artifact filenames for publishing: dist/ can contain older builds
-under the previous distribution name. The operator performs this first PyPI upload.
+Use explicit artifact filenames for publishing. Move superseded local builds out
+of dist/ before the first upload. The operator performs the PyPI upload.

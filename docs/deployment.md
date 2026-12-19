@@ -38,7 +38,7 @@ Once the accounts, ownerships, configuration, fixed instructions, and initial st
 are prepared, start from a trusted directory using the protected interpreter:
 
 ```bash
-/opt/bootstrap/venv/bin/python -I -m bootstrap run --home /srv/bootstrap/entity
+/opt/bootstrap-graph/venv/bin/python -I -m bootstrap_graph run --home /srv/bootstrap-graph/entity
 ```
 
 `-I` excludes the current directory and `PYTHONPATH` from Python's module discovery.

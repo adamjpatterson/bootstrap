@@ -1,10 +1,10 @@
-# Bootstrap
+# Bootstrap Graph
 
 Represent process and state as a mutable graph in an LLM’s context window.
 
 ## Introduction
 
-Bootstrap represents both **instructions** and **data** as a connected graph structure in the context window. The application provides the LLM with tools that it can use to mutate this structure. The LLM may mutate both the _process_ and the state stored in the graph on each cycle.
+Bootstrap Graph represents both **instructions** and **data** as a connected graph structure in the context window. The application provides the LLM with tools that it can use to mutate this structure. The LLM may mutate both the _process_ and the state stored in the graph on each cycle.
 
 ### Application Components
 
@@ -22,15 +22,15 @@ A **cycle** starts when the Host supplies fresh context containing the system in
 
 The Graph contains nodes that define operations and nodes that store state. The initial set-up instructs the LLM to enter the graph at `q:Bootstrap`, where it follows the graph’s procedures and relationships. The initial graph contains a tool-use loop (`q:Act` ↔ `q:Preserve`) where the LLM may call tools and use the results to update state and mutate operations in the graph.
 
-Changes to the graph allow the LLM to shape its next cycle. The Host starts each new cycle with fresh context containing the saved [graph](graph.ttl), alongside fixed system [instructions](instructions.md) and tool [definitions](docs/tools.md). The preceding conversation and tool results are omitted.
+Changes to the graph allow the LLM to shape its next cycle. The Host starts each new cycle with fresh context containing the saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/graph.ttl), alongside fixed system [instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/instructions.md) and tool [definitions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/tools.md). The preceding conversation and tool results are omitted.
 
 ### The initial graph workflow
 
-<img src="docs/diagrams/workflow-360x420.svg" alt="Initial graph workflow" align="right" width="360" height="420">
+<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/diagrams/workflow-360x420.svg" alt="Initial graph workflow" align="right" width="360" height="420">
 
 The diagram shows the initial workflow before the LLM modifies it.
 
-At the beginning of each cycle, the Host supplies the [system instructions](instructions.md), tool definitions, and saved [graph](graph.ttl). The fixed instructions locate the starting operation through `q:Process q:entryPoint`. Initially it points to `q:Bootstrap`; the model can change that target along with the graph’s procedures.
+At the beginning of each cycle, the Host supplies the [system instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/instructions.md), tool definitions, and saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/graph.ttl). The fixed instructions locate the starting operation through `q:Process q:entryPoint`. Initially it points to `q:Bootstrap`; the model can change that target along with the graph’s procedures.
 
 `q:Orient` chooses work using the state in `q:Continuation` and `q:Purpose`.
 In the **`q:Act`–`q:Preserve` loop**, the model uses tools to investigate, act,
@@ -46,9 +46,9 @@ permit; it is not a relationship in the graph.
 
 | Part                                             | Who controls it? | Purpose                                                         |
 | ------------------------------------------------ | ---------------- | --------------------------------------------------------------- |
-| [Graph](graph.ttl)                               | Model            | Procedures, relationships, retained knowledge, and pending work |
-| System [instructions](instructions.md) and tools | Operator         | Explain the execution framework and available actions           |
-| [Configuration](runtime.example.toml)            | Operator         | Model selection, execution identity, and call limits            |
+| [Graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/graph.ttl)                               | Model            | Procedures, relationships, retained knowledge, and pending work |
+| System [instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/instructions.md) and tools | Operator         | Explain the execution framework and available actions           |
+| [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/runtime.example.toml)            | Operator         | Model selection, execution identity, and call limits            |
 
 The fixed instructions ask the model to develop its graph each cycle. It chooses
 what to add, revise, connect, consolidate, or remove, including changes to its own
@@ -60,27 +60,31 @@ but their contents are not automatically included in the next context.
 
 ## Try it
 
-Requires Linux, Bash, Python 3.11+, and an OpenAI API key. From this repository:
+Requires Linux, Bash, Python 3.11+, and an OpenAI API key.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
+python -m pip install bootstrap-graph
 ```
 
-Review [runtime.example.toml](runtime.example.toml) for the model and call limits;
-the [configuration reference](docs/configuration.md) explains every setting. Set
-`OPENAI_API_KEY` in your terminal environment, then start:
+Review the [default configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/runtime.example.toml); the
+[configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/configuration.md) explains every setting. Set
+`OPENAI_API_KEY` in your terminal environment, then start from your chosen working
+directory:
 
 ```bash
-python -m bootstrap run --local
+bootstrap-graph run --local
 ```
 
-On the first run, the Host creates `.bootstrap/`, copies `runtime.example.toml`
-to `.bootstrap/runtime.toml`, initializes the graph and fixed instructions, and
-starts the model. Later runs use the entity’s existing configuration and state.
-To initialize without making API calls, use `python -m bootstrap init --local`;
-the configuration is copied when you subsequently run the entity.
+The Host creates `.bootstrap/` with configuration, instructions, and graph state,
+then starts the model. Defaults are bundled with the application; local
+`runtime.example.toml`, `instructions.md`, and `graph.ttl` files take precedence.
+Later runs use the entity’s existing configuration and state.
+
+To create the files for review without making API calls, first run
+`bootstrap-graph init --local` and edit `.bootstrap/runtime.toml` before running.
+The module form `python -m bootstrap_graph` is also available.
 
 If the model asks a question, type your answer and press Enter. It may choose to
 continue into another cycle or stop. The terminal prints a records directory and
@@ -88,7 +92,7 @@ final status so you can inspect what happened. Add `--verbose` to watch cycle, A
 and tool activity in the terminal.
 
 `--local` executes tools as your current Linux user. Use it for controlled tests;
-[separate-user deployment](docs/deployment.md) keeps worker tools apart from
+[separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md) keeps worker tools apart from
 Host credentials and call controls.
 
 ## Where everything lives
@@ -108,12 +112,13 @@ The default entity home is `.bootstrap/`. Choose another with `--home`.
 └── records/                 Logs and checkpoints for each invocation
 ```
 
-The root `graph.ttl` and `instructions.md` are **starting
-templates**. Initializing a new home copies their content. Editing a template does
-not change an existing entity.
+The application bundles **starting templates** for the graph, fixed instructions,
+and configuration. Files with the same names in the working directory override
+those defaults when creating an entity. Editing a template does not change an
+existing entity.
 
 For an entity created with an earlier version, follow the explicit
-[migration procedure](docs/usage.md#migrate-an-existing-entity) before running it.
+[migration procedure](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/usage.md#migrate-an-existing-entity) before running it.
 
 For an existing entity, read `state/current/graph.ttl` to see its current process
 and knowledge. The model normally saves changes through `update_state`, which
@@ -121,14 +126,14 @@ preserves prior revisions and activates each saved graph atomically.
 
 ## Read more
 
-- [Using Bootstrap](docs/usage.md): configuration, multiple entities, tools,
+- [Using Bootstrap Graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/usage.md): configuration, multiple entities, tools,
   inspecting runs, and resuming a paused cycle.
-- [Configuration reference](docs/configuration.md): settings, defaults, and limits.
-- [Two-cycle example](docs/handoff-example.md): what the model created and how a
+- [Configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/configuration.md): settings, defaults, and limits.
+- [Two-cycle example](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/handoff-example.md): what the model created and how a
   fresh cycle used it.
-- [Research questions](docs/research.md): what continued graph revision might enable.
-- [Separate-user deployment](docs/deployment.md): Host and worker ownership.
-- [Development](MAINTENANCE.md): environment, tests, builds, and implementation guidance.
+- [Research questions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/research.md): what continued graph revision might enable.
+- [Separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md): Host and worker ownership.
+- [Development](https://github.com/adamjpatterson/bootstrap-graph/blob/main/MAINTENANCE.md): environment, tests, builds, and implementation guidance.
 
 ## Explore the graph
 
@@ -138,4 +143,4 @@ installation and usage.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](https://github.com/adamjpatterson/bootstrap-graph/blob/main/LICENSE).
