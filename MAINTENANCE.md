@@ -85,7 +85,8 @@ text; do not rewrite raw logs to conceal original locations.
 ## Public documentation
 
 README.md introduces the mechanism, basic commands, and entity layout. docs/usage.md
-covers operation; docs/deployment.md covers account boundaries. Keep research questions
+covers operation; docs/configuration.md defines settings and built-in defaults;
+docs/deployment.md covers account boundaries. Keep research questions
 in docs/research.md and the reviewed two-cycle example in docs/handoff-example.md.
 Publish selected, reviewed accounts rather than raw private entity directories or
 runtime transcripts. Keep examples consistent with the actual CLI and preserve

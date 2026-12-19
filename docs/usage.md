@@ -111,17 +111,9 @@ disables that timer. Once typing begins, the timer stops. Noninteractive runs re
 
 ## Control usage
 
-Review [runtime.example.toml](../runtime.example.toml) for the available settings:
-
-| Setting | Controls |
-| --- | --- |
-| `max_cycles` | Maximum cycles started per invocation, including a resumed cycle |
-| `max_calls` | Total model requests allowed per invocation |
-| `max_calls_per_cycle` | Model requests allowed before pausing one cycle |
-| `min_call_interval` | Minimum interval between the starts of model requests |
-| `max_output_tokens` | Maximum output tokens requested per call |
-| `max_input_bytes` | Maximum serialized request input size before pausing |
-| `tool_timeout` / `output_limit` | Shell duration and captured output size |
+The [configuration reference](configuration.md) describes every setting, its
+built-in default, accepted values, path resolution, and behavior when resuming.
+Review [runtime.example.toml](../runtime.example.toml) before a first run.
 
 `max_cycles` is a ceiling: the model can stop sooner. Limits reset when you start
 another invocation, including an explicit resume. The SDK does not automatically

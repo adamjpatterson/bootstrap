@@ -20,7 +20,7 @@ A **cycle** starts when the Host supplies fresh context containing the system in
 
 ## How it works
 
-The Graph contains nodes that dictate operations and nodes that store state. The initial set-up instructs the LLM to enter the graph at `q:Bootstrap`, where it follows the graph’s procedures and relationships. The initial graph contains a tool-use loop (`q:Act` ↔ `q:Preserve`) where the LLM may call tools and use the results to update state and mutate operations in the graph.
+The Graph contains nodes that define operations and nodes that store state. The initial set-up instructs the LLM to enter the graph at `q:Bootstrap`, where it follows the graph’s procedures and relationships. The initial graph contains a tool-use loop (`q:Act` ↔ `q:Preserve`) where the LLM may call tools and use the results to update state and mutate operations in the graph.
 
 Changes to the graph allow the LLM to shape its next cycle. The Host starts each new cycle with fresh context containing the saved [graph](graph.ttl), alongside fixed system [instructions](instructions.md) and tool [definitions](docs/tools.md). The preceding conversation and tool results are omitted.
 
@@ -122,6 +122,7 @@ preserves prior revisions and activates each saved graph atomically.
 
 - [Using Bootstrap](docs/usage.md): configuration, multiple entities, tools,
   inspecting runs, and resuming a paused cycle.
+- [Configuration reference](docs/configuration.md): settings, defaults, and limits.
 - [Two-cycle example](docs/handoff-example.md): what the model created and how a
   fresh cycle used it.
 - [Research questions](docs/research.md): what continued graph revision might enable.
