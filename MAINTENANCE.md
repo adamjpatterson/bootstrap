@@ -134,3 +134,11 @@ save the graph. Executor supplies the workspace; Runtime adds the operator-selec
 entity home and current journal directory. Keep these as result metadata, not
 persistent graph content. Recompute paths after relocation and on each invocation.
 Do not resolve worker-owned snapshot paths with Host privileges.
+
+## PyPI preparation
+
+The distribution name is bootstrap-graph. The current Python import remains
+bootstrap; import and executable naming can be aligned in a later packaging pass.
+Build with Hatchling and check the selected wheel and source archive with Twine.
+Use explicit artifact filenames for publishing: dist/ can contain older builds
+under the previous distribution name. The operator performs this first PyPI upload.

@@ -3,14 +3,19 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "graph-bootstrap-runtime"
-version = "0.5.0"
+name = "bootstrap-graph"
+version = "0.5.1"
 description = "Fresh-context execution of a mutable Turtle process graph"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [{name = "Adam Patterson"}]
 dependencies = ["openai>=2,<3", "rdflib>=7.1,<8"]
+
+[project.urls]
+Homepage = "https://github.com/adamjpatterson/bootstrap"
+Documentation = "https://github.com/adamjpatterson/bootstrap#readme"
+Issues = "https://github.com/adamjpatterson/bootstrap/issues"
 
 [project.optional-dependencies]
 dev = ["hatchling>=1.27"]
