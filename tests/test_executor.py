@@ -68,3 +68,16 @@ class ExecutorTests(unittest.TestCase):
         with patch('os.geteuid', return_value=0), patch('pwd.getpwnam', side_effect=KeyError):
             with self.assertRaisesRegex(ValueError, 'Unknown worker'):
                 Executor('/tmp', '/tmp/state', worker_user='missing')
+
+    @unittest.skipIf(os.geteuid() == 0, 'Same-user mode deliberately refuses root')
+    def test_shell_python_uses_host_environment_and_imports_rdflib(self):
+        import rdflib
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-canary'}):
+            executor = Executor(temp, Path(temp)/'state', local=True)
+            result = executor.call('shell', {'command': "python -c 'import json, os, sys, rdflib; print(json.dumps(dict(executable=sys.executable, prefix=sys.prefix, rdflib=rdflib.__version__, inherited_key=\"OPENAI_API_KEY\" in os.environ)))'"})
+        self.assertEqual(result['returncode'], 0, result['stderr'])
+        observed = json.loads(result['stdout'])
+        self.assertEqual(Path(observed['executable']), Path(sys.executable))
+        self.assertEqual(observed['prefix'], sys.prefix)
+        self.assertEqual(observed['rdflib'], rdflib.__version__)
+        self.assertFalse(observed['inherited_key'])

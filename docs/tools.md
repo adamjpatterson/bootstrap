@@ -116,8 +116,9 @@ output the command writes to its temporary capture files.
 
 Commands receive no interactive stdin. The environment is fixed to `PATH`,
 `HOME`, `USER`, `LOGNAME`, and `LANG`, rather than inheriting the Host's environment.
-The shell's Python may differ from the Host's virtual environment. Task tools must
-be installed where the worker can use them. File and network access follow the
+`PATH` searches the Host interpreter's directory first. With the documented
+virtual environment, shell `python` therefore has RDFLib available. Additional
+task tools must be installed where the worker can use them. File and network access follow the
 worker's permissions and deployment; the workspace is a starting directory, not
 a filesystem sandbox. See [separate-user deployment](deployment.md).
 

@@ -41,7 +41,7 @@ class Executor:
             # Model arguments cannot change the identity or executable.
             prefix = ["/usr/bin/runuser", "-u", account.pw_name, "--"]
         self.command = [*prefix, sys.executable, "-I", "-B", str(Path(__file__).with_name("worker.py"))]
-        self.environment = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": account.pw_dir,
+        self.environment = {"PATH": f"{Path(sys.executable).parent}:/usr/local/bin:/usr/bin:/bin", "HOME": account.pw_dir,
                             "USER": account.pw_name, "LOGNAME": account.pw_name,
                             "LANG": "C.UTF-8"}
 
