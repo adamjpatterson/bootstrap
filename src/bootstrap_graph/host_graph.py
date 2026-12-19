@@ -5,16 +5,17 @@ from rdflib import Graph, Literal, Namespace, RDF, URIRef
 
 HOST = Namespace("urn:bootstrap:host:")
 PROCESS = URIRef("urn:bootstrap:Process")
+BOOTSTRAP_TEMPLATE = Path(__file__).with_name("templates") / "bootstrap.md"
 
 
-def bootstrap_text():
-    text = (Path(__file__).with_name("templates") / "bootstrap.md").read_text(encoding="utf-8")
+def bootstrap_text(source=None):
+    text = (Path(source) if source is not None else BOOTSTRAP_TEMPLATE).read_text(encoding="utf-8")
     if not text.strip():
         raise ValueError("Bootstrap instructions must not be empty")
     return text.rstrip() + "\n\n"
 
 
-def compile_host_graph(text):
+def compile_host_graph(text, bootstrap=None):
     try:
         graph = Graph().parse(data=text, format="turtle", publicID="urn:bootstrap:host:")
     except Exception as error:
@@ -46,4 +47,4 @@ def compile_host_graph(text):
         if not isinstance(member, URIRef) or (member, RDF.type, HOST.Instruction) not in graph:
             raise ValueError("Host instruction members must be declared Instructions")
         nonempty_text(member, HOST.text)
-    return bootstrap_text() + text
+    return bootstrap_text(bootstrap) + text

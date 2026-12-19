@@ -15,7 +15,7 @@ from .executor import Executor
 from .defaults import template_path
 from .progress import Progress
 from .reflection import validate_reflection_roles
-from .host_graph import compile_host_graph
+from .host_graph import BOOTSTRAP_TEMPLATE, compile_host_graph
 from .runtime import Journal, Limits, OpenAIModel, Runtime, load_resume
 
 
@@ -25,7 +25,7 @@ def absolute(path):
 
 def parser():
     result = argparse.ArgumentParser(prog="bootstrap-graph", description="Bootstrap fresh model contexts from a mutable graph")
-    result.add_argument("command", choices=("init", "inspect", "run", "migrate", "adopt-system-graph"))
+    result.add_argument("command", choices=("prepare", "init", "inspect", "run", "migrate", "adopt-system-graph"))
     result.add_argument("--home", type=Path, default=Path(".bootstrap"), help="Entity home (default: .bootstrap)")
     result.add_argument("--config", type=Path, help="Override the entity runtime.toml")
     result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
@@ -74,11 +74,35 @@ def instruction_text(home, source=None, system_source=None):
 
 def system_graph_text(home, source, replace=False):
     text = source.read_text(encoding="utf-8")
-    instructions = compile_host_graph(text)
+    bootstrap = home / "bootstrap.md"
+    bootstrap_source = bootstrap if bootstrap.exists() or bootstrap.is_symlink() else BOOTSTRAP_TEMPLATE
+    instructions = compile_host_graph(text, bootstrap=bootstrap_source)
+    if not (bootstrap.exists() or bootstrap.is_symlink()):
+        atomic_write(bootstrap, bootstrap_source.read_bytes())
     target = home / "system.ttl"
     if replace or not (target.exists() or target.is_symlink()):
         atomic_write(target, text.encode("utf-8"))
     return instructions
+
+
+def initialize_state(home, executor, source=None):
+    """Expose the starting graph without privileged reads of external graph files."""
+    seed = home / "initial-graph.ttl"
+    state = executor.call("read_state_optional")
+    if state is None:
+        if source is not None:
+            state = executor.call("initialize", graph_path=str(absolute(source)))
+        elif seed.exists() or seed.is_symlink():
+            # The home and this input belong to the Operator, not the worker.
+            state = executor.call("initialize", graph_text=seed.read_text(encoding="utf-8"),
+                                  base_iri=seed.absolute().as_uri())
+        else:
+            state = executor.call("initialize", graph_path=str(template_path("graph.ttl")))
+    if state.get("parent") is None and not (seed.exists() or seed.is_symlink()):
+        # Copy validated worker-returned text, not the external source with Host privileges.
+        # This also recovers a failed input-copy write after the initial state committed.
+        atomic_write(seed, state["graph"].encode("utf-8"))
+    return state
 
 
 def atomic_write(target, data):
@@ -191,15 +215,15 @@ def main(argv=None):
             raise ValueError("--entry-point is only available with migrate")
         if args.command == "migrate" and (not args.entry_point or not args.instructions):
             raise ValueError("migrate requires --entry-point and an explicit --instructions file")
-        if args.system_graph and args.command not in ("init", "run", "adopt-system-graph"):
-            raise ValueError("--system-graph is supported by init, run, and adopt-system-graph")
+        if args.system_graph and args.command not in ("prepare", "init", "run", "adopt-system-graph"):
+            raise ValueError("--system-graph is supported by prepare, init, run, and adopt-system-graph")
         if args.resume and args.system_graph:
             raise ValueError("Resume uses the saved instructions; omit --system-graph")
         if args.command == "adopt-system-graph" and args.instructions:
             raise ValueError("adopt-system-graph requires a Host graph, not --instructions")
         home = absolute(args.home)
         config_path = absolute(args.config) if args.config else home / "runtime.toml"
-        if args.command in ("init", "run") and not args.config and not args.resume and not config_path.exists() and not config_path.is_symlink():
+        if args.command in ("prepare", "init", "run") and not args.config and not args.resume and not config_path.exists() and not config_path.is_symlink():
             home.mkdir(parents=True, exist_ok=True, mode=0o755)
             with entity_lock(home):
                 reject_pending_migration(home)
@@ -231,12 +255,23 @@ def main(argv=None):
             print(json.dumps(executor.call("read_state"), ensure_ascii=False, indent=2))
             return 0
         home.mkdir(parents=True, exist_ok=True, mode=0o755)
+        if args.command == "prepare":
+            with entity_lock(home):
+                reject_pending_migration(home)
+                instruction_text(home, args.instructions, args.system_graph)
+                seed = home / "initial-graph.ttl"
+                if not (seed.exists() or seed.is_symlink()):
+                    source = absolute(args.graph) if args.graph is not None else template_path("graph.ttl")
+                    initial = executor.call("read_graph_input", graph_path=str(source))
+                    atomic_write(seed, initial["graph"].encode("utf-8"))
+            print(json.dumps({"home": str(home), "initial_graph": str(seed)}))
+            return 0
         if args.command == "init":
             with entity_lock(home):
                 reject_pending_migration(home)
                 instruction_text(home, args.instructions, args.system_graph)
                 executor.call("prepare_workspace")
-                state = executor.call("initialize", graph_path=str(absolute(args.graph) if args.graph is not None else template_path("graph.ttl")))
+                state = initialize_state(home, executor, args.graph)
             print(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
             return 0
         if args.command == "adopt-system-graph":
@@ -273,7 +308,7 @@ def main(argv=None):
             else:
                 instructions = instruction_text(home, args.instructions, args.system_graph)
                 executor.call("prepare_workspace")
-                executor.call("initialize", graph_path=str(absolute(args.graph) if args.graph is not None else template_path("graph.ttl")))
+                initialize_state(home, executor, args.graph)
             progress = Progress(sys.stderr) if args.verbose else None
             journal = Journal(log_dir / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]),
                               observer=progress)

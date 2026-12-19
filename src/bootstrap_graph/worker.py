@@ -106,6 +106,19 @@ def save_state(directory, graph, parent, reason, base_iri=None, migration_id=Non
     return {**state, "locations": {"graph_path": str(revision.resolve(strict=True) / "graph.ttl")}}
 
 
+def read_graph_input(request):
+    if "graph_text" in request:
+        graph = request["graph_text"]
+        base = request["base_iri"]
+    else:
+        graph_path = Path(request["graph_path"])
+        graph = graph_path.read_text(encoding="utf-8")
+        base = graph_path.absolute().as_uri()
+    graph = f"@base <{base}> .\n" + graph
+    validate({"graph": graph, "base_iri": base})
+    return {"graph": graph, "base_iri": base}
+
+
 def state_action(request):
     directory = Path(request["state_dir"])
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -113,6 +126,10 @@ def state_action(request):
         fcntl.flock(lock, fcntl.LOCK_EX)
         current = directory / "current"
         action = request["action"]
+        if action == "read_state_optional":
+            if current.is_symlink() and not current.exists():
+                raise ValueError("Active state link is broken; inspect and repair it before initializing")
+            return load_state(current) if current.exists() else None
         if action == "migration_status":
             if not current.exists():
                 raise ValueError("No active state to inspect for migration")
@@ -144,12 +161,8 @@ def state_action(request):
                 raise ValueError("Active state link is broken; inspect and repair it before initializing")
             if current.exists():
                 return load_state(current)
-            graph_path = Path(request["graph_path"])
-            graph = graph_path.read_text(encoding="utf-8")
-            base = graph_path.absolute().as_uri()
-            parse_graph(graph, base=base)
-            graph = f"@base <{base}> .\n" + graph
-            return save_state(directory, graph, None, "initial import", base)
+            initial = read_graph_input(request)
+            return save_state(directory, initial["graph"], None, "initial import", initial["base_iri"])
         if not current.exists():
             raise ValueError("State has not been initialized")
         state = load_state(current)
@@ -221,6 +234,8 @@ def shell_action(request):
 
 
 def dispatch(request):
+    if request["action"] == "read_graph_input":
+        return read_graph_input(request)
     if request["action"] == "prepare_workspace":
         Path(request["workspace"]).mkdir(parents=True, exist_ok=True, mode=0o700)
         return {"workspace": request["workspace"]}
