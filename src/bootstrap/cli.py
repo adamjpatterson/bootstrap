@@ -52,8 +52,8 @@ def instruction_text(home, source=None):
     return text
 
 
-def replace_instructions(target, data):
-    descriptor, temporary = tempfile.mkstemp(prefix=".instructions-", dir=target.parent)
+def atomic_write(target, data):
+    descriptor, temporary = tempfile.mkstemp(prefix=".pending-", dir=target.parent)
     try:
         with os.fdopen(descriptor, "wb") as stream:
             stream.write(data)
@@ -103,7 +103,7 @@ def recover_migration(home, executor):
         raise RuntimeError("Migration recovery is pending; restore worker access and rerun migrate") from error
     target = home / "instructions.md"
     if state.get("format_version") == 2 and state.get("migration_id") == intent["migration_id"]:
-        replace_instructions(target, intent["instructions_after"].encode("utf-8"))
+        atomic_write(target, intent["instructions_after"].encode("utf-8"))
         clear_migration(path)
         return state
     if state.get("revision") == intent["previous_revision"] and state.get("format_version") == intent["previous_format"]:
@@ -111,7 +111,7 @@ def recover_migration(home, executor):
         if previous is None:
             target.unlink(missing_ok=True)
         else:
-            replace_instructions(target, bytes.fromhex(previous))
+            atomic_write(target, bytes.fromhex(previous))
         clear_migration(path)
         return None
     raise ValueError("Migration outcome is unresolved; pending recovery blocks execution. Inspect the entity before retrying migrate")
@@ -137,9 +137,9 @@ def migrate_entity(home, executor, source, entry_point):
               "previous_revision": before["revision"], "previous_format": before.get("format_version"),
               "instructions_before_hex": target.read_bytes().hex() if target.exists() else None,
               "instructions_after": text}
-    replace_instructions(pending, (json.dumps(intent, ensure_ascii=False) + "\n").encode("utf-8"))
+    atomic_write(pending, (json.dumps(intent, ensure_ascii=False) + "\n").encode("utf-8"))
     try:
-        replace_instructions(target, text.encode("utf-8"))
+        atomic_write(target, text.encode("utf-8"))
         state = executor.call("migrate_state", entry_point=entry_point,
                               expected_revision=before["revision"], migration_id=intent["migration_id"])
     except Exception:
@@ -164,6 +164,15 @@ def main(argv=None):
             raise ValueError("migrate requires --entry-point and an explicit --instructions file")
         home = absolute(args.home)
         config_path = absolute(args.config) if args.config else home / "runtime.toml"
+        if args.command == "run" and not args.config and not args.resume and not config_path.exists() and not config_path.is_symlink():
+            home.mkdir(parents=True, exist_ok=True, mode=0o755)
+            with entity_lock(home):
+                reject_pending_migration(home)
+                if not config_path.exists() and not config_path.is_symlink():
+                    template = Path.cwd() / "runtime.example.toml"
+                    if not template.is_file():
+                        raise ValueError("No entity configuration or runtime.example.toml in the current directory; provide --config")
+                    atomic_write(config_path, template.read_bytes())
         config = tomllib.loads(config_path.read_text()) if config_path.exists() else {}
         if args.config and not config_path.exists():
             raise ValueError(f"Configuration does not exist: {config_path}")

@@ -105,3 +105,78 @@ class EntityHomeTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(executor.call('read_state'), state)
         self.assertFalse((home/'state/current').exists())
+
+    def test_first_run_copies_template_and_starts_then_preserves_existing_files(self):
+        template = self.root/'runtime.example.toml'
+        template.write_text('model="test-model"\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
+        home = self.root/'new-entity'
+        with patch('bootstrap.cli.Path.cwd', return_value=self.root), \
+             patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}):
+            model = ScriptedModel([response(finish(False))])
+            with patch('bootstrap.cli.OpenAIModel', return_value=model):
+                code, _ = self.invoke('run', home, *self.initial_inputs())
+            self.assertEqual(code, 0)
+            self.assertEqual(len(model.requests), 1)
+            self.assertEqual((home/'runtime.toml').read_bytes(), template.read_bytes())
+            graph = (home/'state/current/graph.ttl').read_bytes()
+            instructions = (home/'instructions.md').read_bytes()
+            config = (home/'runtime.toml').read_bytes()
+            revision = (home/'state/current').readlink()
+            template.write_text('invalid replacement template')
+            model = ScriptedModel([response(finish(False))])
+            with patch('bootstrap.cli.OpenAIModel', return_value=model):
+                code, _ = self.invoke('run', home)
+            self.assertEqual(code, 0)
+            self.assertEqual((home/'runtime.toml').read_bytes(), config)
+            self.assertEqual((home/'instructions.md').read_bytes(), instructions)
+            self.assertEqual((home/'state/current/graph.ttl').read_bytes(), graph)
+            self.assertEqual((home/'state/current').readlink(), revision)
+
+    def test_missing_explicit_configuration_is_not_created(self):
+        home = self.root/'entity'
+        config = self.root/'missing.toml'
+        with patch('bootstrap.cli.OpenAIModel') as model:
+            code, _ = self.invoke('run', home, '--config', str(config))
+        self.assertEqual(code, 1)
+        self.assertFalse(config.exists())
+        self.assertFalse((home/'runtime.toml').exists())
+        model.assert_not_called()
+
+    def test_missing_template_fails_before_model_creation(self):
+        home = self.root/'entity'
+        with patch('bootstrap.cli.Path.cwd', return_value=self.root), \
+             patch('bootstrap.cli.OpenAIModel') as model:
+            code, _ = self.invoke('run', home, *self.initial_inputs())
+        self.assertEqual(code, 1)
+        self.assertFalse((home/'runtime.toml').exists())
+        model.assert_not_called()
+
+    def test_resume_does_not_create_a_configuration_from_the_template(self):
+        home = self.root/'entity'
+        with patch('bootstrap.cli.OpenAIModel') as model:
+            code, _ = self.invoke('run', home, '--resume', str(self.root/'old-records'))
+        self.assertEqual(code, 1)
+        self.assertFalse((home/'runtime.toml').exists())
+        model.assert_not_called()
+
+    def test_auto_setup_without_key_does_not_call_model(self):
+        template = self.root/'runtime.example.toml'
+        template.write_text('model="test-model"\n')
+        home = self.root/'entity'
+        with patch('bootstrap.cli.Path.cwd', return_value=self.root), \
+             patch.dict(os.environ, {}, clear=True), patch('bootstrap.cli.OpenAIModel') as model:
+            code, _ = self.invoke('run', home, *self.initial_inputs())
+        self.assertEqual(code, 1)
+        self.assertEqual((home/'runtime.toml').read_bytes(), template.read_bytes())
+        model.assert_not_called()
+
+    def test_broken_configuration_symlink_is_preserved(self):
+        home = self.root/'entity'
+        home.mkdir()
+        (home/'runtime.toml').symlink_to('missing.toml')
+        with patch('bootstrap.cli.OpenAIModel') as model:
+            code, _ = self.invoke('run', home, *self.initial_inputs())
+        self.assertEqual(code, 1)
+        self.assertTrue((home/'runtime.toml').is_symlink())
+        self.assertEqual((home/'runtime.toml').readlink(), Path('missing.toml'))
+        model.assert_not_called()

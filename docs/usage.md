@@ -39,14 +39,18 @@ Each home keeps independent state, instructions, configuration, records, and a
 default workspace:
 
 ```bash
-mkdir -p .entities/inquiry-01
-cp runtime.example.toml .entities/inquiry-01/runtime.toml
-python -m bootstrap init --local --home .entities/inquiry-01
 python -m bootstrap run --local --home .entities/inquiry-01
 ```
 
-Review that home's configuration before running. The example configuration omits
-`worker_user` for local testing. The API key is read from the environment variable
+Review `runtime.example.toml` before the first run. If the home has no
+`runtime.toml`, `run` copies the template from the current directory, initializes
+missing state and instructions, and starts immediately. Existing files are
+preserved. An explicit `--config` is used directly and is not copied; a missing
+explicit configuration is an error. Resume requires an existing configuration.
+
+After creation, edit the entity's `runtime.toml` to change its settings.
+`init` remains available to initialize state without API calls.
+The example configuration omits `worker_user` for local testing. The API key is read from the environment variable
 named by `api_key_env`, normally `OPENAI_API_KEY`.
 
 The Host has no container dependency. It currently uses OpenAI's Responses API,
@@ -90,9 +94,10 @@ Updates identify the expected revision so stale edits fail instead of replacing
 newer work. Turtle patches include their own prefixes and remove exact triples.
 Blank-node edits use a complete graph replacement.
 
-The shell uses a small, fixed environment. Its `python` command may resolve to a
-different interpreter from the Host’s virtual environment. Tools and packages
-used for tasks must be available to the worker. Shell scripts can use installed
+The shell uses a small, fixed environment. Its `PATH` searches the Host
+interpreter’s directory first, so a Host launched from `.venv` also makes that
+environment’s Python and RDFLib available to shell commands. Additional task tools
+must be installed where the worker can use them. Shell scripts can use installed
 browser automation; a persistent Playwright tool is not bundled.
 
 Human prompts wait for Enter by default. Ctrl-D on an empty line skips a question.

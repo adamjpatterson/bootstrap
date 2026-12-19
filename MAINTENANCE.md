@@ -109,3 +109,11 @@ Test migrations on fixtures or copies, not the operator’s active entities.
 Use a minor pre-1.0 version bump for interface changes such as graph-only state.
 Run formal tests and build before implementation commits, then push reviewed work
 and create an annotated milestone tag. Do not create GitHub Releases or archives.
+
+## First-run configuration
+
+A normal run with no entity configuration copies runtime.example.toml from the
+invocation directory under the entity lock, then initializes and runs. Preserve
+existing configuration; explicit --config and --resume never create a default.
+Templates remain operator-controlled inputs. Test first-run setup with a scripted
+model so verification does not make paid API calls.

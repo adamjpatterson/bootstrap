@@ -66,22 +66,20 @@ Requires Linux, Bash, Python 3.11+, and an OpenAI API key. From this repository:
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
-mkdir -p .bootstrap
-cp runtime.example.toml .bootstrap/runtime.toml
 ```
 
-Review `.bootstrap/runtime.toml`: choose the model and call limits. Set
-`OPENAI_API_KEY` in your terminal environment, then initialize the entity:
-
-```bash
-python -m bootstrap init --local
-```
-
-Initialization makes no API calls. Start a run when ready:
+Review `runtime.example.toml` for the model and call limits. Set `OPENAI_API_KEY`
+in your terminal environment, then start:
 
 ```bash
 python -m bootstrap run --local
 ```
+
+On the first run, the Host creates `.bootstrap/`, copies `runtime.example.toml`
+to `.bootstrap/runtime.toml`, initializes the graph and fixed instructions, and
+starts the model. Later runs use the entity’s existing configuration and state.
+To initialize without making API calls, use `python -m bootstrap init --local`;
+the configuration is copied when you subsequently run the entity.
 
 If the model asks a question, type your answer and press Enter. It may choose to
 continue into another cycle or stop. The terminal prints a records directory and
