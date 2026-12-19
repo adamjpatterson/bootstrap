@@ -2,6 +2,17 @@
 
 Represent process and state as a mutable graph in an LLM’s context window.
 
+## Table of contents
+
+- [Introduction](#introduction)
+- [How it works](#how-it-works)
+- [Try it](#try-it)
+- [Where everything lives](#where-everything-lives)
+- [Read more](#read-more)
+- [Explore the graph](#explore-the-graph)
+- [Security](#security)
+- [License](#license)
+
 ## Introduction
 
 Bootstrap Graph represents both **instructions** and **data** as a connected graph structure in the context window. The application provides the LLM with tools that it can use to mutate this structure. The LLM may mutate both the _process_ and the state stored in the graph on each cycle.
@@ -47,11 +58,11 @@ permit; it is not a relationship in the graph.
 
 ### What the model can change
 
-| Part                                             | Who controls it? | Purpose                                                         |
-| ------------------------------------------------ | ---------------- | --------------------------------------------------------------- |
-| [Graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)                               | Model            | Procedures, relationships, retained knowledge, and pending work |
+| Part                                                                                                                                  | Who controls it? | Purpose                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
+| [Graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)                          | Model            | Procedures, relationships, retained knowledge, and pending work |
 | System [instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl) and tools | Operator         | Explain the execution framework and available actions           |
-| [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml)            | Operator         | Model selection, execution identity, and call limits            |
+| [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml)       | Operator         | Model selection, execution identity, and call limits            |
 
 The fixed instructions ask the model to develop its graph each cycle. It chooses
 what to add, revise, connect, consolidate, or remove, including changes to its own
