@@ -12,6 +12,7 @@ from bootstrap_graph.runtime import Journal, Limits, Runtime
 from test_runtime import MemoryExecutor, ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
+TEMPLATES = ROOT/'src/bootstrap_graph/templates'
 
 
 class ProgressTests(unittest.TestCase):
@@ -109,8 +110,8 @@ class ProgressCLITests(unittest.TestCase):
                 (home/'runtime.toml').write_text('model="test-model"\n[limits]\nmin_call_interval=0\n')
                 model=ScriptedModel([response(tool('shell',{'command':'printf worker-output'})),response(finish(False))])
                 stdout,stderr=io.StringIO(),io.StringIO()
-                args=['run','--local','--home',str(home),'--graph',str(ROOT/'graph.ttl'),
-                      '--instructions',str(ROOT/'instructions.md')]
+                args=['run','--local','--home',str(home),'--graph',str(TEMPLATES/'graph.ttl'),
+                      '--instructions',str(TEMPLATES/'instructions.md')]
                 if verbose: args.append('--verbose')
                 with patch.dict(os.environ,{'OPENAI_API_KEY':'dummy-not-a-key'}), \
                      patch('bootstrap_graph.cli.OpenAIModel',return_value=model), \

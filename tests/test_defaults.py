@@ -13,6 +13,7 @@ from bootstrap_graph.cli import main
 from graph_fixture import process_graph
 
 ROOT=Path(__file__).resolve().parents[1]
+TEMPLATES = ROOT/'src/bootstrap_graph/templates'
 
 
 @unittest.skipIf(os.geteuid()==0,'Local mode refuses root')
@@ -31,10 +32,10 @@ class DefaultTemplateTests(unittest.TestCase):
             code,output=self.invoke(root)
             self.assertEqual(code,0,output)
             home=root/'entity'
-            self.assertEqual((home/'runtime.toml').read_bytes(),(ROOT/'runtime.example.toml').read_bytes())
-            self.assertEqual((home/'instructions.md').read_bytes(),(ROOT/'instructions.md').read_bytes())
+            self.assertEqual((home/'runtime.toml').read_bytes(),(TEMPLATES/'runtime.example.toml').read_bytes())
+            self.assertEqual((home/'instructions.md').read_bytes(),(TEMPLATES/'instructions.md').read_bytes())
             graph=Graph().parse(home/'state/current/graph.ttl',format='turtle')
-            self.assertEqual(set(graph),set(Graph().parse(ROOT/'graph.ttl',format='turtle')))
+            self.assertEqual(set(graph),set(Graph().parse(TEMPLATES/'graph.ttl',format='turtle')))
             self.assertFalse((root/'graph.ttl').exists())
             self.assertFalse((root/'instructions.md').exists())
 

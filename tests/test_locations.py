@@ -13,6 +13,7 @@ from bootstrap_graph.executor import Executor
 from test_runtime import finish, response, tool
 
 ROOT=Path(__file__).resolve().parents[1]
+TEMPLATES = ROOT/'src/bootstrap_graph/templates'
 
 
 @unittest.skipIf(os.geteuid()==0,'Local mode refuses root')
@@ -40,7 +41,7 @@ class LocationTests(unittest.TestCase):
             stdout=io.StringIO()
             args=['run','--local','--home',str(home),'--workspace',str(root/'task-files'),
                   '--state-dir',str(root/'saved-state'),'--log-dir',str(root/'records-elsewhere'),
-                  '--graph',str(ROOT/'graph.ttl'),'--instructions',str(ROOT/'instructions.md')]
+                  '--graph',str(TEMPLATES/'graph.ttl'),'--instructions',str(TEMPLATES/'instructions.md')]
             with patch.dict(os.environ,{'OPENAI_API_KEY':'dummy-not-a-key'}), \
                  patch('bootstrap_graph.cli.OpenAIModel',return_value=model), \
                  patch('sys.stdout',stdout),patch('sys.stderr',io.StringIO()):
@@ -68,7 +69,7 @@ class LocationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
             executor=Executor(root,root/'state',local=True)
-            original=executor.call('initialize',graph_path=str(ROOT/'graph.ttl'))
+            original=executor.call('initialize',graph_path=str(TEMPLATES/'graph.ttl'))
             shutil.move(str(root/'state'),root/'moved-state')
             current=Executor(root,root/'moved-state',local=True).call('read_state')
             self.assertEqual(original['revision'],current['revision'])

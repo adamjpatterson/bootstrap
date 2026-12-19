@@ -19,6 +19,7 @@ from bootstrap_graph.worker import parse_graph
 from graph_fixture import process_graph
 
 ROOT = Path(__file__).resolve().parents[1]
+TEMPLATES = ROOT/'src/bootstrap_graph/templates'
 
 
 @unittest.skipIf(os.geteuid() == 0, 'Local mode deliberately refuses root')
@@ -27,7 +28,7 @@ class IntegrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             executor = Executor(folder, folder/'state', local=True)
-            initial = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'))
+            initial = executor.call('initialize', graph_path=str(TEMPLATES/'graph.ttl'))
             class Model:
                 requests = []
                 def respond(self, instructions, messages, tools, max_output_tokens):
@@ -59,7 +60,7 @@ class IntegrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             executor = Executor(folder, folder/'state', local=True)
-            initial = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'))
+            initial = executor.call('initialize', graph_path=str(TEMPLATES/'graph.ttl'))
             start = threading.Barrier(2, timeout=5)
 
             def update(label):

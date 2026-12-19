@@ -12,6 +12,7 @@ from bootstrap_graph.executor import Executor
 from test_runtime import ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
+TEMPLATES = ROOT/'src/bootstrap_graph/templates'
 
 
 @unittest.skipIf(os.geteuid() == 0, 'Local mode deliberately refuses root')
@@ -29,7 +30,7 @@ class EntityHomeTests(unittest.TestCase):
         return code, output.getvalue()
 
     def initial_inputs(self):
-        return ['--graph', str(ROOT/'graph.ttl'), '--instructions', str(ROOT/'instructions.md')]
+        return ['--graph', str(TEMPLATES/'graph.ttl'), '--instructions', str(TEMPLATES/'instructions.md')]
 
     def config(self, home, extra=''):
         home.mkdir(parents=True, exist_ok=True)
@@ -64,7 +65,7 @@ class EntityHomeTests(unittest.TestCase):
         result = json.loads(output.splitlines()[-1])
         self.assertEqual(Path(result['records']).parent, home/'records')
         self.assertTrue((home/'state/current/graph.ttl').is_file())
-        self.assertEqual((home/'instructions.md').read_text(), (ROOT/'instructions.md').read_text())
+        self.assertEqual((home/'instructions.md').read_text(), (TEMPLATES/'instructions.md').read_text())
         # The model is instructed to revise the graph; the runtime does not enforce an edit.
         self.assertEqual(len(list((home/'state/revisions').iterdir())), 1)
 
@@ -100,7 +101,7 @@ class EntityHomeTests(unittest.TestCase):
         home = self.root/'legacy'
         home.mkdir()
         executor = Executor(self.root, home, local=True)
-        state = executor.call('initialize', graph_path=str(ROOT/'graph.ttl'))
+        state = executor.call('initialize', graph_path=str(TEMPLATES/'graph.ttl'))
         code, _ = self.invoke('init', home, *self.initial_inputs())
         self.assertEqual(code, 1)
         self.assertEqual(executor.call('read_state'), state)
@@ -150,7 +151,7 @@ class EntityHomeTests(unittest.TestCase):
              patch('bootstrap_graph.cli.OpenAIModel', return_value=model):
             code, _ = self.invoke('run', home, *self.initial_inputs())
         self.assertEqual(code, 0)
-        self.assertEqual((home/'runtime.toml').read_bytes(), (ROOT/'runtime.example.toml').read_bytes())
+        self.assertEqual((home/'runtime.toml').read_bytes(), (TEMPLATES/'runtime.example.toml').read_bytes())
         self.assertEqual(len(model.requests), 1)
 
     def test_resume_does_not_create_a_configuration_from_the_template(self):
