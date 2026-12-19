@@ -56,7 +56,7 @@ When ready, it proceeds to `q:Finish` and calls `finish_cycle`. The dashed arrow
 shows the Host starting another cycle when continuation is requested and limits
 permit; it is not a relationship in the graph.
 
-The workflow is a sequence of instructions represented in the graph; these instructions are not enforced by the Host. The model's actions will depend on its interpretation of each operation.
+**NB** The workflow is a sequence of instructions represented in the graph; these instructions are not enforced by the Host. The model's actions will depend on its interpretation of each operation.
 
 ### What the model can change
 
@@ -163,12 +163,11 @@ installation and usage.
 
 Bootstrap Graph is an experimental application that allows a model to execute
 arbitrary shell commands under the configured worker account. These commands are
-not sanitized or restricted to an allowlist. Run it in a disposable container or
-isolated virtual machine, exposing only the files and network access needed for
-the experiment, without privileged host access or container-management sockets.
-`--local` runs with your account's permissions; separate-user execution does not
-provide a complete sandbox. See [deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md)
-for account and credential separation.
+not sanitized or restricted to an allowlist.
+
+It is advisable to run it in a container without privileged host access or an isolated virtual machine, exposing only the files and network access needed for the experiment.
+
+The `--local` argument runs both the Host and worker with your account's permissions. You may alternatively run the worker as a separate user. See [Separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md) for guidance.
 
 ## License
 
