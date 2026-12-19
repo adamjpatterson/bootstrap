@@ -89,3 +89,8 @@ in docs/research.md and the reviewed two-cycle example in docs/handoff-example.m
 Publish selected, reviewed accounts rather than raw private entity directories or
 runtime transcripts. Keep examples consistent with the actual CLI and preserve
 observations separately from interpretations. Include docs/ in source distributions.
+
+Documentation diagrams use fixed-layout SVG so GitHub and editor previews show the
+same node order. Edit docs/diagrams/render.py and run it to regenerate both SVGs;
+commit source and images together. The dashed restart arrow belongs to the runtime,
+not the graph's q:next relationships.

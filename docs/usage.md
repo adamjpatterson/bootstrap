@@ -14,18 +14,7 @@ part of the model's mutable graph.
 
 The starting process is:
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "20px"}, "flowchart": {"rankSpacing": 45}}}%%
-flowchart TD
-    Bootstrap["q:Bootstrap"] --> Orient["q:Orient"]
-    Orient --> Act
-    subgraph Work["Tool use and graph revision"]
-        Act["q:Act"] --> Preserve["q:Preserve"]
-        Preserve -->|More work| Act
-    end
-    Preserve -->|Ready to finish| Finish["q:Finish"]
-    Finish -.->|New cycle · fresh context| Bootstrap
-```
+![Starting graph workflow](diagrams/workflow.svg)
 
 The dashed arrow shows the runtime starting another cycle when continuation is
 requested and limits permit. It is not a `q:next` relationship in the graph.

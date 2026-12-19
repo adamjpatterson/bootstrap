@@ -23,17 +23,7 @@ cycles, subject to your limits.
 
 The runtime repeats this cycle:
 
-```mermaid
-flowchart TD
-    Load[Load saved seed and graph] --> Model[Model interprets the graph]
-    Model --> Tools[Call tools and inspect results]
-    Tools --> Model
-    Model --> Save[Save graph or seed revisions]
-    Save --> Model
-    Model --> Finish[finish_cycle]
-    Finish -->|Continue: fresh context| Load
-    Finish -->|Stop| Stop[End the run]
-```
+![Runtime execution cycle](docs/diagrams/runtime.svg)
 
 The graph uses [RDF](https://www.w3.org/RDF/) in
 [Turtle format](https://www.w3.org/TR/turtle/). Its procedures are instructions the
@@ -43,18 +33,7 @@ model interprets; the Python runtime handles API requests and tool execution.
 
 The initial [graph.ttl](graph.ttl) defines this editable workflow:
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "20px"}, "flowchart": {"rankSpacing": 45}}}%%
-flowchart TD
-    Bootstrap["q:Bootstrap"] --> Orient["q:Orient"]
-    Orient --> Act
-    subgraph Work["Tool use and graph revision"]
-        Act["q:Act"] --> Preserve["q:Preserve"]
-        Preserve -->|More work| Act
-    end
-    Preserve -->|Ready to finish| Finish["q:Finish"]
-    Finish -.->|New cycle · fresh context| Bootstrap
-```
+![Starting graph workflow](docs/diagrams/workflow.svg)
 
 The dashed arrow shows the runtime starting another cycle when continuation is
 requested and limits permit. It is not a `q:next` relationship in the graph.
