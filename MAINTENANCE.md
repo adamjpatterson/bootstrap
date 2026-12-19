@@ -147,9 +147,10 @@ Use `bootstrap-graph-v<VERSION>` for new release tags: `v0.2.0` already names
 a pre-publication milestone and must not be moved.
 
 src/bootstrap_graph/templates/ contains the authoritative graph.ttl,
-system.ttl, and runtime.example.toml. Hatchling includes them directly as
-package data; do not add root copies, force-include mappings, or source-root
-fallbacks. Local working-directory overrides still take precedence.
+system.ttl, runtime.example.toml, and the fixed bootstrap.md. Hatchling includes
+them directly as package data; do not add root copies, force-include mappings,
+or source-root fallbacks. Working-directory overrides apply to the three starting
+templates, not bootstrap.md.
 
 Keep wheel and source installs usable from an empty working directory. Verify
 both in a clean environment, including CLI init and mocked run without paid calls.
@@ -200,3 +201,10 @@ calls, with one model-authored user-role self-prompt per cycle followed by a gra
 update. Logs and the final checkpoint retained the originating calls, matched
 acknowledgements, and exact prompts. This verifies the exchange, not a causal
 benefit from message-role changes. Keep raw trial records private under runs/.
+
+The initial bootstrap text lives in templates/bootstrap.md and is read by
+host_graph.bootstrap_text from the installed package, not the working directory.
+Append two newlines before the Host graph and preserve the instruction wording.
+Do not introduce an editable-state or current-directory override for this fixed
+instruction. Resume continues to use the original complete saved instruction
+string rather than rereading the Markdown file.

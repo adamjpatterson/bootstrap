@@ -41,7 +41,7 @@ Changes to the graph allow the LLM to shape its next cycle. The Host starts each
 
 The diagram shows the initial editable workflow before the LLM modifies it.
 
-At the beginning of each cycle, the Host supplies the [system instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl), tool definitions, and saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl). A short bootstrap sentence enters the Host-owned graph at `host:Bootstrap`. That graph connects to the editable graph through `q:Process q:entryPoint`. Initially the editable entry is `q:Bootstrap`; the model can change that target along with its procedures.
+At the beginning of each cycle, the Host supplies the [system instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl), tool definitions, and saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl). A short [bootstrap instruction](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) enters the Host-owned graph at `host:Bootstrap`. That graph connects to the editable graph through `q:Process q:entryPoint`. Initially the editable entry is `q:Bootstrap`; the model can change that target along with its procedures.
 
 `q:Orient` chooses work using the state in `q:Continuation` and `q:Purpose`.
 `q:Act` calls a tool, then `q:Reflect` calls `reflect` with a self-authored prompt.

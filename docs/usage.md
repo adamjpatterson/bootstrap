@@ -75,12 +75,16 @@ RDFLib, and Linux process tools. Hatchling builds the Python package.
 | `system.ttl` | `system.ttl` | The Operator edits it |
 | `runtime.example.toml` | `runtime.toml` | The operator edits it |
 
-The application bundles all three templates in `bootstrap_graph/templates/`. A same-named file in the working
+The three starting templates above are bundled in `bootstrap_graph/templates/`. A same-named file in the working
 directory overrides its bundled default; explicit `--graph` and `--system-graph`
 paths select those files directly, and missing explicit files are errors.
 Existing Markdown instruction files remain supported through `--instructions`
 and are not converted automatically. See [Host instruction graph](host-graph.md)
 for selection rules and explicit adoption.
+
+The package also contains [bootstrap.md](../src/bootstrap_graph/templates/bootstrap.md),
+the fixed initial instruction prepended to the Host graph. Unlike the templates
+above, it has no working-directory override or entity copy.
 
 `state/current` points to a directory under `state/revisions/`. Each saved update
 creates a revision containing the graph and metadata. One atomic pointer

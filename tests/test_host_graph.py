@@ -9,7 +9,7 @@ from unittest.mock import patch
 from rdflib import Graph, Literal, URIRef
 from bootstrap_graph.cli import instruction_text, main
 from bootstrap_graph.executor import Executor
-from bootstrap_graph.host_graph import BOOTSTRAP, HOST, PROCESS, compile_host_graph
+from bootstrap_graph.host_graph import HOST, PROCESS, bootstrap_text, compile_host_graph
 from bootstrap_graph.tools import TOOLS
 from test_runtime import ScriptedModel, finish, response, tool
 
@@ -31,8 +31,24 @@ class HostGraphTests(unittest.TestCase):
                     .replace('Read the supplied graph in full.', 'Read the editable graph in full.')
                     for value in expected}
         self.assertEqual(actual, expected)
-        self.assertEqual(compile_host_graph(text), BOOTSTRAP + text)
+        self.assertEqual(compile_host_graph(text), bootstrap_text() + text)
         self.assertEqual(graph.value(HOST.Bootstrap, HOST.process), PROCESS)
+
+    def test_bootstrap_comes_from_packaged_markdown_not_working_directory(self):
+        template = SYSTEM.with_name('bootstrap.md')
+        expected = template.read_text().rstrip() + '\n\n'
+        self.assertEqual(bootstrap_text(), expected)
+        with tempfile.TemporaryDirectory() as temp:
+            local = Path(temp)
+            (local/'bootstrap.md').write_text('Unselected local bootstrap')
+            with patch('bootstrap_graph.host_graph.Path.cwd', return_value=local):
+                self.assertEqual(bootstrap_text(), expected)
+        self.assertTrue(compile_host_graph(SYSTEM.read_text()).startswith(expected))
+
+    def test_empty_bootstrap_markdown_is_rejected(self):
+        with patch('bootstrap_graph.host_graph.Path.read_text', return_value='   \n'):
+            with self.assertRaisesRegex(ValueError, 'Bootstrap instructions must not be empty'):
+                bootstrap_text()
 
     def test_invalid_host_graphs_are_rejected(self):
         text = SYSTEM.read_text()

@@ -12,7 +12,7 @@ the provider's tool-calling protocol.
 
 ## Entry and connection
 
-The fixed bootstrap sentence tells the model to enter at
+The fixed [bootstrap.md](../src/bootstrap_graph/templates/bootstrap.md) tells the model to enter at
 `<urn:bootstrap:host:Bootstrap>`. That operation links to the operating conditions
 and the editable process:
 
@@ -30,6 +30,11 @@ The editable graph identifies its own starting operation:
 @prefix q: <urn:bootstrap:> .
 q:Process q:entryPoint q:Bootstrap .
 ```
+
+The bootstrap is loaded from the installed package and precedes the Host graph
+in the API instructions. It is not selected from the working directory or copied
+into editable state. Its wording is separate from the Turtle so the initial
+instruction can be read directly.
 
 The full [Host template](../src/bootstrap_graph/templates/system.ttl) defines
 `host:Operation`, `host:Instruction`, and `host:InstructionSet`, their properties,
