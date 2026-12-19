@@ -24,7 +24,11 @@ flowchart TD
         Preserve -->|More work| Act
     end
     Preserve -->|Ready to finish| Finish["q:Finish"]
+    Finish -.->|New cycle · fresh context| Bootstrap
 ```
+
+The dashed arrow shows the runtime starting another cycle when continuation is
+requested and limits permit. It is not a `q:next` relationship in the graph.
 
 `q:Orient` chooses work. The **`q:Act`–`q:Preserve` loop** covers tool use,
 inspection of results, and saving findings or graph revisions. It can repeat
