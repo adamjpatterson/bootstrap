@@ -231,9 +231,17 @@ python -m bootstrap migrate --local --home .entities/inquiry-01 \
 
 Migration replaces that home's fixed instructions with the selected file and
 creates a graph-only revision pointing to the selected operation. It preserves
-historical revisions, their bootstrap files, and execution records. Invalid graph
-migration restores the prior instructions and leaves the active revision unchanged.
-Interrupted migration requires inspection before continuing.
+historical revisions, their bootstrap files, and execution records. A rejected
+migration restores the prior instructions once the Host confirms the old revision
+is still active.
+
+The Host records a pending migration in `.migration.json` before changing files.
+If interrupted or unable to confirm the outcome, it blocks `init` and `run`.
+Rerun the same `migrate` command to reconcile the saved transaction: a committed
+migration keeps the new instructions; an uncommitted one restores the old
+instructions and asks you to retry. If the active state matches neither outcome,
+the Host leaves execution blocked for inspection. Do not delete the pending file
+to bypass recovery.
 
 Migration makes no API calls. Resume of an older paused transcript is rejected;
 use the older Host version to finish it, or migrate and start fresh. Do not copy

@@ -70,9 +70,11 @@ def load_state(current):
     return validate({**metadata, "graph": (revision / "graph.ttl").read_text(encoding="utf-8")})
 
 
-def save_state(directory, graph, parent, reason, base_iri=None):
+def save_state(directory, graph, parent, reason, base_iri=None, migration_id=None):
     state = validate({"format_version": 2, "revision": uuid.uuid4().hex, "parent": parent,
                       "graph": graph, "reason": reason, "base_iri": base_iri})
+    if migration_id is not None:
+        state["migration_id"] = migration_id
     revisions = directory / "revisions"
     revisions.mkdir(exist_ok=True, mode=0o700)
     revision = revisions / state["revision"]
@@ -110,6 +112,13 @@ def state_action(request):
         fcntl.flock(lock, fcntl.LOCK_EX)
         current = directory / "current"
         action = request["action"]
+        if action == "migration_status":
+            if not current.exists():
+                raise ValueError("No active state to inspect for migration")
+            metadata = json.loads((current.resolve(strict=True) / "metadata.json").read_text(encoding="utf-8"))
+            if metadata.get("format_version") == 2:
+                return load_state(current)
+            return {"revision": metadata["revision"], "format_version": metadata.get("format_version")}
         if action == "migrate_state":
             if not current.exists():
                 raise ValueError("No active legacy state to migrate")
@@ -119,13 +128,16 @@ def state_action(request):
                 raise ValueError("Entity already uses graph-only state")
             if metadata.get("format_version") not in (None, 1):
                 raise ValueError("Unsupported legacy state format")
+            if metadata["revision"] != request["expected_revision"]:
+                raise ValueError("Legacy revision changed before migration")
             entry_text = request["entry_point"]
             if not urlsplit(entry_text).scheme or any(c.isspace() or c in '<>"{}|^`\\' for c in entry_text):
                 raise ValueError("Entry point must be an absolute IRI")
             graph = parse_graph((revision / "graph.ttl").read_text(encoding="utf-8"), base=metadata.get("base_iri"))
             graph.set((URIRef("urn:bootstrap:Process"), URIRef("urn:bootstrap:entryPoint"), URIRef(entry_text)))
             return save_state(directory, graph.serialize(format="turtle", base=metadata.get("base_iri")),
-                              metadata["revision"], "Explicit migration to graph-defined entry", metadata.get("base_iri"))
+                              metadata["revision"], "Explicit migration to graph-defined entry", metadata.get("base_iri"),
+                              migration_id=request["migration_id"])
         if action == "initialize":
             if current.exists():
                 return load_state(current)

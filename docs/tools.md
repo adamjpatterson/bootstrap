@@ -36,6 +36,7 @@ Arguments:
 
 The result contains `revision`, `parent`, `reason`, `base_iri`, `format_version`, and `graph`.
 `graph` is Turtle text, and `format_version` is `2` for graph-only state.
+A migrated revision also includes its `migration_id` for Host recovery.
 `parent` is `null` for the initial revision. Use `revision` as
 `expected_revision` in an update.
 

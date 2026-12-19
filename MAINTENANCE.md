@@ -101,6 +101,9 @@ not the graph's q:next relationships.
 State format 2 stores graph.ttl and metadata.json. It does not read legacy bootstrap
 files or old transcripts as current inputs. The migrate command requires explicit
 entry and instruction choices; preserve historical revisions and raw records.
+Migration writes an operator-owned pending intent before changing instructions.
+Correlate the worker commit using migration_id; never infer rollback from a lost
+response. Init and run must refuse unresolved migrations.
 Test migrations on fixtures or copies, not the operator’s active entities.
 
 Use a minor pre-1.0 version bump for interface changes such as graph-only state.

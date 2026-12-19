@@ -93,3 +93,84 @@ class MigrationTests(unittest.TestCase):
         before=(self.legacy/'bootstrap.txt').read_bytes()
         self.assertEqual(self.migrate()[0],0)
         self.assertEqual((self.legacy/'bootstrap.txt').read_bytes(),before)
+
+    def test_lost_reply_after_commit_keeps_new_instructions(self):
+        original = Executor.call
+        def lose_reply(executor, action, *args, **kwargs):
+            result = original(executor, action, *args, **kwargs)
+            if action == 'migrate_state':
+                raise RuntimeError('reply lost after commit')
+            return result
+        with patch.object(Executor, 'call', lose_reply):
+            code, output = self.migrate()
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.executor.call('read_state')['format_version'], 2)
+        self.assertEqual((self.home/'instructions.md').read_text(), (ROOT/'instructions.md').read_text())
+        self.assertFalse((self.home/'.migration.json').exists())
+
+    def test_unconfirmed_commit_blocks_execution_until_reconciled(self):
+        original = Executor.call
+        committed = False
+        def lose_reply_and_status(executor, action, *args, **kwargs):
+            nonlocal committed
+            if action == 'migration_status' and committed:
+                raise RuntimeError('worker unavailable')
+            result = original(executor, action, *args, **kwargs)
+            if action == 'migrate_state':
+                committed = True
+                raise RuntimeError('reply lost')
+            return result
+        with patch.object(Executor, 'call', lose_reply_and_status):
+            self.assertEqual(self.migrate()[0], 1)
+        self.assertTrue((self.home/'.migration.json').exists())
+        revision = self.executor.call('read_state')['revision']
+        (self.home/'runtime.toml').write_text('model="test-model"\n')
+        for command in ('init', 'run'):
+            with patch('sys.stderr', io.StringIO()) as output, patch('bootstrap.cli.OpenAIModel') as model:
+                self.assertEqual(main([command, '--local', '--home', str(self.home)]), 1)
+                self.assertIn('recovery is pending', output.getvalue())
+                model.assert_not_called()
+        self.assertEqual(self.migrate()[0], 0)
+        self.assertEqual(self.executor.call('read_state')['revision'], revision)
+        self.assertFalse((self.home/'.migration.json').exists())
+
+    def test_interruption_before_commit_restores_old_instructions_on_retry(self):
+        original = Executor.call
+        def interrupt(executor, action, *args, **kwargs):
+            if action == 'migrate_state':
+                raise KeyboardInterrupt()
+            return original(executor, action, *args, **kwargs)
+        with patch.object(Executor, 'call', interrupt), self.assertRaises(KeyboardInterrupt):
+            self.migrate()
+        self.assertTrue((self.home/'.migration.json').exists())
+        self.assertEqual((self.state/'current').resolve(), self.legacy)
+        code, output = self.migrate()
+        self.assertEqual(code, 1)
+        self.assertIn('original instructions restored', output)
+        self.assertEqual((self.home/'instructions.md').read_text(), 'Original fixed instructions.')
+        self.assertFalse((self.home/'.migration.json').exists())
+        self.assertEqual(self.migrate()[0], 0)
+
+    def test_failed_intent_cleanup_recovers_without_another_revision(self):
+        with patch('bootstrap.cli.clear_migration', side_effect=OSError('directory unavailable')):
+            self.assertEqual(self.migrate()[0], 1)
+        revision = self.executor.call('read_state')['revision']
+        self.assertTrue((self.home/'.migration.json').exists())
+        self.assertEqual(self.migrate()[0], 0)
+        self.assertEqual(self.executor.call('read_state')['revision'], revision)
+
+    def test_unrelated_commit_is_not_mistaken_for_this_migration(self):
+        original = Executor.call
+        def different_id(executor, action, *args, **kwargs):
+            result = original(executor, action, *args, **kwargs)
+            if action == 'migrate_state':
+                path = self.state/'current/metadata.json'
+                metadata = json.loads(path.read_text())
+                metadata['migration_id'] = 'unrelated-transaction'
+                path.write_text(json.dumps(metadata))
+                raise RuntimeError('lost reply')
+            return result
+        with patch.object(Executor, 'call', different_id):
+            code, _ = self.migrate()
+        self.assertEqual(code, 1)
+        self.assertTrue((self.home/'.migration.json').exists())

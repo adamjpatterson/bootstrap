@@ -9,6 +9,7 @@ import time
 import tomllib
 import uuid
 from pathlib import Path
+from contextlib import contextmanager
 
 from .executor import Executor
 from .runtime import Journal, Limits, OpenAIModel, Runtime, load_resume
@@ -68,6 +69,90 @@ def replace_instructions(target, data):
         Path(temporary).unlink(missing_ok=True)
 
 
+@contextmanager
+def entity_lock(home):
+    with (home / ".runtime.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise ValueError("Another Host owns this entity home") from error
+        yield
+
+
+def reject_pending_migration(home):
+    if (home / ".migration.json").exists():
+        raise ValueError("Migration recovery is pending; rerun the migrate command before init or run")
+
+
+def clear_migration(path):
+    path.unlink()
+    descriptor = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def recover_migration(home, executor):
+    """Reconcile a durable operator-owned intent with worker-owned commit evidence."""
+    path = home / ".migration.json"
+    intent = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        state = executor.call("migration_status")
+    except Exception as error:
+        raise RuntimeError("Migration recovery is pending; restore worker access and rerun migrate") from error
+    target = home / "instructions.md"
+    if state.get("format_version") == 2 and state.get("migration_id") == intent["migration_id"]:
+        replace_instructions(target, intent["instructions_after"].encode("utf-8"))
+        clear_migration(path)
+        return state
+    if state.get("revision") == intent["previous_revision"] and state.get("format_version") == intent["previous_format"]:
+        previous = intent["instructions_before_hex"]
+        if previous is None:
+            target.unlink(missing_ok=True)
+        else:
+            replace_instructions(target, bytes.fromhex(previous))
+        clear_migration(path)
+        return None
+    raise ValueError("Migration outcome is unresolved; pending recovery blocks execution. Inspect the entity before retrying migrate")
+
+
+def migrate_entity(home, executor, source, entry_point):
+    pending = home / ".migration.json"
+    if pending.exists():
+        state = recover_migration(home, executor)
+        if state is None:
+            raise ValueError("Previous migration did not commit; original instructions restored. Retry migrate to begin again")
+        return state
+    text = absolute(source).read_text(encoding="utf-8")
+    if not text.strip():
+        raise ValueError("Migration instructions must not be empty")
+    before = executor.call("migration_status")
+    if before.get("format_version") == 2:
+        raise ValueError("Entity already uses graph-only state")
+    if before.get("format_version") not in (None, 1):
+        raise ValueError("Unsupported legacy state format")
+    target = home / "instructions.md"
+    intent = {"migration_id": uuid.uuid4().hex,
+              "previous_revision": before["revision"], "previous_format": before.get("format_version"),
+              "instructions_before_hex": target.read_bytes().hex() if target.exists() else None,
+              "instructions_after": text}
+    replace_instructions(pending, (json.dumps(intent, ensure_ascii=False) + "\n").encode("utf-8"))
+    try:
+        replace_instructions(target, text.encode("utf-8"))
+        state = executor.call("migrate_state", entry_point=entry_point,
+                              expected_revision=before["revision"], migration_id=intent["migration_id"])
+    except Exception:
+        # A failed response does not imply a failed commit. Keep the durable intent
+        # if the worker cannot tell us which revision is active.
+        recovered = recover_migration(home, executor)
+        if recovered is not None:
+            return recovered
+        raise
+    clear_migration(pending)
+    return state
+
+
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
@@ -104,35 +189,19 @@ def main(argv=None):
             return 0
         home.mkdir(parents=True, exist_ok=True, mode=0o755)
         if args.command == "init":
-            instruction_text(home, args.instructions)
-            executor.call("prepare_workspace")
-            state = executor.call("initialize", graph_path=str(absolute(args.graph)))
+            with entity_lock(home):
+                reject_pending_migration(home)
+                instruction_text(home, args.instructions)
+                executor.call("prepare_workspace")
+                state = executor.call("initialize", graph_path=str(absolute(args.graph)))
             print(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
             return 0
         if args.command == "migrate":
-            # Publish the new fixed instructions first; legacy state cannot run until
-            # graph migration commits. Restore instructions if migration is rejected.
-            text = absolute(args.instructions).read_text(encoding="utf-8")
-            if not text.strip():
-                raise ValueError("Migration instructions must not be empty")
-            with (home / ".runtime.lock").open("a") as lock:
-                try:
-                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                except BlockingIOError as error:
-                    raise ValueError("Another Host owns this entity home") from error
-                target = home / "instructions.md"
-                previous = target.read_bytes() if target.exists() else None
-                replace_instructions(target, text.encode("utf-8"))
-                try:
-                    state = executor.call("migrate_state", entry_point=args.entry_point)
-                except Exception:
-                    if previous is None:
-                        target.unlink(missing_ok=True)
-                    else:
-                        replace_instructions(target, previous)
-                    raise
+            with entity_lock(home):
+                state = migrate_entity(home, executor, args.instructions, args.entry_point)
             print(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
             return 0
+        reject_pending_migration(home)
         if not config.get("model"):
             raise ValueError(f"Set model in {home / 'runtime.toml'}, or provide --config")
         key = os.environ.get(config.get("api_key_env", "OPENAI_API_KEY"))
@@ -143,11 +212,8 @@ def main(argv=None):
             absolute(config_path.parent / configured_logs) if configured_logs else home / "records")
         log_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         # Operator-owned home lock is independent of the configurable records directory.
-        with (home / ".runtime.lock").open("a") as lock:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError as error:
-                raise ValueError("Another runtime owns this entity home") from error
+        with entity_lock(home):
+            reject_pending_migration(home)
             resume = None
             if args.resume:
                 resume = load_resume(args.resume, executor, config["model"], args.local)
