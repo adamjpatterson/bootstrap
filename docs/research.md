@@ -46,6 +46,77 @@ An inaccurate finding or unhelpful procedure can persist along with useful ones.
 We should preserve inconvenient outcomes and examine changes in actual work,
 including occasions where the model stops or revises its direction.
 
+### Graph as continuation
+
+Instead of accumulating a narrative work log in a Continuation node, the graph
+could retain the current findings, dependencies, unresolved questions, and next
+steps as relationships. Historical execution records would remain available
+outside the active graph.
+
+**Hypothesis:** an organized representation of what matters now may support
+continuation better than an increasingly long account of what happened.
+
+#### Open questions
+
+- What evidence and rationale must survive for later cycles to revise a decision?
+- Can the model consolidate history without losing the reasons behind its current
+  process?
+- When should it consult archived records rather than expand the active graph?
+
+## Graph-mediated execution
+
+The model could have one tool: submit a graph revision. To request an external
+action, it would add a request node describing the action and its intended result
+location. The Host would execute the request, record its outcome in the graph,
+and supply that graph to a fresh model context. The model would then interpret
+the outcome and choose its next revision.
+
+The graph would carry procedures, knowledge, pending actions, and results. Its
+procedures and relationships would remain editable: reducing the model's tool
+interface would not require fixing its process. The Host would retain control of
+credentials, permitted actions, call rates, and execution limits.
+
+**Hypothesis:** expressing interaction through the same structure used for process
+and knowledge may help the model organize and revise its direction across cycles.
+The current implementation already permits process revision; the proposed change
+would make graph requests drive external execution as well.
+
+### Open questions
+
+- Does this organization help continuation compared with direct tool calls?
+- What minimal request/result vocabulary does the Host need while leaving other
+  relationships emergent?
+- How should pending, completed, failed, and uncertain actions be represented so
+  a restart does not blindly repeat an action? Request identifiers alone cannot
+  guarantee exactly-once execution of external effects.
+- Can independent requests be grouped without obscuring their outcomes?
+- Which results should remain in the graph, be summarized, or become links to
+  larger artifacts?
+- Does restarting after each round of requests impose excessive input cost or
+  latency compared with several dependent tool calls in one context?
+
+## Stable ordering and context reuse
+
+A possible layout would put stable definitions and procedures near the beginning
+of the supplied graph, with frequently revised state and requests later. Older
+nodes might be candidates for the stable region, but age alone does not establish
+that their content will remain unchanged.
+
+**Hypothesis:** preserving an unchanged leading portion of the serialized input
+may permit more prompt-cache reuse while the graph develops. This concerns the
+actual text sent to the provider, including its preceding messages and tool
+configuration, rather than RDF triple order as a semantic property.
+
+### Open questions
+
+- Can serialization preserve a stable prefix across additions, deletions, and
+  procedure revisions without retaining obsolete content?
+- Do the selected provider's cache rules allow measurable reuse with this layout?
+- How should stable-prefix placement interact with presenting vocabulary
+  definitions before their use?
+- Does ordering affect the model's use of the graph independently of any cache
+  savings?
+
 ## Continuing the inquiry
 
 Practical runs can expose missing mechanisms before more formal comparisons are
