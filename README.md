@@ -1,229 +1,150 @@
 # Bootstrap
 
-A Python runtime for a process that an LLM can revise while carrying it out.
-The process and retained knowledge live in an RDF graph, serialized as Turtle.
-A mutable seed identifies where to enter the graph. Each completed cycle starts
-fresh context from the latest saved seed and graph.
+An LLM can revise the process it follows and carry those revisions into a fresh
+context. Bootstrap provides a small Python runtime for exploring that idea.
+
+The model receives a graph containing procedures and retained knowledge. It can
+use tools to investigate a question, change the graph, and choose what happens
+next. When it finishes a cycle, the runtime starts a fresh context from the saved
+graph and seed, or stops if the model or operator's limits require it.
+
+In one live run, the model created a task-handoff convention, saved a task for its
+next cycle, and used that convention after the conversation had been cleared from
+its input. See the [two-cycle example](docs/handoff-example.md).
 
 ## How it works
 
-1. The runtime supplies fixed instructions and tool definitions, followed by the
-   current seed and graph.
-2. The model interprets the graph and uses tools. One cycle may contain many model
-   calls and tool calls.
-3. The model can save graph and seed changes together as atomic revisions.
-4. When the model calls `finish_cycle`, the runtime either stops or starts a fresh
-   cycle, subject to the operator's limits.
+An **entity** is one graph and seed, their saved revisions, and the files and
+execution records associated with them. Each entity has its own directory.
 
-Only the saved seed and graph carry information into a fresh cycle. The runtime
-keeps an execution log, but does not automatically feed it back to the model.
-The model chooses what to retain, how to revise its procedure, whether to ask the
-human, and when to finish. The fixed instructions ask it to develop the graph each
-cycle through additions, revisions, connections, consolidation, or removal, including
-changes to the process guiding its own development. These choices belong to the
-model; the runtime does not impose a particular edit or graph structure.
+A **cycle** is a period of work ending when the model calls `finish_cycle`. It can
+include several API requests and tool calls. One terminal command can run several
+cycles, subject to your limits.
 
-The initial graph is deliberately small:
+The runtime repeats this cycle:
 
 ```mermaid
 flowchart TD
-    Bootstrap --> Orient
+    Load[Load saved seed and graph] --> Model[Model interprets the graph]
+    Model --> Tools[Call tools and inspect results]
+    Tools --> Model
+    Model --> Save[Save graph or seed revisions]
+    Save --> Model
+    Model --> Finish[finish_cycle]
+    Finish -->|Continue: fresh context| Load
+    Finish -->|Stop| Stop[End the run]
+```
+
+The graph uses [RDF](https://www.w3.org/RDF/) in
+[Turtle format](https://www.w3.org/TR/turtle/). Its procedures are instructions the
+model interprets; the Python runtime handles API requests and tool execution.
+
+### Starting graph workflow
+
+The initial [graph.ttl](graph.ttl) defines this editable workflow:
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "20px"}, "flowchart": {"rankSpacing": 45}}}%%
+flowchart TD
+    Bootstrap["q:Bootstrap"] --> Orient["q:Orient"]
     Orient --> Act
-    Act --> Preserve
-    Preserve --> Act
-    Preserve --> Finish
-    Finish -->|Fresh context if continuing| Bootstrap
+    subgraph Work["Tool use and graph revision"]
+        Act["q:Act"] --> Preserve["q:Preserve"]
+        Preserve -->|More work| Act
+    end
+    Preserve -->|Ready to finish| Finish["q:Finish"]
 ```
 
-`Orient` chooses a contribution. `Act` performs it. `Preserve` retains consequential
-information and may revise the process. `Finish` requests a fresh cycle or stops.
-The model can replace this entire graph and the seed, including the entry node.
-The runtime requires valid nonempty Turtle and a nonempty seed, not this ontology
-or path. This is an experimental architecture; its practical value is under study.
+`q:Orient` chooses work. In the **`q:Act`–`q:Preserve` loop**, the model uses
+tools to investigate, act, inspect results, and save graph or seed revisions.
+This loop can involve several tool calls and API requests within one cycle.
 
-## Install
+When ready, it proceeds to `q:Finish` and calls `finish_cycle`. The graph's
+relationships and procedures are editable by the model.
 
-Python 3.11+ on Linux. In your selected conda environment or virtual environment:
+| Part | Who controls it? | Purpose |
+| --- | --- | --- |
+| Graph | Model | Procedures, relationships, retained knowledge, and pending work |
+| Seed | Model | Entry instruction, initially `Enter at q:Bootstrap.` |
+| Fixed instructions and tools | Operator | Explain the execution framework and available actions |
+| Runtime configuration | Operator | Model selection, execution identity, and call limits |
+
+The fixed instructions ask the model to develop its graph each cycle. It chooses
+what to add, revise, connect, consolidate, or remove, including changes to its own
+procedures. The runtime does not require a particular edit or execution path.
+
+Only the saved seed and graph are automatically carried into the next cycle,
+alongside the fixed instructions and tools. Work files and logs remain on disk,
+but their contents are not automatically included in the next context.
+
+## Try it
+
+Requires Linux, Bash, Python 3.11+, and an OpenAI API key. From this repository:
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -e .
-```
-
-The package uses Hatchling. The runtime dependencies are OpenAI's Python SDK and
-RDFLib. Credentials and a model ID are supplied by the operator.
-
-## Controlled local run
-
-Each entity has a configurable home directory. The default is `.bootstrap/`:
-
-```text
-.bootstrap/
-├── runtime.toml          Operator configuration
-├── instructions.md       Fixed instructions for this entity
-├── state/
-│   ├── current → revisions/<revision>
-│   └── revisions/        Saved graph-and-seed pairs
-├── records/              Invocation logs and checkpoints
-└── work/                 Default shell workspace
-```
-
-Create the home and copy the example configuration into it. Set `model` to your
-API model ID and set the environment variable named by `api_key_env` (default
-`OPENAI_API_KEY`). Same-user testing uses `--local` and no `worker_user` setting.
-
-```bash
 mkdir -p .bootstrap
 cp runtime.example.toml .bootstrap/runtime.toml
+```
+
+Review `.bootstrap/runtime.toml`: choose the model and call limits. Set
+`OPENAI_API_KEY` in your terminal environment, then initialize the entity:
+
+```bash
 python -m bootstrap init --local
-python -m bootstrap inspect --local
+```
+
+Initialization makes no API calls. Start a run when ready:
+
+```bash
 python -m bootstrap run --local
 ```
 
-`init` imports the starting graph and seed, copies `instructions.md` into the home
-if absent, and creates the workspace. `run` also initializes an absent state.
-Subsequent runs use saved state and the home's instructions and configuration.
-The root graph, seed, and instructions are starting templates; edit the entity's
-`instructions.md` to change its fixed instructions for future invocations.
+If the model asks a question, type your answer and press Enter. It may choose to
+continue into another cycle or stop. The terminal prints a records directory and
+final status so you can inspect what happened.
 
-Select another entity with `--home`:
+`--local` executes tools as your current Linux user. Use it for controlled tests;
+[separate-user deployment](docs/deployment.md) keeps worker tools apart from
+runtime credentials and call controls.
 
-```bash
-python -m bootstrap run --local --home .entities/first
+## Where everything lives
+
+The default entity home is `.bootstrap/`. Choose another with `--home`.
+
+```text
+.bootstrap/
+├── instructions.md          Fixed instructions for this entity
+├── runtime.toml             Your model and execution settings
+├── state/
+│   ├── current/             Link to the active revision
+│   │   ├── graph.ttl        Current graph
+│   │   ├── bootstrap.txt    Current seed
+│   │   └── metadata.json    Revision ID, parent, and reason
+│   └── revisions/           Saved graph-and-seed pairs
+├── work/                    Default shell workspace
+└── records/                 Logs and checkpoints for each invocation
 ```
 
-Set up its `runtime.toml` in the same way. Homes keep separate state, records, and
-default workspaces. To work in an existing project, set `workspace` in the entity's
-configuration or pass `--workspace`. A relative configured workspace resolves from
-the configuration file, so `workspace = ".."` selects the home's parent directory.
+The root `graph.ttl`, `bootstrap.txt`, and `instructions.md` are **starting
+templates**. Initializing a new home copies their content. Editing a template does
+not change an existing entity.
 
-Local mode refuses root and provides no user isolation. Use it for controlled tests.
-The normal deployment described below runs tools as a separate unprivileged account.
+For an existing entity, read `state/current/graph.ttl` to see its current process
+and knowledge. The model normally saves changes through `update_state`, which
+preserves prior revisions and activates the graph and seed together.
 
-Initial input files can be selected explicitly:
+## Read more
 
-```bash
-python -m bootstrap init --local --home .entities/first \
-  --instructions instructions.md --seed bootstrap.txt --graph graph.ttl
-```
-
-Command-line paths resolve from the directory where you invoke the command, not
-from the shell workspace. `--config`, `--instructions`, `--state-dir`, and `--log-dir`
-can override the home's defaults. An explicit configuration or instruction file
-can remain outside the home when sharing operator settings across entities.
-
-## Tools
-
-| Tool | Effect |
-| --- | --- |
-| `read_state` | Read the saved graph, seed, and revision |
-| `update_state` | Save additions/removals or a replacement graph, and optionally a new seed |
-| `shell` | Run Bash under the worker identity with captured output and a timeout |
-| `ask_human` | Ask in the terminal; edit your answer and press Enter |
-| `finish_cycle` | Bootstrap the next cycle from saved state, or stop |
-
-Graph patches contain Turtle triples with their own prefixes. Removals must match
-existing triples; blank-node edits use a complete graph replacement. Updates name
-the expected revision so stale edits fail without overwriting newer work. Atomic
-updates pair the seed and graph. Existing revisions remain in the state directory.
-
-The active files are `.bootstrap/state/current/graph.ttl` and
-`.bootstrap/state/current/bootstrap.txt`. `current` points to a saved revision directory;
-one atomic pointer switch activates both files together. Earlier pairs and revision
-metadata remain in `.bootstrap/state/revisions/`. The root `graph.ttl` and `bootstrap.txt`
-are initial inputs. Use `update_state` to change active state while preserving its
-revision history. Relative RDF links resolve from the original graph location,
-recorded through a Turtle base declaration.
-
-Shell tools can run Python and browser automation installed for the worker. A
-persistent Playwright tool is not included in this first implementation.
-
-## Operator controls
-
-`runtime.example.toml` documents the model, worker identity, and limits:
-
-- Maximum cycles per invocation, total model calls, and model calls per cycle.
-- Minimum interval between the start of every API call, including calls within a cycle.
-- Maximum output tokens per call and serialized input bytes per request.
-- Shell timeout, output capture limit, and human inactivity timeout.
-
-The SDK does not automatically retry failed API requests. Limits reset when the
-operator starts a new invocation. These bounds control usage, not an exact dollar
-budget; cost also depends on the selected model, input size, and provider billing.
-
-A cycle limit stops after a completed cycle. A call limit, incomplete API response,
-API error, oversized input, or response without `finish_cycle` pauses execution and
-preserves the transcript in logs. Continue a paused cycle explicitly:
-
-```bash
-python -m bootstrap run --local --home .bootstrap --resume .bootstrap/records/INVOCATION
-```
-
-Resume preserves the original instructions, conversation, and completed tool results;
-it does not rerun those tools. It requires the same model, execution identity, and
-saved graph/seed revision. A new invocation grants a fresh bounded call allowance
-from the current configuration. The resumed cycle counts as its first cycle; after
-completion, subsequent cycles use fresh context as usual. New logs link to the
-original records. Unfinished tool calls and interrupted or incomplete responses
-require inspection rather than automatic replay.
-
-Without `--resume`, a run starts from saved graph state. Exit status is 0 for a
-completed run, 2 for a pause, 1 for configuration errors, and 130 for interruption.
-
-Human prompts wait for your answer and submit it when you press Enter. Standard
-terminal editing is available; Ctrl-D on an empty line skips the question. `human_timeout = 0` is the
-default. Set a positive number of seconds to enable an inactivity timeout, which
-stops once typing begins. Prompts return `answered`, `timeout`, or `unavailable`.
-Noninteractive runs return unavailable instead of waiting. Human input persists
-across fresh cycles only if the model saves it in the graph.
-
-## Separate-user deployment
-
-Run the runtime as root and set `worker_user` to a fixed unprivileged Linux account.
-It launches each worker tool with `runuser`; there is no worker service or queue.
-All model-controlled reads and writes, including initial input reads and graph edits,
-run under that identity. The worker environment excludes the runtime's credentials.
-
-Install the package and its Python environment in a root-owned location outside
-worker-writable directories. The runtime owns the entity home, `runtime.toml`,
-`instructions.md`, and `records/`; the worker owns only `state/` and `work/` (or its
-configured workspace). Give the worker traversal access to the home without write
-access to it. Precreate the worker-owned directories with the appropriate ownership.
-Keep API credentials accessible only to the runtime. The worker must not have sudo, container-management sockets, access
-to the credential source, or privilege-bypassing capabilities. Do not install the
-production runtime editable from a worker-writable source tree.
-
-For example, after accounts, ownerships, installation, and initial state are configured:
-
-```bash
-/opt/bootstrap/venv/bin/python -I -m bootstrap run \
-  --home /srv/bootstrap/entity
-```
-
-A container can enclose the entire application without becoming an application
-dependency. The runtime controls API calls; the model controls its seed and graph.
-
-## Logs and development
-
-Logs default to the selected home's `records/` directory. Select another protected
-directory using `--log-dir` or `log_dir` in the config; a configured relative path
-resolves from the configuration file.
-Each invocation records input snapshots, model outputs and usage, tool calls and
-results, revision IDs, and completion or pause reasons. A checkpoint preserves
-in-cycle input for diagnosis. Logs can contain sensitive task data; they are not
-publication artifacts. No API key is intentionally logged. A runtime-owned lock in the
-entity home prevents concurrent invocations of that entity, independently of the
-records directory.
-
-```bash
-python -m pip install -e ".[dev]"
-python -m unittest discover -s tests -v
-python -m hatchling build
-```
-
-Tests verify state changes, fresh context, revision conflicts, failed writes, tool
-execution, environment filtering, and call limits. Scripted model tests establish
-runtime behavior; live tests observe what the model chooses. See [MAINTENANCE.md](MAINTENANCE.md)
-for development details. The earlier conversational prototype is preserved in Git.
+- [Using Bootstrap](docs/usage.md): configuration, multiple entities, tools,
+  inspecting runs, and resuming a paused cycle.
+- [Two-cycle example](docs/handoff-example.md): what the model created and how a
+  fresh cycle used it.
+- [Research questions](docs/research.md): what continued graph revision might enable.
+- [Separate-user deployment](docs/deployment.md): runtime and worker ownership.
+- [Development](MAINTENANCE.md): environment, tests, builds, and implementation guidance.
 
 ## License
 

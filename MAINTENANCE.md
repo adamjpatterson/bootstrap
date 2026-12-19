@@ -58,11 +58,12 @@ Do not describe structural or scripted tests as behavioral results.
 
 ## Initial verification
 
-The initial suite exercises the same-user executor and checks the privileged
-launch arguments without requiring root. An actual root-to-worker deployment
-and a paid live model run still require operator setup. Do not report either as
-verified by the local suite. The OpenAI SDK request test uses an in-memory HTTP
-transport, not an API call.
+The suite exercises the same-user executor and checks privileged launch arguments
+without requiring root. The OpenAI SDK request test uses an in-memory HTTP
+transport. Live API runs and graph revisions were reviewed separately; the public
+handoff account is in docs/handoff-example.md. A real root-to-worker deployment
+still requires checking actual permissions. Do not present scripted tests as live
+behavioral results.
 
 ## Entity homes and instruction experiments
 
@@ -79,3 +80,12 @@ separate from the cycle protocol so its effects can be compared independently.
 Tests of entity isolation or file movement do not establish graph-development
 benefits. Copying or relocating a home must preserve symlinks and saved graph/seed
 text; do not rewrite raw logs to conceal original locations.
+
+## Public documentation
+
+README.md introduces the mechanism, basic commands, and entity layout. docs/usage.md
+covers operation; docs/deployment.md covers account boundaries. Keep research questions
+in docs/research.md and the reviewed two-cycle example in docs/handoff-example.md.
+Publish selected, reviewed accounts rather than raw private entity directories or
+runtime transcripts. Keep examples consistent with the actual CLI and preserve
+observations separately from interpretations. Include docs/ in source distributions.

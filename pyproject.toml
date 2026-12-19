@@ -22,7 +22,7 @@ graph-bootstrap = "bootstrap.cli:main"
 packages = ["src/bootstrap"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "README.md", "LICENSE", "pyproject.toml", "graph.ttl", "bootstrap.txt", "instructions.md", "runtime.example.toml", "AGENTS.md", "MAINTENANCE.md"]
+include = ["src", "tests", "docs", "README.md", "LICENSE", "pyproject.toml", "graph.ttl", "bootstrap.txt", "instructions.md", "runtime.example.toml", "AGENTS.md", "MAINTENANCE.md"]
 
 [tool.hatch.envs.default.scripts]
 test = "python -m unittest discover -s tests -v"

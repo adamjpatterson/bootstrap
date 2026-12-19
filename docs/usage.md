@@ -1,0 +1,194 @@
+# Using Bootstrap
+
+Run these commands from the repository with its Python environment activated.
+The [README](../README.md#try-it) covers installation and a first run.
+
+## Choose an inquiry
+
+The starting graph asks the model to investigate how its graph can support
+continued inquiry. It chooses a concrete question and may ask you for input.
+
+To start with a different purpose, edit `q:Purpose` in the root
+[graph.ttl](../graph.ttl) before initializing a new entity. The purpose remains
+part of the model's mutable graph.
+
+The starting process is:
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "20px"}, "flowchart": {"rankSpacing": 45}}}%%
+flowchart TD
+    Bootstrap["q:Bootstrap"] --> Orient["q:Orient"]
+    Orient --> Act
+    subgraph Work["Tool use and graph revision"]
+        Act["q:Act"] --> Preserve["q:Preserve"]
+        Preserve -->|More work| Act
+    end
+    Preserve -->|Ready to finish| Finish["q:Finish"]
+```
+
+`q:Orient` chooses work. The **`q:Act`–`q:Preserve` loop** covers tool use,
+inspection of results, and saving findings or graph revisions. It can repeat
+through several tool calls before `q:Finish` calls `finish_cycle`. The model can
+change these operations, their relationships, and the seed's entry instruction.
+
+## Create another entity
+
+Each home keeps independent state, instructions, configuration, records, and a
+default workspace:
+
+```bash
+mkdir -p .entities/inquiry-01
+cp runtime.example.toml .entities/inquiry-01/runtime.toml
+python -m bootstrap init --local --home .entities/inquiry-01
+python -m bootstrap run --local --home .entities/inquiry-01
+```
+
+Review that home's configuration before running. The example configuration omits
+`worker_user` for local testing. The API key is read from the environment variable
+named by `api_key_env`, normally `OPENAI_API_KEY`.
+
+The runtime has no container dependency. It currently uses OpenAI's Responses API,
+RDFLib, and Linux process tools. Hatchling builds the Python package.
+
+## Templates and active files
+
+| Root template | Active file inside an entity home | How it changes |
+| --- | --- | --- |
+| `graph.ttl` | `state/current/graph.ttl` | The model uses `update_state` |
+| `bootstrap.txt` | `state/current/bootstrap.txt` | The model uses `update_state` |
+| `instructions.md` | `instructions.md` | The operator edits it |
+| `runtime.example.toml` | `runtime.toml` | The operator edits it |
+
+`state/current` points to a directory under `state/revisions/`. Each saved update
+creates a revision containing the graph, seed, and metadata. One atomic pointer
+switch activates the pair. It does not end the cycle.
+
+Graph patches are parsed and serialized by RDFLib, which can change Turtle layout
+and ordering. Complete graph replacements can retain the supplied layout. Relative
+RDF links resolve from the initial graph location through its saved base declaration.
+
+The runtime loads fixed instructions and configuration when a command starts.
+Changes to those files apply on a later invocation; an explicit resume restores
+the paused cycle's original instructions.
+
+## Tools available to the model
+
+The runtime supplies tool names, descriptions, and JSON argument schemas through
+the API. The graph guides when and why to use them.
+
+| Tool | Effect |
+| --- | --- |
+| `read_state` | Read the saved graph, seed, and revision |
+| `update_state` | Save graph additions/removals or a replacement graph, and optionally a new seed |
+| `shell` | Run Bash in the configured workspace, with a timeout and captured output |
+| `ask_human` | Ask a terminal question; Enter submits the answer |
+| `finish_cycle` | Start a fresh cycle or stop, after saving needed information |
+
+Updates identify the expected revision so stale edits fail instead of replacing
+newer work. Turtle patches include their own prefixes and remove exact triples.
+Blank-node edits use a complete graph replacement.
+
+The shell uses a small, fixed environment. Its `python` command may resolve to a
+different interpreter from the runtime's virtual environment. Tools and packages
+used for tasks must be available to the worker. Shell scripts can use installed
+browser automation; a persistent Playwright tool is not bundled.
+
+Human prompts wait for Enter by default. Ctrl-D on an empty line skips a question.
+Set `human_timeout` to positive seconds to time out before typing begins; zero
+disables that timer. Once typing begins, the timer stops. Noninteractive runs return
+`unavailable`. The model decides what human input to retain in the graph.
+
+## Control usage
+
+Review [runtime.example.toml](../runtime.example.toml) for the available settings:
+
+| Setting | Controls |
+| --- | --- |
+| `max_cycles` | Completed cycles allowed per invocation, including a resumed cycle |
+| `max_calls` | Total model requests allowed per invocation |
+| `max_calls_per_cycle` | Model requests allowed before pausing one cycle |
+| `min_call_interval` | Minimum interval between the starts of model requests |
+| `max_output_tokens` | Maximum output tokens requested per call |
+| `max_input_bytes` | Maximum serialized request input size before pausing |
+| `tool_timeout` / `output_limit` | Shell duration and captured output size |
+
+`max_cycles` is a ceiling: the model can stop sooner. Limits reset when you start
+another invocation, including an explicit resume. The SDK does not automatically
+retry failed requests. Cost also depends on the model, input size, and provider
+billing; these controls are not an exact dollar budget.
+
+## Inspect a run
+
+The terminal prints the invocation's records directory. Inside it:
+
+- `events.jsonl` records model responses and usage, tool arguments and results,
+  cycle boundaries, and stopping reasons.
+- `checkpoint.json` preserves in-cycle conversation for diagnosis or a supported resume.
+
+Compare the current revision with its parent to see graph changes. To print the
+current seed, graph, and revision metadata:
+
+```bash
+python -m bootstrap inspect --local --home .bootstrap
+```
+
+Logs can contain task data and human answers. Entity homes are local activity;
+they are not part of the published package. The runtime does not intentionally
+log API credentials.
+
+## Completed and paused cycles
+
+A **completed cycle** ends with `finish_cycle`. If another cycle follows, its
+context contains the saved seed and graph, without the preceding conversation or
+tool results. The prior transcript remains on disk as a record.
+
+A **paused cycle** has unfinished work. A call limit, oversized input, API error,
+incomplete response, or ordinary response without `finish_cycle` can cause a pause.
+A normal run starts fresh from saved graph state; it does not resume that transcript.
+
+To continue a supported pause explicitly, use the records path printed by that run:
+
+```bash
+python -m bootstrap run --local --home .bootstrap \
+  --resume .bootstrap/records/INVOCATION
+```
+
+Resume retains the original instructions, conversation, and completed tool results.
+It does not rerun completed tools. The model, execution identity, and saved graph
+and seed must match. Matching state can be resumed after relocating its home.
+Unfinished tool calls and interrupted or incomplete responses need inspection
+rather than automatic replay.
+
+| Final reason | Meaning |
+| --- | --- |
+| `model_requested_stop` | The model called `finish_cycle` and chose to stop |
+| `cycle_limit` | A cycle finished, but the operator's cycle ceiling prevents another |
+| `cycle_call_limit` | The current cycle reached its model-call allowance |
+| `run_call_limit` | This invocation reached its total model-call allowance |
+| `input_size_limit` | The next request would exceed the configured input-size limit |
+| `api_error` / `incomplete_response` | The API call failed or did not complete |
+| `response_without_finish_cycle` | The model returned without a cycle-completion call |
+
+Exit status is 0 for a completed run, 2 for a pause, 1 for a configuration or startup
+error, and 130 for interruption. Reported calls and cycles belong to that invocation.
+
+## Select files and workspaces
+
+The default shell workspace is `<home>/work/`. To use an existing project:
+
+```bash
+python -m bootstrap run --local --home .bootstrap --workspace /path/to/project
+```
+
+Or set `workspace` in the entity configuration. Relative configured `workspace`
+and `log_dir` paths resolve from that configuration file's directory.
+
+Command-line paths resolve from the directory where the command is invoked:
+
+```bash
+python -m bootstrap init --local --home .entities/another \
+  --instructions instructions.md --seed bootstrap.txt --graph graph.ttl
+```
+
+`--config` and `--instructions` select operator files. `--state-dir` and `--log-dir`
+override storage locations; otherwise all state and records live under the home.
