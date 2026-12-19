@@ -33,7 +33,7 @@ class DefaultTemplateTests(unittest.TestCase):
             self.assertEqual(code,0,output)
             home=root/'entity'
             self.assertEqual((home/'runtime.toml').read_bytes(),(TEMPLATES/'runtime.example.toml').read_bytes())
-            self.assertEqual((home/'instructions.md').read_bytes(),(TEMPLATES/'instructions.md').read_bytes())
+            self.assertEqual((home/'system.ttl').read_bytes(),(TEMPLATES/'system.ttl').read_bytes())
             graph=Graph().parse(home/'state/current/graph.ttl',format='turtle')
             self.assertEqual(set(graph),set(Graph().parse(TEMPLATES/'graph.ttl',format='turtle')))
             self.assertFalse((root/'graph.ttl').exists())

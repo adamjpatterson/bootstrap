@@ -1,0 +1,74 @@
+@prefix host: <urn:bootstrap:host:> .
+@prefix q: <urn:bootstrap:> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+host:Operation a rdfs:Class ;
+    rdfs:comment "An operation defined by the Host." .
+host:Instruction a rdfs:Class ;
+    rdfs:comment "An operating instruction supplied by the Host." .
+host:InstructionSet a rdfs:Class ;
+    rdfs:comment "A collection of Host operating instructions." .
+host:procedure a rdf:Property ;
+    rdfs:comment "The instruction for a Host operation." .
+host:conditions a rdf:Property ;
+    rdfs:comment "The operating instructions to read before entering the editable process." .
+host:process a rdf:Property ;
+    rdfs:comment "The editable process whose declared entry point is followed." .
+host:hasInstruction a rdf:Property ;
+    rdfs:comment "An instruction belonging to an instruction set." .
+host:text a rdf:Property ;
+    rdfs:comment "The text of a Host instruction." .
+
+host:Bootstrap a host:Operation ;
+    host:procedure "Read all operating conditions, then enter the editable process at the operation identified by q:Process q:entryPoint." ;
+    host:conditions host:OperatingConditions ;
+    host:process q:Process .
+
+host:OperatingConditions a host:InstructionSet ;
+    host:hasInstruction host:Execution,
+        host:Development,
+        host:Persistence,
+        host:CycleCompletion,
+        host:ToolsAndOperatorControls .
+
+host:Execution a host:Instruction ;
+    rdfs:label "Execution" ;
+    host:text """You are executing a revisable process represented by the editable Turtle graph in the user message.
+Read the editable graph in full. Begin at the operation identified by
+<urn:bootstrap:Process> <urn:bootstrap:entryPoint>. Follow the graph’s procedures
+and relationships to choose your work. The graph, including the entry operation
+and entry-point target, is editable. Keep exactly one entry-point IRI identifying
+a declared <urn:bootstrap:Operation> with one nonempty literal
+<urn:bootstrap:procedure>.""" .
+
+host:Development a host:Instruction ;
+    rdfs:label "Development" ;
+    host:text """Each cycle, develop the graph further. Choose what to add, revise, connect,
+consolidate, or remove, including changes to the process guiding its own
+development. Carry the resulting graph into the next cycle.""" .
+
+host:Persistence a host:Instruction ;
+    rdfs:label "Persistence" ;
+    host:text """Each cycle starts in fresh context. Within a cycle you may make multiple model and
+tool calls. Only the saved graph carries information into the next cycle;
+previous conversation and tool results are not automatically included. Record
+retained knowledge and procedures as triples. Use `update_state` to save revisions
+immediately without ending the cycle. Use `read_state` for the current revision.""" .
+
+host:CycleCompletion a host:Instruction ;
+    rdfs:label "Cycle completion" ;
+    host:text """Use `finish_cycle` when ready for fresh context, after saving needed information
+and graph revisions. Choose whether to continue into another cycle or stop the run.
+Host call limits can pause execution. A normal text response alone pauses the
+run rather than automatically restarting it. Describe contributions and evidence
+concisely.""" .
+
+host:ToolsAndOperatorControls a host:Instruction ;
+    rdfs:label "Tools and operator controls" ;
+    host:text """Tool definitions describe the fixed available interface. Shell commands run as the
+worker in its workspace with network access subject to the deployment. `ask_human`
+returns an answer, timeout, or unavailable status. System instructions, tool
+definitions, credentials, and call limits are controlled by the operator; changing
+the graph does not change them.""" .
+

@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from .executor import Executor
 from .defaults import template_path
 from .progress import Progress
+from .host_graph import compile_host_graph
 from .runtime import Journal, Limits, OpenAIModel, Runtime, load_resume
 
 
@@ -23,14 +24,16 @@ def absolute(path):
 
 def parser():
     result = argparse.ArgumentParser(prog="bootstrap-graph", description="Bootstrap fresh model contexts from a mutable graph")
-    result.add_argument("command", choices=("init", "inspect", "run", "migrate"))
+    result.add_argument("command", choices=("init", "inspect", "run", "migrate", "adopt-system-graph"))
     result.add_argument("--home", type=Path, default=Path(".bootstrap"), help="Entity home (default: .bootstrap)")
     result.add_argument("--config", type=Path, help="Override the entity runtime.toml")
     result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
     result.add_argument("--workspace", type=Path, help="Shell workspace (default: <home>/work)")
     result.add_argument("--graph", type=Path, help="Initial graph file; defaults to a local or bundled graph.ttl")
     result.add_argument("--entry-point", help="Absolute operation IRI for an explicit legacy migration")
-    result.add_argument("--instructions", type=Path, help="Override the entity instructions.md")
+    instruction_source = result.add_mutually_exclusive_group()
+    instruction_source.add_argument("--instructions", type=Path, help="Use legacy Markdown instructions")
+    instruction_source.add_argument("--system-graph", type=Path, help="Use an operator-owned Host graph")
     result.add_argument("--state-dir", type=Path, help="Override <home>/state")
     result.add_argument("--log-dir", type=Path, help="Override <home>/records")
     result.add_argument("--verbose", action="store_true", help="Print live cycle, API, and tool progress to stderr")
@@ -38,20 +41,43 @@ def parser():
     return result
 
 
-def instruction_text(home, source=None):
+def instruction_text(home, source=None, system_source=None):
+    system_target = home / "system.ttl"
+    legacy_target = home / "instructions.md"
+    if system_source is not None:
+        return system_graph_text(home, absolute(system_source))
+    if source is None:
+        if system_target.exists() or system_target.is_symlink():
+            return system_graph_text(home, system_target)
+        if not (legacy_target.exists() or legacy_target.is_symlink()):
+            local_system = Path.cwd() / "system.ttl"
+            local_legacy = Path.cwd() / "instructions.md"
+            if local_system.exists() or local_system.is_symlink():
+                return system_graph_text(home, local_system)
+            if local_legacy.exists() or local_legacy.is_symlink():
+                source = local_legacy
+            else:
+                return system_graph_text(home, template_path("system.ttl"))
     target = home / "instructions.md"
     if source is not None:
         path = absolute(source)
-    elif target.exists():
-        path = target
     else:
-        path = template_path("instructions.md")
+        path = target
     text = path.read_text(encoding="utf-8")
     if not text.strip():
         raise ValueError("Runtime instructions must not be empty")
     if not target.exists():
         atomic_write(target, text.encode("utf-8"))
     return text
+
+
+def system_graph_text(home, source, replace=False):
+    text = source.read_text(encoding="utf-8")
+    instructions = compile_host_graph(text)
+    target = home / "system.ttl"
+    if replace or not (target.exists() or target.is_symlink()):
+        atomic_write(target, text.encode("utf-8"))
+    return instructions
 
 
 def atomic_write(target, data):
@@ -164,6 +190,12 @@ def main(argv=None):
             raise ValueError("--entry-point is only available with migrate")
         if args.command == "migrate" and (not args.entry_point or not args.instructions):
             raise ValueError("migrate requires --entry-point and an explicit --instructions file")
+        if args.system_graph and args.command not in ("init", "run", "adopt-system-graph"):
+            raise ValueError("--system-graph is supported by init, run, and adopt-system-graph")
+        if args.resume and args.system_graph:
+            raise ValueError("Resume uses the saved instructions; omit --system-graph")
+        if args.command == "adopt-system-graph" and args.instructions:
+            raise ValueError("adopt-system-graph requires a Host graph, not --instructions")
         home = absolute(args.home)
         config_path = absolute(args.config) if args.config else home / "runtime.toml"
         if args.command in ("init", "run") and not args.config and not args.resume and not config_path.exists() and not config_path.is_symlink():
@@ -200,10 +232,19 @@ def main(argv=None):
         if args.command == "init":
             with entity_lock(home):
                 reject_pending_migration(home)
-                instruction_text(home, args.instructions)
+                instruction_text(home, args.instructions, args.system_graph)
                 executor.call("prepare_workspace")
                 state = executor.call("initialize", graph_path=str(absolute(args.graph) if args.graph is not None else template_path("graph.ttl")))
             print(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
+            return 0
+        if args.command == "adopt-system-graph":
+            with entity_lock(home):
+                reject_pending_migration(home)
+                state = executor.call("read_state")
+                source = absolute(args.system_graph) if args.system_graph else template_path("system.ttl")
+                system_graph_text(home, source, replace=True)
+            print(json.dumps({"home": str(home), "revision": state["revision"],
+                              "system_graph": str(home / "system.ttl")}))
             return 0
         if args.command == "migrate":
             with entity_lock(home):
@@ -228,7 +269,7 @@ def main(argv=None):
                 resume = load_resume(args.resume, executor, config["model"], args.local)
                 instructions = resume["instructions"]
             else:
-                instructions = instruction_text(home, args.instructions)
+                instructions = instruction_text(home, args.instructions, args.system_graph)
                 executor.call("prepare_workspace")
                 executor.call("initialize", graph_path=str(absolute(args.graph) if args.graph is not None else template_path("graph.ttl")))
             progress = Progress(sys.stderr) if args.verbose else None

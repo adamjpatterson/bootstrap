@@ -15,6 +15,7 @@ from graph_fixture import process_graph
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT/'src/bootstrap_graph/templates'
+LEGACY_INSTRUCTIONS = ROOT/'tests/fixtures/instructions.md'
 
 
 @unittest.skipIf(os.geteuid() == 0, 'Local mode refuses root')
@@ -38,7 +39,7 @@ class MigrationTests(unittest.TestCase):
 
     def migrate(self, entry='urn:Old', extra=()):
         args=['migrate','--local','--home',str(self.home),'--entry-point',entry,
-              '--instructions',str(TEMPLATES/'instructions.md'),*extra]
+              '--instructions',str(LEGACY_INSTRUCTIONS),*extra]
         output=io.StringIO()
         with patch('sys.stdout',output), patch('sys.stderr',output):
             code=main(args)
@@ -60,7 +61,7 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(list((self.state/'current').glob('bootstrap.*')),[])
         self.assertEqual({p.name:p.read_bytes() for p in self.legacy.iterdir()},self.before)
         self.assertEqual((self.home/'records/old.json').read_text(),'Historical record.')
-        self.assertEqual((self.home/'instructions.md').read_text(),(TEMPLATES/'instructions.md').read_text())
+        self.assertEqual((self.home/'instructions.md').read_text(),LEGACY_INSTRUCTIONS.read_text())
         graph=parse_graph(current['graph'])
         self.assertIn((URIRef('urn:item'),URIRef('urn:source'),URIRef('file:///original/notes.txt')),graph)
         self.assertIn((URIRef('urn:bootstrap:Process'),URIRef('urn:bootstrap:entryPoint'),URIRef('urn:Old')),graph)
@@ -106,7 +107,7 @@ class MigrationTests(unittest.TestCase):
             code, output = self.migrate()
         self.assertEqual(code, 0, output)
         self.assertEqual(self.executor.call('read_state')['format_version'], 2)
-        self.assertEqual((self.home/'instructions.md').read_text(), (TEMPLATES/'instructions.md').read_text())
+        self.assertEqual((self.home/'instructions.md').read_text(), LEGACY_INSTRUCTIONS.read_text())
         self.assertFalse((self.home/'.migration.json').exists())
 
     def test_unconfirmed_commit_blocks_execution_until_reconciled(self):

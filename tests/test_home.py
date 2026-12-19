@@ -13,6 +13,7 @@ from test_runtime import ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT/'src/bootstrap_graph/templates'
+LEGACY_INSTRUCTIONS = ROOT/'tests/fixtures/instructions.md'
 
 
 @unittest.skipIf(os.geteuid() == 0, 'Local mode deliberately refuses root')
@@ -30,7 +31,7 @@ class EntityHomeTests(unittest.TestCase):
         return code, output.getvalue()
 
     def initial_inputs(self):
-        return ['--graph', str(TEMPLATES/'graph.ttl'), '--instructions', str(TEMPLATES/'instructions.md')]
+        return ['--graph', str(TEMPLATES/'graph.ttl'), '--instructions', str(LEGACY_INSTRUCTIONS)]
 
     def config(self, home, extra=''):
         home.mkdir(parents=True, exist_ok=True)
@@ -47,17 +48,17 @@ class EntityHomeTests(unittest.TestCase):
 
         def fail_install(source, destination):
             if Path(destination) == target:
-                self.assertEqual(Path(source).read_text(), (TEMPLATES / "instructions.md").read_text())
+                self.assertEqual(Path(source).read_text(), LEGACY_INSTRUCTIONS.read_text())
                 raise OSError("simulated interrupted installation")
             return original_replace(source, destination)
 
         with patch("bootstrap_graph.cli.os.replace", side_effect=fail_install):
             with self.assertRaisesRegex(OSError, "interrupted installation"):
-                instruction_text(home, TEMPLATES / "instructions.md")
+                instruction_text(home, LEGACY_INSTRUCTIONS)
         self.assertFalse(target.exists())
         self.assertEqual(list(home.iterdir()), [])
-        text = instruction_text(home, TEMPLATES / "instructions.md")
-        self.assertEqual(text, (TEMPLATES / "instructions.md").read_text())
+        text = instruction_text(home, LEGACY_INSTRUCTIONS)
+        self.assertEqual(text, LEGACY_INSTRUCTIONS.read_text())
         self.assertEqual(target.read_text(), text)
         self.assertEqual(target.stat().st_mode & 0o777, 0o600)
 
@@ -89,7 +90,7 @@ class EntityHomeTests(unittest.TestCase):
         result = json.loads(output.splitlines()[-1])
         self.assertEqual(Path(result['records']).parent, home/'records')
         self.assertTrue((home/'state/current/graph.ttl').is_file())
-        self.assertEqual((home/'instructions.md').read_text(), (TEMPLATES/'instructions.md').read_text())
+        self.assertEqual((home/'instructions.md').read_text(), LEGACY_INSTRUCTIONS.read_text())
         # The model is instructed to revise the graph; the runtime does not enforce an edit.
         self.assertEqual(len(list((home/'state/revisions').iterdir())), 1)
 

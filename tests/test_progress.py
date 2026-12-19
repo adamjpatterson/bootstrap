@@ -13,6 +13,7 @@ from test_runtime import MemoryExecutor, ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT/'src/bootstrap_graph/templates'
+LEGACY_INSTRUCTIONS = ROOT/'tests/fixtures/instructions.md'
 
 
 class ProgressTests(unittest.TestCase):
@@ -122,7 +123,7 @@ class ProgressCLITests(unittest.TestCase):
                  patch("sys.stdout", stdout), patch("sys.stderr", stderr):
                 self.assertEqual(main(["run", "--local", "--verbose", "--home", str(home),
                                        "--graph", str(TEMPLATES / "graph.ttl"),
-                                       "--instructions", str(TEMPLATES / "instructions.md")]), 0)
+                                       "--instructions", str(LEGACY_INSTRUCTIONS)]), 0)
             result = json.loads(stdout.getvalue())
             self.assertEqual(result["reason"], "model_requested_stop")
             records = Path(result["records"])
@@ -139,7 +140,7 @@ class ProgressCLITests(unittest.TestCase):
                 model=ScriptedModel([response(tool('shell',{'command':'printf worker-output'})),response(finish(False))])
                 stdout,stderr=io.StringIO(),io.StringIO()
                 args=['run','--local','--home',str(home),'--graph',str(TEMPLATES/'graph.ttl'),
-                      '--instructions',str(TEMPLATES/'instructions.md')]
+                      '--instructions',str(LEGACY_INSTRUCTIONS)]
                 if verbose: args.append('--verbose')
                 with patch.dict(os.environ,{'OPENAI_API_KEY':'dummy-not-a-key'}), \
                      patch('bootstrap_graph.cli.OpenAIModel',return_value=model), \

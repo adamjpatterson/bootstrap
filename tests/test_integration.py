@@ -14,6 +14,7 @@ from unittest.mock import patch
 from bootstrap_graph.cli import main
 from bootstrap_graph.executor import Executor
 from bootstrap_graph.human import ask_human
+from bootstrap_graph.host_graph import compile_host_graph
 from bootstrap_graph.runtime import Journal, Limits, OpenAIModel, Runtime
 from bootstrap_graph.worker import parse_graph
 from graph_fixture import process_graph
@@ -119,7 +120,10 @@ class APITests(unittest.TestCase):
         model.client = OpenAI(api_key='dummy-not-a-key', max_retries=0,
                               http_client=httpx.Client(transport=httpx.MockTransport(respond)))
         self.addCleanup(model.client.close)
-        result = model.respond('fixed instructions', [{'role': 'user', 'content': 'graph'}], [], 1024)
+        instructions = compile_host_graph((TEMPLATES/'system.ttl').read_text())
+        result = model.respond(instructions, [{'role': 'user', 'content': 'graph'}], [], 1024)
+        self.assertEqual(requests[0]['instructions'], instructions)
+        self.assertEqual(requests[0]['input'], [{'role': 'user', 'content': 'graph'}])
         self.assertEqual(result['usage']['total_tokens'], 5)
         self.assertFalse(requests[0]['store'])
         self.assertFalse(requests[0]['parallel_tool_calls'])

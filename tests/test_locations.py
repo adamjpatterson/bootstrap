@@ -14,6 +14,7 @@ from test_runtime import finish, response, tool
 
 ROOT=Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT/'src/bootstrap_graph/templates'
+LEGACY_INSTRUCTIONS = ROOT/'tests/fixtures/instructions.md'
 
 
 @unittest.skipIf(os.geteuid()==0,'Local mode refuses root')
@@ -41,7 +42,7 @@ class LocationTests(unittest.TestCase):
             stdout=io.StringIO()
             args=['run','--local','--home',str(home),'--workspace',str(root/'task-files'),
                   '--state-dir',str(root/'saved-state'),'--log-dir',str(root/'records-elsewhere'),
-                  '--graph',str(TEMPLATES/'graph.ttl'),'--instructions',str(TEMPLATES/'instructions.md')]
+                  '--graph',str(TEMPLATES/'graph.ttl'),'--instructions',str(LEGACY_INSTRUCTIONS)]
             with patch.dict(os.environ,{'OPENAI_API_KEY':'dummy-not-a-key'}), \
                  patch('bootstrap_graph.cli.OpenAIModel',return_value=model), \
                  patch('sys.stdout',stdout),patch('sys.stderr',io.StringIO()):
