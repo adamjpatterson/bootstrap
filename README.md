@@ -146,6 +146,17 @@ Use [Turtle Explorer](https://github.com/adamjpatterson/ttl-explorer) to visuali
 and explore an entity’s `state/current/graph.ttl` file. See its README for
 installation and usage.
 
+## Security
+
+Bootstrap Graph is an experimental application that allows a model to execute
+arbitrary shell commands under the configured worker account. These commands are
+not sanitized or restricted to an allowlist. Run it in a disposable container or
+isolated virtual machine, exposing only the files and network access needed for
+the experiment, without privileged host access or container-management sockets.
+`--local` runs with your account's permissions; separate-user execution does not
+provide a complete sandbox. See [deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md)
+for account and credential separation.
+
 ## License
 
 [MIT](https://github.com/adamjpatterson/bootstrap-graph/blob/main/LICENSE).
