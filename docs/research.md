@@ -50,8 +50,23 @@ including occasions where the model stops or revises its direction.
 
 Instead of accumulating a narrative work log in a Continuation node, the graph
 could retain the current findings, dependencies, unresolved questions, and next
-steps as relationships. Historical execution records would remain available
-outside the active graph.
+steps as relationships. The graph could explain why its current state exists,
+with links to further detail rather than an ever-growing transcript in one node.
+
+Distinguish two kinds of history:
+
+- **Model-authored history:** findings, decision rationale, earlier approaches,
+  and any other history the model chooses to retain. The model may organize it in
+  the graph or in files linked from the graph and read those files as needed.
+  This proposal places no restriction on its ability to create or retain history.
+- **Host-authored history:** automatic transcripts, checkpoints, and execution
+  logs. These should remain available to the Operator but outside the model's
+  reach, so they do not become an implicit continuation mechanism.
+
+Preserving history does not require loading all of it on every cycle. Selective
+retrieval and consolidation are possible model choices, not mandatory deletion
+rules. The aim is organized continuation, not historical amnesia. This is a design
+intention: local same-user mode cannot enforce separation from Host records.
 
 **Hypothesis:** an organized representation of what matters now may support
 continuation better than an increasingly long account of what happened.
@@ -61,7 +76,8 @@ continuation better than an increasingly long account of what happened.
 - What evidence and rationale must survive for later cycles to revise a decision?
 - Can the model consolidate history without losing the reasons behind its current
   process?
-- When should it consult archived records rather than expand the active graph?
+- When should it consult its own archived history rather than expand the active
+  graph?
 
 ## Graph-mediated execution
 
