@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from bootstrap.cli import main
-from bootstrap.executor import Executor
+from bootstrap_graph.cli import main
+from bootstrap_graph.executor import Executor
 from test_runtime import ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,7 +57,7 @@ class EntityHomeTests(unittest.TestCase):
         self.config(home)
         model = ScriptedModel([response(finish(False))])
         with patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}), \
-             patch('bootstrap.cli.OpenAIModel', return_value=model), \
+             patch('bootstrap_graph.cli.OpenAIModel', return_value=model), \
              patch('pathlib.Path.home', side_effect=AssertionError('No global state directory')):
             code, output = self.invoke('run', home, *self.initial_inputs())
         self.assertEqual(code, 0)
@@ -81,7 +81,7 @@ class EntityHomeTests(unittest.TestCase):
         self.config(home)
         model = ScriptedModel([response(tool('shell', {'command': 'printf once >> marker'}))])
         with patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}), \
-             patch('bootstrap.cli.OpenAIModel', return_value=model):
+             patch('bootstrap_graph.cli.OpenAIModel', return_value=model):
             code, output = self.invoke('run', home, *self.initial_inputs())
         self.assertEqual(code, 2)
         old_records = Path(json.loads(output.splitlines()[-1])['records'])
@@ -90,7 +90,7 @@ class EntityHomeTests(unittest.TestCase):
         records = moved/'records'/old_records.name
         model = ScriptedModel([response(finish(False))])
         with patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}), \
-             patch('bootstrap.cli.OpenAIModel', return_value=model):
+             patch('bootstrap_graph.cli.OpenAIModel', return_value=model):
             code, _ = self.invoke('run', moved, '--resume', str(records))
         self.assertEqual(code, 0)
         self.assertEqual((moved/'work/marker').read_text(), 'once')
@@ -110,10 +110,10 @@ class EntityHomeTests(unittest.TestCase):
         template = self.root/'runtime.example.toml'
         template.write_text('model="test-model"\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
         home = self.root/'new-entity'
-        with patch('bootstrap.cli.Path.cwd', return_value=self.root), \
+        with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
              patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}):
             model = ScriptedModel([response(finish(False))])
-            with patch('bootstrap.cli.OpenAIModel', return_value=model):
+            with patch('bootstrap_graph.cli.OpenAIModel', return_value=model):
                 code, _ = self.invoke('run', home, *self.initial_inputs())
             self.assertEqual(code, 0)
             self.assertEqual(len(model.requests), 1)
@@ -124,7 +124,7 @@ class EntityHomeTests(unittest.TestCase):
             revision = (home/'state/current').readlink()
             template.write_text('invalid replacement template')
             model = ScriptedModel([response(finish(False))])
-            with patch('bootstrap.cli.OpenAIModel', return_value=model):
+            with patch('bootstrap_graph.cli.OpenAIModel', return_value=model):
                 code, _ = self.invoke('run', home)
             self.assertEqual(code, 0)
             self.assertEqual((home/'runtime.toml').read_bytes(), config)
@@ -135,25 +135,27 @@ class EntityHomeTests(unittest.TestCase):
     def test_missing_explicit_configuration_is_not_created(self):
         home = self.root/'entity'
         config = self.root/'missing.toml'
-        with patch('bootstrap.cli.OpenAIModel') as model:
+        with patch('bootstrap_graph.cli.OpenAIModel') as model:
             code, _ = self.invoke('run', home, '--config', str(config))
         self.assertEqual(code, 1)
         self.assertFalse(config.exists())
         self.assertFalse((home/'runtime.toml').exists())
         model.assert_not_called()
 
-    def test_missing_template_fails_before_model_creation(self):
+    def test_missing_local_template_uses_packaged_default(self):
         home = self.root/'entity'
-        with patch('bootstrap.cli.Path.cwd', return_value=self.root), \
-             patch('bootstrap.cli.OpenAIModel') as model:
+        model = ScriptedModel([response(finish(False))])
+        with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
+             patch.dict(os.environ, {'OPENAI_API_KEY':'dummy-not-a-key'}), \
+             patch('bootstrap_graph.cli.OpenAIModel', return_value=model):
             code, _ = self.invoke('run', home, *self.initial_inputs())
-        self.assertEqual(code, 1)
-        self.assertFalse((home/'runtime.toml').exists())
-        model.assert_not_called()
+        self.assertEqual(code, 0)
+        self.assertEqual((home/'runtime.toml').read_bytes(), (ROOT/'runtime.example.toml').read_bytes())
+        self.assertEqual(len(model.requests), 1)
 
     def test_resume_does_not_create_a_configuration_from_the_template(self):
         home = self.root/'entity'
-        with patch('bootstrap.cli.OpenAIModel') as model:
+        with patch('bootstrap_graph.cli.OpenAIModel') as model:
             code, _ = self.invoke('run', home, '--resume', str(self.root/'old-records'))
         self.assertEqual(code, 1)
         self.assertFalse((home/'runtime.toml').exists())
@@ -163,8 +165,8 @@ class EntityHomeTests(unittest.TestCase):
         template = self.root/'runtime.example.toml'
         template.write_text('model="test-model"\n')
         home = self.root/'entity'
-        with patch('bootstrap.cli.Path.cwd', return_value=self.root), \
-             patch.dict(os.environ, {}, clear=True), patch('bootstrap.cli.OpenAIModel') as model:
+        with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
+             patch.dict(os.environ, {}, clear=True), patch('bootstrap_graph.cli.OpenAIModel') as model:
             code, _ = self.invoke('run', home, *self.initial_inputs())
         self.assertEqual(code, 1)
         self.assertEqual((home/'runtime.toml').read_bytes(), template.read_bytes())
@@ -174,7 +176,7 @@ class EntityHomeTests(unittest.TestCase):
         home = self.root/'entity'
         home.mkdir()
         (home/'runtime.toml').symlink_to('missing.toml')
-        with patch('bootstrap.cli.OpenAIModel') as model:
+        with patch('bootstrap_graph.cli.OpenAIModel') as model:
             code, _ = self.invoke('run', home, *self.initial_inputs())
         self.assertEqual(code, 1)
         self.assertTrue((home/'runtime.toml').is_symlink())

@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from bootstrap.cli import main
-from bootstrap.executor import Executor
+from bootstrap_graph.cli import main
+from bootstrap_graph.executor import Executor
 from test_runtime import finish, response, tool
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -42,7 +42,7 @@ class LocationTests(unittest.TestCase):
                   '--state-dir',str(root/'saved-state'),'--log-dir',str(root/'records-elsewhere'),
                   '--graph',str(ROOT/'graph.ttl'),'--instructions',str(ROOT/'instructions.md')]
             with patch.dict(os.environ,{'OPENAI_API_KEY':'dummy-not-a-key'}), \
-                 patch('bootstrap.cli.OpenAIModel',return_value=model), \
+                 patch('bootstrap_graph.cli.OpenAIModel',return_value=model), \
                  patch('sys.stdout',stdout),patch('sys.stderr',io.StringIO()):
                 self.assertEqual(main(args),0)
             final=json.loads(stdout.getvalue())

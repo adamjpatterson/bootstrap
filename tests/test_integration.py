@@ -11,11 +11,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-from bootstrap.cli import main
-from bootstrap.executor import Executor
-from bootstrap.human import ask_human
-from bootstrap.runtime import Journal, Limits, OpenAIModel, Runtime
-from bootstrap.worker import parse_graph
+from bootstrap_graph.cli import main
+from bootstrap_graph.executor import Executor
+from bootstrap_graph.human import ask_human
+from bootstrap_graph.runtime import Journal, Limits, OpenAIModel, Runtime
+from bootstrap_graph.worker import parse_graph
 from graph_fixture import process_graph
 
 ROOT = Path(__file__).resolve().parents[1]

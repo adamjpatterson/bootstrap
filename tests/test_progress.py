@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from bootstrap.cli import main
-from bootstrap.progress import Progress
-from bootstrap.runtime import Journal, Limits, Runtime
+from bootstrap_graph.cli import main
+from bootstrap_graph.progress import Progress
+from bootstrap_graph.runtime import Journal, Limits, Runtime
 from test_runtime import MemoryExecutor, ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -113,7 +113,7 @@ class ProgressCLITests(unittest.TestCase):
                       '--instructions',str(ROOT/'instructions.md')]
                 if verbose: args.append('--verbose')
                 with patch.dict(os.environ,{'OPENAI_API_KEY':'dummy-not-a-key'}), \
-                     patch('bootstrap.cli.OpenAIModel',return_value=model), \
+                     patch('bootstrap_graph.cli.OpenAIModel',return_value=model), \
                      patch('sys.stdout',stdout),patch('sys.stderr',stderr):
                     self.assertEqual(main(args),0)
                 result=json.loads(stdout.getvalue())

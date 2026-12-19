@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from bootstrap.runtime import Journal, Limits, Runtime
-from bootstrap.tools import TOOLS
+from bootstrap_graph.runtime import Journal, Limits, Runtime
+from bootstrap_graph.tools import TOOLS
 
 
 class ScriptedModel:

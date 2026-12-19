@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from bootstrap.executor import Executor
-from bootstrap.human import ask_human
-from bootstrap.worker import shell_action
+from bootstrap_graph.executor import Executor
+from bootstrap_graph.human import ask_human
+from bootstrap_graph.worker import shell_action
 from graph_fixture import process_graph
 
 
@@ -50,7 +50,7 @@ class ExecutorTests(unittest.TestCase):
         self.assertEqual(result['status'], 'unavailable')
 
     def test_no_api_client_retries(self):
-        from bootstrap.runtime import OpenAIModel
+        from bootstrap_graph.runtime import OpenAIModel
         with patch('openai.OpenAI') as client:
             OpenAIModel('model', 'dummy')
             self.assertEqual(client.call_args.kwargs['max_retries'], 0)

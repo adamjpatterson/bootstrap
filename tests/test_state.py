@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from rdflib import Graph, URIRef
-from bootstrap.worker import parse_graph, state_action, validate
+from bootstrap_graph.worker import parse_graph, state_action, validate
 from graph_fixture import process_graph
 
 EDGE = '<urn:test:Start> <urn:test:next> <urn:test:Act> .'
@@ -61,7 +61,7 @@ class StateTests(unittest.TestCase):
         self.assertEqual(len(parse_graph(new["graph"])), 5)
 
     def test_failure_before_current_commit_preserves_previous_graph(self):
-        from bootstrap import worker
+        from bootstrap_graph import worker
         original = worker.os.replace
         def fail_current(source, target):
             if Path(target).name == 'current':

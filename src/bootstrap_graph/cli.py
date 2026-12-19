@@ -12,6 +12,7 @@ from pathlib import Path
 from contextlib import contextmanager
 
 from .executor import Executor
+from .defaults import template_path
 from .progress import Progress
 from .runtime import Journal, Limits, OpenAIModel, Runtime, load_resume
 
@@ -21,13 +22,13 @@ def absolute(path):
 
 
 def parser():
-    result = argparse.ArgumentParser(description="Bootstrap fresh model contexts from a mutable graph")
+    result = argparse.ArgumentParser(prog="bootstrap-graph", description="Bootstrap fresh model contexts from a mutable graph")
     result.add_argument("command", choices=("init", "inspect", "run", "migrate"))
     result.add_argument("--home", type=Path, default=Path(".bootstrap"), help="Entity home (default: .bootstrap)")
     result.add_argument("--config", type=Path, help="Override the entity runtime.toml")
     result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
     result.add_argument("--workspace", type=Path, help="Shell workspace (default: <home>/work)")
-    result.add_argument("--graph", type=Path, default=Path("graph.ttl"))
+    result.add_argument("--graph", type=Path, help="Initial graph file; defaults to a local or bundled graph.ttl")
     result.add_argument("--entry-point", help="Absolute operation IRI for an explicit legacy migration")
     result.add_argument("--instructions", type=Path, help="Override the entity instructions.md")
     result.add_argument("--state-dir", type=Path, help="Override <home>/state")
@@ -44,7 +45,7 @@ def instruction_text(home, source=None):
     elif target.exists():
         path = target
     else:
-        path = Path.cwd() / "instructions.md"
+        path = template_path("instructions.md")
     text = path.read_text(encoding="utf-8")
     if not text.strip():
         raise ValueError("Runtime instructions must not be empty")
@@ -166,14 +167,12 @@ def main(argv=None):
             raise ValueError("migrate requires --entry-point and an explicit --instructions file")
         home = absolute(args.home)
         config_path = absolute(args.config) if args.config else home / "runtime.toml"
-        if args.command == "run" and not args.config and not args.resume and not config_path.exists() and not config_path.is_symlink():
+        if args.command in ("init", "run") and not args.config and not args.resume and not config_path.exists() and not config_path.is_symlink():
             home.mkdir(parents=True, exist_ok=True, mode=0o755)
             with entity_lock(home):
                 reject_pending_migration(home)
                 if not config_path.exists() and not config_path.is_symlink():
-                    template = Path.cwd() / "runtime.example.toml"
-                    if not template.is_file():
-                        raise ValueError("No entity configuration or runtime.example.toml in the current directory; provide --config")
+                    template = template_path("runtime.example.toml")
                     atomic_write(config_path, template.read_bytes())
         config = tomllib.loads(config_path.read_text()) if config_path.exists() else {}
         if args.config and not config_path.exists():
@@ -204,7 +203,7 @@ def main(argv=None):
                 reject_pending_migration(home)
                 instruction_text(home, args.instructions)
                 executor.call("prepare_workspace")
-                state = executor.call("initialize", graph_path=str(absolute(args.graph)))
+                state = executor.call("initialize", graph_path=str(absolute(args.graph) if args.graph is not None else template_path("graph.ttl")))
             print(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
             return 0
         if args.command == "migrate":
@@ -232,7 +231,7 @@ def main(argv=None):
             else:
                 instructions = instruction_text(home, args.instructions)
                 executor.call("prepare_workspace")
-                executor.call("initialize", graph_path=str(absolute(args.graph)))
+                executor.call("initialize", graph_path=str(absolute(args.graph) if args.graph is not None else template_path("graph.ttl")))
             journal = Journal(log_dir / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]),
                               observer=Progress(sys.stderr) if args.verbose else None)
             journal.event("configuration", model=config["model"], local=args.local, home=str(home),
@@ -251,5 +250,5 @@ def main(argv=None):
             print(json.dumps({**result, "home": str(home), "records": str(journal.directory)}))
             return 2 if result["status"] == "paused" else 0
     except (ValueError, TypeError, OSError, RuntimeError) as error:
-        print(f"bootstrap: {error}", file=sys.stderr)
+        print(f"bootstrap-graph: {error}", file=sys.stderr)
         return 1

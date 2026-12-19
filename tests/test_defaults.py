@@ -1,0 +1,77 @@
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from rdflib import Graph, Namespace
+from bootstrap_graph.cli import main
+from graph_fixture import process_graph
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+@unittest.skipIf(os.geteuid()==0,'Local mode refuses root')
+class DefaultTemplateTests(unittest.TestCase):
+    def invoke(self, root, *options):
+        output=io.StringIO()
+        with patch('bootstrap_graph.defaults.Path.cwd',return_value=root), \
+             patch('sys.stdout',output), patch('sys.stderr',output), \
+             patch.dict(os.environ,{},clear=True):
+            code=main(['init','--local','--home',str(root/'entity'),*options])
+        return code,output.getvalue()
+
+    def test_init_from_empty_directory_creates_complete_entity_without_key(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            code,output=self.invoke(root)
+            self.assertEqual(code,0,output)
+            home=root/'entity'
+            self.assertEqual((home/'runtime.toml').read_bytes(),(ROOT/'runtime.example.toml').read_bytes())
+            self.assertEqual((home/'instructions.md').read_bytes(),(ROOT/'instructions.md').read_bytes())
+            graph=Graph().parse(home/'state/current/graph.ttl',format='turtle')
+            self.assertEqual(set(graph),set(Graph().parse(ROOT/'graph.ttl',format='turtle')))
+            self.assertFalse((root/'graph.ttl').exists())
+            self.assertFalse((root/'instructions.md').exists())
+
+    def test_local_templates_take_precedence_and_existing_entity_is_preserved(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            (root/'graph.ttl').write_text(process_graph('urn:LocalStart'))
+            (root/'instructions.md').write_text('Local operator instructions.')
+            (root/'runtime.example.toml').write_text('model="local-model"\n')
+            self.assertEqual(self.invoke(root)[0],0)
+            home=root/'entity'
+            self.assertEqual((home/'instructions.md').read_text(),'Local operator instructions.')
+            self.assertEqual((home/'runtime.toml').read_text(),'model="local-model"\n')
+            q=Namespace('urn:bootstrap:')
+            graph=Graph().parse(home/'state/current/graph.ttl',format='turtle')
+            self.assertEqual(str(graph.value(q.Process,q.entryPoint)),'urn:LocalStart')
+            revision=(home/'state/current').readlink()
+            for name in ('graph.ttl','instructions.md','runtime.example.toml'):
+                (root/name).write_text('changed template')
+            self.assertEqual(self.invoke(root)[0],0)
+            self.assertEqual((home/'state/current').readlink(),revision)
+            self.assertEqual((home/'instructions.md').read_text(),'Local operator instructions.')
+            self.assertEqual((home/'runtime.toml').read_text(),'model="local-model"\n')
+
+    def test_explicit_missing_file_is_not_replaced_by_a_default(self):
+        for flag in ('--graph','--instructions'):
+            with self.subTest(flag=flag),tempfile.TemporaryDirectory() as temp:
+                root=Path(temp)
+                code,_=self.invoke(root,flag,str(root/'missing'))
+                self.assertEqual(code,1)
+                self.assertFalse((root/'entity/state/current').exists())
+
+    def test_module_command_works_outside_a_checkout(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            result=subprocess.run([sys.executable,'-I','-B','-m','bootstrap_graph','init','--local','--home','entity'],
+                cwd=root,text=True,capture_output=True,check=False)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(Path(json.loads(result.stdout)['home']),root/'entity')
+            self.assertTrue((root/'entity/runtime.toml').is_file())

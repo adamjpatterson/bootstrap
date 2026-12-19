@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from bootstrap.cli import main
-from bootstrap.executor import Executor
-from bootstrap.runtime import Journal, Limits, Runtime, load_resume
+from bootstrap_graph.cli import main
+from bootstrap_graph.executor import Executor
+from bootstrap_graph.runtime import Journal, Limits, Runtime, load_resume
 from graph_fixture import process_graph
 from test_runtime import MemoryExecutor, ScriptedModel, finish, response, tool
 
@@ -111,7 +111,7 @@ class ResumeTests(unittest.TestCase):
         config.write_text('model="test-model"\n[limits]\nmin_call_interval=0\n')
         model = ScriptedModel([response(finish(False))])
         with patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}), \
-             patch('bootstrap.cli.OpenAIModel', return_value=model), patch('sys.stdout', io.StringIO()), \
+             patch('bootstrap_graph.cli.OpenAIModel', return_value=model), patch('sys.stdout', io.StringIO()), \
              patch('sys.stderr', io.StringIO()):
             code = main(['run', '--local', '--home', str(work/'entity'), '--workspace', str(work), '--state-dir', str(work/'state'),
                          '--config', str(config), '--resume', str(old.directory),

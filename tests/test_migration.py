@@ -8,9 +8,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from rdflib import URIRef
-from bootstrap.cli import main
-from bootstrap.executor import Executor
-from bootstrap.worker import parse_graph
+from bootstrap_graph.cli import main
+from bootstrap_graph.executor import Executor
+from bootstrap_graph.worker import parse_graph
 from graph_fixture import process_graph
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -126,7 +126,7 @@ class MigrationTests(unittest.TestCase):
         revision = self.executor.call('read_state')['revision']
         (self.home/'runtime.toml').write_text('model="test-model"\n')
         for command in ('init', 'run'):
-            with patch('sys.stderr', io.StringIO()) as output, patch('bootstrap.cli.OpenAIModel') as model:
+            with patch('sys.stderr', io.StringIO()) as output, patch('bootstrap_graph.cli.OpenAIModel') as model:
                 self.assertEqual(main([command, '--local', '--home', str(self.home)]), 1)
                 self.assertIn('recovery is pending', output.getvalue())
                 model.assert_not_called()
@@ -152,7 +152,7 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(self.migrate()[0], 0)
 
     def test_failed_intent_cleanup_recovers_without_another_revision(self):
-        with patch('bootstrap.cli.clear_migration', side_effect=OSError('directory unavailable')):
+        with patch('bootstrap_graph.cli.clear_migration', side_effect=OSError('directory unavailable')):
             self.assertEqual(self.migrate()[0], 1)
         revision = self.executor.call('read_state')['revision']
         self.assertTrue((self.home/'.migration.json').exists())
