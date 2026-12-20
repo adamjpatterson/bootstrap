@@ -97,31 +97,85 @@ def workflow():
 
 
 def runtime():
-    svg = canvas(780, 800, 'Runtime execution cycle',
-        'Load the saved graph. The model calls tools, inspects results, and saves revisions. '
-        'finish_cycle either stops the run or starts another cycle with fresh context.')
-    arrow(svg, [(380,94),(380,180)])
-    arrow(svg, [(245,212),(135,212),(135,330)])
-    arrow(svg, [(250,368),(275,368),(275,244)])
-    arrow(svg, [(515,212),(625,212),(625,330)])
-    arrow(svg, [(510,368),(485,368),(485,244)])
-    arrow(svg, [(380,244),(380,480)])
-    arrow(svg, [(380,544),(380,610)])
-    arrow(svg, [(515,512),(750,512),(750,62),(515,62)], dashed=True)
-    node(svg,245,30,270,64,'Load saved graph')
-    node(svg,245,180,270,64,['Model interprets', 'the graph'])
-    node(svg,20,330,230,76,['Call tools and', 'inspect results'])
-    node(svg,510,330,230,76,['Save graph', 'revisions'])
-    node(svg,245,480,270,64,'finish_cycle')
-    node(svg,245,610,270,64,'End the run')
-    text(svg,380,578,'Stop',size=19,background='#ffffff')
-    text(svg,635,130,['Continue:', 'fresh context'],size=19,color=BLUE)
-    text(svg,390,742,[
-        'The dashed arrow shows the Host starting a new cycle',
-        'when continuation is requested and limits permit.',
-        'It is not a relationship in the graph.',
-    ],size=18)
-    save(svg,'runtime-graph-entry.svg')
+    svg = canvas(1040, 1000, 'Host and Model execution cycle',
+        'The Host builds fresh context from the saved Process graph, system instructions, '
+        'and tools. The Model interprets the graph and exchanges tool calls and results '
+        'with the Host. update_state saves revisions. finish_cycle asks the Host to stop '
+        'or continue when limits permit. A dashed return starts a fresh cycle.')
+    host_fill, model_fill = '#f2f6fc', '#f7f4fc'
+    violet, teal = '#7257a3', '#197b79'
+
+    def label(x, y, value, size=20, color='#152536', bold=False):
+        text(svg, x, y, value, size=size, color=color)
+        if bold:
+            svg[-1].set('font-weight', '600')
+
+    def card(x, y, width, height, title, subtitle, stroke, fill='#ffffff'):
+        element(svg, 'rect', x=x, y=y, width=width, height=height, rx=13,
+                fill=fill, stroke=stroke, stroke_width=1.5)
+        label(x+width/2, y+height*0.34, title, size=21, bold=True)
+        label(x+width/2, y+height*0.70, subtitle, size=15, color=INK)
+
+    label(520, 35, 'EXECUTION CYCLE', size=14, color=BLUE, bold=True)
+    label(520, 75, 'Fresh context. Persistent graph.', size=29, bold=True)
+    for x, fill, color, title in [(60, host_fill, BLUE, 'Host'),
+                                   (560, model_fill, violet, 'Model')]:
+        element(svg, 'rect', x=x, y=122, width=420, height=742, rx=18,
+                fill=fill, stroke='#dce3ed', stroke_width=1)
+        label(x+210, 153, title, size=24, color=color, bold=True)
+        element(svg, 'line', x1=x+20, y1=174, x2=x+400, y2=174,
+                stroke='#dce3ed', stroke_width=1)
+
+    # Context crosses to the model. Tool requests and results have separate paths.
+    arrow(svg, [(440,236),(770,236),(770,285)])
+    arrow(svg, [(600,315),(440,315)])
+    arrow(svg, [(440,375),(600,375)])
+    # update_state is one possible effect of a tool request, not every action.
+    arrow(svg, [(275,403),(275,495)])
+    arrow(svg, [(150,550),(90,550),(90,236),(110,236)])
+    arrow(svg, [(770,403),(770,515)])
+    arrow(svg, [(610,554),(520,554),(520,705),(425,705)])
+    arrow(svg, [(275,765),(275,805)])
+    # Only the Host can restart the API context; this is not a Process graph edge.
+    arrow(svg, [(125,705),(32,705),(32,183),(275,183),(275,195)], dashed=True)
+
+    card(110,195,330,82,'Build fresh context',
+         'Saved graph + instructions + tools', BLUE)
+    card(110,285,330,118,'Handle tool request',
+         ['Worker tools · human input', 'or self-authored prompts'], BLUE)
+    card(600,285,340,118,'Interpret Process graph',
+         'Choose the next action', violet)
+    card(610,515,330,78,'finish_cycle',
+         'Request continuation or stop', violet)
+
+    # A flat card keeps retained data visually distinct without a 3-D symbol.
+    element(svg, 'rect', x=150, y=495, width=250, height=104, rx=13,
+            fill='#e6f5f2', stroke=teal, stroke_width=1.6)
+    label(275,555,['Saved','Process graph'],size=20,color='#145e5c',bold=True)
+    label(275,616,'Model-editable · worker-owned',size=14,color=INK)
+
+    element(svg, 'polygon', points='275,645 425,705 275,765 125,705',
+            fill='#ffffff', stroke=BLUE, stroke_width=1.5)
+    label(275,705,['Continue requested','and limits permit?'],size=17,bold=True)
+    element(svg, 'rect', x=195, y=805, width=160, height=40, rx=20,
+            fill='#25364f')
+    label(275,825,'Stop run',size=18,color='#ffffff',bold=True)
+
+    label(525,216,'Fresh context',size=15,color=INK)
+    label(520,299,'Tool call',size=15,color=violet)
+    label(520,357,'Result',size=15,color=teal)
+    label(350,450,'update_state',size=16,color=teal)
+    label(115,470,'Read',size=14,color=INK)
+    label(855,459,'When ready',size=15,color=INK)
+    label(85,732,'Continue',size=14,color=BLUE)
+    label(315,785,'Stop',size=14,color=INK)
+
+    element(svg, 'rect', x=60, y=890, width=920, height=82, rx=12,
+            fill='#f6f8fb')
+    label(520,920,'The dashed path starts a new Host cycle from the saved graph.',
+          size=16,color=INK)
+    label(520,947,'It is not a relationship in the Process graph.',size=16,color=INK)
+    save(svg,'runtime-host-model.svg')
 
 
 if __name__ == '__main__':
