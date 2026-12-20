@@ -2,15 +2,16 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bootstrap Graph · Control panel</title><link rel="stylesheet" href="style.css"></head>
 <body><div class="layout" id="layout">
 <aside id="instance-sidebar" class="instance-sidebar" aria-label="Instance sidebar">
-<div class="side-heading"><div class="brand"><h1>Bootstrap Graph</h1><span class="muted">Local control panel</span></div><button id="toggle-instances" class="collapse-toggle" aria-label="Collapse Instance sidebar" aria-expanded="true" aria-controls="instance-content" title="Toggle Instance sidebar">‹</button></div>
+<div class="side-heading"><div class="brand"><h1>Bootstrap Graph</h1><span class="muted">Local control panel</span></div><button id="toggle-instances" class="collapse-toggle" aria-label="Collapse Instance sidebar" aria-expanded="true" aria-controls="instance-summary instance-content instance-footer" title="Toggle Instance sidebar">‹</button></div>
+<div id="instance-summary" class="instance-summary"><div><strong id="instance-title">Instance</strong><div class="muted path" id="instance-path"></div></div><span id="status" role="status">Connecting…</span></div>
 <div id="instance-content" class="sidebar-content">
-<div class="runbar"><div><strong id="instance-title">Instance</strong><div class="muted path" id="instance-path"></div></div><span id="status" role="status">Connecting…</span><div class="actions"><button id="start" class="primary">Start fresh cycle</button><button id="stop" disabled>Pause</button></div></div>
 <h2>Instances</h2><label for="instances">Open instances</label><select id="instances"></select>
 <form id="open-form"><label for="home">Instance directory</label><input id="home" placeholder=".instances/my-inquiry" required><button>Open directory</button></form>
 <details><summary>Initialize an instance</summary><p>Open a directory above, then initialize its starting inputs. Existing inputs are preserved.</p><label for="purpose">Starting purpose (optional)</label><textarea id="purpose" rows="4" placeholder="What would you like this instance to investigate?"></textarea><button id="initialize">Initialize</button></details>
 <p class="muted" id="mode"></p><p class="muted">Review Configuration before starting. API credentials stay in the Host’s environment.</p>
 
-</div><span class="rail-label" aria-hidden="true">Instances</span></aside>
+</div>
+<footer id="instance-footer" class="instance-footer" aria-label="Run controls"><div class="actions"><button id="start" class="primary">Start fresh cycle</button><button id="stop" disabled>Pause</button></div></footer><span class="rail-label" aria-hidden="true">Instances</span></aside>
 <div id="instance-divider" class="column-divider" role="separator" tabindex="0" aria-label="Resize Instance sidebar" aria-orientation="vertical" aria-controls="instance-sidebar" aria-valuemin="200" aria-valuemax="500" aria-valuenow="240"></div>
 <main id="workspace">
 <div class="workspace-heading"><nav aria-label="Workspace views"><button data-tab="graph" aria-pressed="true">Graph</button><button data-tab="config" aria-pressed="false">Configuration</button><button data-tab="activity" aria-pressed="false">Activity</button></nav><span id="workspace-instance" class="muted"></span></div>

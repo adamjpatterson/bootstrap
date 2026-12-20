@@ -22,7 +22,9 @@ windows, an expanded sidebar overlays the workspace rather than squeezing it.
 | Name | Contents |
 | --- | --- |
 | **Application title** | “Bootstrap Graph” and “Local control panel” at the top of the sidebar |
-| **Run controls** | Selected instance name and path, run status, Start fresh cycle, and Pause |
+| **Instance summary** | Selected instance name, path, and status near the top |
+| **Instance footer** | Anchored area at the bottom containing the run controls |
+| **Run controls** | Start fresh cycle and Pause buttons |
 | **Instance selector** | Previously opened instance directories |
 | **Directory controls** | Path field and Open directory button |
 | **Initialization section** | Starting purpose and Initialize button |

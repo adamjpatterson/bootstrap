@@ -6,15 +6,15 @@ Use [GUI terminology](gui-terminology.md) when discussing interface areas.
 ## Roadmap
 
 1. **Activity table — complete:** resizing, roomier spacing, and browser preferences.
-2. **Instance footer:** move Start/Pause to an anchored footer, keeping instance
-   identity and status near the top. Implement as a separate reviewable stage.
+2. **Instance footer — complete:** Start/Pause are anchored at the bottom;
+   instance identity and status remain near the top.
 3. **Human communication tools:** resolve the behavior questions below, then
    rename `ask_human` and add deliberate outgoing messages.
 
 ## Instance footer
 
-Status: planned, not implemented. Anchor Start fresh cycle and Pause at the
-bottom of the Instance sidebar, balancing the Conversation composer. Keep the
+Status: implemented and verified. Start fresh cycle and Pause are
+anchored at the bottom of the Instance sidebar, balancing the Conversation composer. Keep the
 selected instance and status near the top. The buttons remain visible while
 instance controls scroll.
 

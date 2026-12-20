@@ -228,3 +228,10 @@ a clean wheel installation, including the optional Node column-geometry cases.
 Headless Chrome checks exercised pointer/keyboard resizing, saved/live switching,
 expanded details during new events, browser reloads, and contained overflow in a
 narrow workspace. These checks used synthetic model responses, not paid calls.
+
+The Instance summary and footer sit outside `#instance-content`, so scrolling
+instance controls cannot hide identity/status or Start/Pause. Hide all three
+regions when collapsing that sidebar. At constrained widths, opening a sidebar
+prioritizes it over the other sidebar instead of immediately collapsing it again.
+The footer follow-up passed the 229-test suite and a synthetic browser check of
+button alignment, scrolling, collapse, Start/Pause, and short/narrow windows.

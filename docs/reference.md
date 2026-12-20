@@ -40,8 +40,9 @@ change filesystem permissions or configure account separation.
 
 The panel has three columns: the **Instance sidebar** on the left, the **main
 workspace** in the center, and the **Conversation sidebar** on the right. The
-Instance sidebar contains the run status and Start/Pause controls. Conversation
-stays visible while you switch between Graph, Configuration, and Activity.
+Instance sidebar keeps the selected instance and status near the top, with
+Start/Pause controls anchored at the bottom. The controls stay visible while
+you scroll the instance settings. Conversation stays visible while you switch between Graph, Configuration, and Activity.
 
 You can drag the dividers to change column widths, or focus a divider and use
 arrow keys. Home and End select its minimum and maximum usable widths. Each

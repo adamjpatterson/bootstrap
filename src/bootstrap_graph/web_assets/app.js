@@ -147,8 +147,16 @@ function arrangeColumns(){
     const otherSize=side==='left'?(rightClosed?36:right):(leftClosed?36:left);divider.setAttribute('aria-valuemax',Math.max(side==='left'?200:280,Math.min(side==='left'?500:700,width-otherSize-372)));divider.tabIndex=width<=700?-1:0;divider.setAttribute('aria-disabled',String(width<=700));
   }
 }
-$('toggle-instances').onclick=()=>{layoutPreferences.leftClosed=!$('layout').classList.contains('instances-collapsed');if(window.innerWidth<=700&&!layoutPreferences.leftClosed)layoutPreferences.rightClosed=true;rememberLayout();arrangeColumns();};
-$('toggle-conversation').onclick=()=>{layoutPreferences.rightClosed=!$('layout').classList.contains('conversation-collapsed');if(window.innerWidth<=700&&!layoutPreferences.rightClosed)layoutPreferences.leftClosed=true;rememberLayout();arrangeColumns();};
+function toggleSidebar(side){
+  const left=side==='left',closed=$('layout').classList.contains(left?'instances-collapsed':'conversation-collapsed');
+  layoutPreferences[side+'Closed']=!closed;
+  const desired=Math.max(left?200:280,Math.min(left?500:700,layoutPreferences[side]));
+  const other=$(left?'conversation-sidebar':'instance-sidebar').getBoundingClientRect().width;
+  if(closed&&(window.innerWidth<=700||window.innerWidth<desired+other+372))layoutPreferences[(left?'right':'left')+'Closed']=true;
+  rememberLayout();arrangeColumns();
+}
+$('toggle-instances').onclick=()=>toggleSidebar('left');
+$('toggle-conversation').onclick=()=>toggleSidebar('right');
 for(const [id,side] of [['instance-divider','left'],['conversation-divider','right']]){
   const handle=$(id);let dragging=false;
   function change(width){
