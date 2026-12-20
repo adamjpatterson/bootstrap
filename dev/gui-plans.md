@@ -127,3 +127,20 @@ boundary are unchanged. Column resizing and expandable details remain in place.
 Check initial idle state, live arrival, history selection, new runs, removed
 archives, stale HTTP responses, pause/resume, and table geometry. Public guidance
 belongs in the reference; keep verification observations in MAINTENANCE.md.
+
+## Plan: Server-Sent Events
+
+Status: implemented and verified.
+
+Replace the recurring browser poll with one EventSource connection. HTTP remains
+responsible for commands, configuration, and journal retrieval. Each stream frame
+is a replaceable snapshot with a server-scoped revision ID; reconnection always
+sends retained state, rather than requiring an unbounded replay queue. Existing
+bounded conversation/event buffers and saved journals retain their own roles.
+
+Interaction changes wake stream handlers through a condition, including pending
+requests, typing, messages, and completion. Heartbeats detect disconnected viewers.
+Limit connected streams and time out slow writes outside execution locks. Browser
+rendering coalesces pending snapshots. Keep connection status separate from run
+status, preserve drafts and historical selection, and never replay commands on
+reconnection. Closing a viewer must not stop the Host.

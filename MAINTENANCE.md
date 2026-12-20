@@ -276,7 +276,7 @@ successive runs. An empty selector value follows the newest run; explicit paths
 remain selected across new runs. A removed archive stays visibly unavailable
 rather than silently returning to live activity. Guard asynchronous responses
 against changed selections and instance switches. Do not rebuild an unchanged
-selector during polling. Resume visibility uses the existing paused checkpoint
+selector during live updates. Resume visibility uses the existing paused checkpoint
 flag; full resume validation remains in the Host.
 
 On 2026-12-20, all 246 Python tests passed in the checkout and a clean wheel
@@ -284,3 +284,31 @@ installation, including the optional Node navigation checks. Package builds,
 source archive rebuild, Twine validation, and documentation checks passed. A synthetic Chrome check covered empty, current/live, earlier selection,
 pause/resume, stable history during a new invocation, browser reload, table
 resizing, and contained scrolling. No paid calls were made.
+
+## Live update transport
+
+The browser uses one EventSource connection to `api/stream`; commands and journal
+retrieval remain HTTP requests. Interaction changes notify a panel condition;
+do not acquire the panel lock from an Interaction callback. Snapshot serialization
+and socket writes happen outside the notification condition, and writes never
+hold execution locks. Stream capacity is capped at 16 viewers, writes time out
+after five seconds, and idle streams send a heartbeat every 15 seconds. A closed
+viewer does not stop the Host. Server shutdown wakes and closes stream handlers.
+
+Each frame replaces retained UI state and carries a server-epoch/version ID.
+Every connection, including reconnects with an old Last-Event-ID, starts with a
+fresh snapshot of the bounded buffers. Full historical activity stays in the
+invocation journals. No command/tool replay occurs through this transport. Browser
+rendering coalesces bursts; preserve historical Activity selections and composer
+drafts. Connection status is distinct from execution status. Explicitly notify
+Host start and completion; thread liveness alone can race the final notification.
+
+On 2026-12-20, synthetic Chrome checks exercised Activity navigation, pause/resume,
+reload, resizing, offline/online reconnection, recovered queued input, retained
+drafts, and absence of idle polling. Transport tests cover multiple viewers,
+heartbeat/shutdown, buffer-gap reconnects, selection, capacity/origin checks, and
+closing a viewer while the Host is waiting for human input. No paid calls were used.
+
+SSE verification passed all 253 tests in the checkout and a clean wheel
+installation; wheel initialization, source archive rebuild, Twine validation, and documentation
+checks also passed.

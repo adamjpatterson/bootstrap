@@ -85,6 +85,12 @@ contains Refresh and Show/Hide details controls. Search and selected-node facts
 appear in its collapsible left details pane. You can inspect relationships and
 export the current view as SVG.
 
+The panel receives live updates through a Server-Sent Events connection.
+**Connected** and **Reconnecting…** describe the browser connection, separately
+from the instance’s execution status. The browser reconnects automatically and
+reloads retained state. Closing the tab does not stop the instance; use **Pause**
+when you want to pause execution. Commands and saved-event retrieval use HTTP.
+
 The **Conversation sidebar** shows model text and human messages. You can answer
 `request_message` requests in its main composer. The configured `human_timeout` applies until typing
 begins; once you start typing, the panel waits for you to submit the answer.
