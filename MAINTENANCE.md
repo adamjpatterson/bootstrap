@@ -215,3 +215,16 @@ content. The embedded viewer is adapted with a left details pane and its own
 Refresh control. When changing layout, check desktop and narrow geometry, both
 drag and keyboard resizing, iframe boundaries, and absence of outer-page scroll.
 See `docs/dev/gui-terminology.md` for the shared layout names.
+
+Activity column geometry lives in `web_assets/activity-table.js`. The optional
+Node 18+ tests (`tests/test_activity_table.cjs`) run through the Python suite
+when a suitable Node executable is present; Node is not an application dependency.
+Keep column preferences browser-owned and validate stored values. Live updates
+replace table rows, so preserve expanded details by event identity. Column changes
+must not alter journal data, collection, or the surrounding page's scroll extent.
+
+On 2026-12-20, the Activity table refinement passed 229 tests in the checkout and
+a clean wheel installation, including the optional Node column-geometry cases.
+Headless Chrome checks exercised pointer/keyboard resizing, saved/live switching,
+expanded details during new events, browser reloads, and contained overflow in a
+narrow workspace. These checks used synthetic model responses, not paid calls.

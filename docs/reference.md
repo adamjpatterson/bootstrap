@@ -104,6 +104,14 @@ human answers are recorded in the invocation's private execution records.
 
 The **Activity** view shows recent live events as a table. You can expand a row
 to inspect its fields, or select a saved invocation to view its latest events.
+You can drag the right edge of any column header to resize it. With a resize
+handle focused, Left/Right adjusts its width and Home selects its minimum width.
+Double-click a handle to restore that column's default. Time starts at 120 px,
+Cycle at 70 px, and Event at 180 px. Details fills the remaining space and can
+be widened to make room for longer content. Browser storage remembers your
+choices across updates and reloads. A wider table scrolls inside Activity.
+Expanded event details stay open when live rows arrive.
+
 The table displays up to 500 rows; the live buffer holds up to 1,000 events, and
 saved-event loading reads the last 2 MB of the chosen journal. These display
 limits do not truncate or remove the execution records on disk.
