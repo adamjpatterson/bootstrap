@@ -224,6 +224,11 @@ does not prevent running existing active state and is not recreated.
 
 ### Initial purpose
 
+Without `--purpose`, the starting graph’s purpose is retained. The bundled
+[Process graph](../src/bootstrap_graph/templates/graph.ttl) defines it as:
+
+> Investigate how to make your graph a useful basis for continued inquiry. Choose a concrete question, investigate it using available tools, retain what you learn, and develop your process from the results.
+
 Set an initial purpose while preparing inputs:
 
 ```bash

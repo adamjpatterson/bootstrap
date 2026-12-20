@@ -127,8 +127,7 @@ create active Process state or make API calls. No API key is needed for this ste
 
 Review and edit these files before running. Set the model and call limits in
 `runtime.toml`; the [configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#configuration)
-explains the settings. To choose a starting inquiry, edit `q:Purpose` in
-`initial-graph.ttl`.
+explains the settings.
 
 The optional `--purpose` argument sets the starting inquiry during `init`. See [initial purpose](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#initial-purpose)
 for examples. Existing starting graphs and active state are preserved.
