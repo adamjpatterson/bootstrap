@@ -207,6 +207,9 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.server.server_address[0],'127.0.0.1')
         self.assertEqual(headers['Cache-Control'],'no-store')
         self.assertIn(b'function refreshGraph',self.request('app.js')[0])
+        asset,headers=self.request('activity-table.js')
+        self.assertIn(b'class ActivityTable',asset)
+        self.assertIn('text/javascript',headers['Content-Type'])
         for hdr in ({'X-Bootstrap-Token':'wrong'},{'Origin':'https://other.test'}, {'Host':'evil.test'}):
             with self.subTest(hdr=hdr),self.assertRaises(HTTPError) as caught:
                 self.request('api/init',{},hdr)

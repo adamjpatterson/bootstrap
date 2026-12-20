@@ -249,9 +249,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             route, query = self.route()
-            if route in ('', 'app.js', 'style.css'):
+            if route in ('', 'app.js', 'activity-table.js', 'style.css'):
                 name = {'': 'index.html'}.get(route, route)
-                content_type = {'index.html': 'text/html', 'app.js': 'text/javascript', 'style.css': 'text/css'}[name]
+                content_type = {'index.html': 'text/html', 'app.js': 'text/javascript', 'activity-table.js': 'text/javascript', 'style.css': 'text/css'}[name]
                 self.send(files('bootstrap_graph').joinpath('web_assets', name).read_bytes(), content_type+'; charset=utf-8')
             elif route == 'api/status':
                 self.send(self.server.panel.snapshot(int(query.get('after', ['0'])[0])))
