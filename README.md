@@ -115,10 +115,11 @@ bootstrap-graph init --local --home .bootstrap
 ```
 
 `init` creates the following Operator inputs in `.bootstrap/`:
-- `bootstrap.md`
-- `system.ttl`
-- `initial-graph.ttl`
-- `runtime.toml`
+
+- `bootstrap.md` - Instructions for entering the Host graph.
+- `system.ttl` - Host graph containing the Operator-controlled instructions.
+- `initial-graph.ttl` - Starting Process graph used to initialize the entity’s active state.
+- `runtime.toml` - Host configuration, including the model, worker account, and call limits.
 
 It preserves existing files and does not
 create active Process state or make API calls. No API key is needed for this step.
@@ -154,6 +155,9 @@ keeps worker tools apart from Host credentials and call controls. The module for
 ## Where everything lives
 
 The default entity home is `.bootstrap/`. Choose another with `--home`.
+
+`init` creates the four input files. The remaining directories are created when
+the entity runs. State, workspace, and record locations can be overridden.
 
 ```text
 .bootstrap/
