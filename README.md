@@ -52,7 +52,7 @@ Changes to the graph allow the LLM to shape its next cycle. The Host starts each
 
 <img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/diagrams/workflow-reflect-split-720x840.svg" alt="Initial graph workflow" align="right" width="360" height="420">
 
-The diagram shows the initial editable workflow before the LLM modifies it.
+The diagram shows the initial editable workflow before the LLM modifies it. The optional `init --purpose` argument sets the initial goal on the `q:Purpose` node in the Process graph. The model may revise its goal.
 
 At the beginning of each cycle, the Host supplies the [system instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl), tool definitions, and saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl). A short [bootstrap instruction](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) instructs the LLM to enter the Host-owned graph at `host:Bootstrap`. That graph connects to the LLM-editable graph through `q:Process q:entryPoint`. Initially the editable entry is `q:Bootstrap`; the model can change that target along with its procedures.
 
@@ -73,11 +73,11 @@ permit; it is not a relationship in the graph.
 
 ### What the model can change
 
-| Part                                                                                                                                                      | Who controls it? | Purpose                                                         |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
-| [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)                                      | Model            | Procedures, relationships, retained knowledge, and pending work |
+| Part                                                                                                                                                                                                                              | Who controls it? | Purpose                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
+| [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)                                                                                                              | Model            | Procedures, relationships, retained knowledge, and pending work |
 | [Host instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#host-and-process-instructions) and [tools](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools) | Operator         | Explain the execution framework and available actions           |
-| [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml)                           | Operator         | Model selection, execution identity, and call limits            |
+| [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml)                                                                                                   | Operator         | Model selection, execution identity, and call limits            |
 
 ### Host instructions
 
