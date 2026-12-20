@@ -2,6 +2,7 @@
 import copy
 import json
 import math
+import os
 import random
 import time
 from dataclasses import asdict, dataclass
@@ -10,6 +11,7 @@ from pathlib import Path
 from .endpoints import normalize_base_url, resolve_base_url
 from .retries import RetryPolicy, classify, retry_after
 from .human import ask_human
+from .messaging import human_content, message_id, message_text, valid_id
 from .reflection import tools_for_roles, validate_reflection_roles
 
 
@@ -42,11 +44,13 @@ class Journal:
         self.path = self.directory / "events.jsonl"
         self.observer = observer
 
-    def event(self, kind, **data):
+    def event(self, kind, *, durable=False, **data):
         event = {"time": time.time(), "event": kind, **data}
         with self.path.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(event, ensure_ascii=False) + "\n")
             stream.flush()
+            if durable:
+                os.fsync(stream.fileno())
         if self.observer is not None:
             self.observer(copy.deepcopy(event))
 
@@ -155,7 +159,7 @@ class Runtime:
     def __init__(self, model, executor, instructions, journal, limits=None,
                  human=ask_human, clock=time.monotonic, sleep=time.sleep, emit=print, instance_home=None,
                  reflection_roles=("user",), retry_policy=None, random_value=random.random, wall_clock=time.time,
-                 inbox=None, should_stop=None):
+                 inbox=None, should_stop=None, request=None, send=None):
         self.inbox = inbox or (lambda: [])
         self.should_stop = should_stop or (lambda: False)
         self.model = model
@@ -171,6 +175,9 @@ class Runtime:
         self.random_value = random_value
         self.wall_clock = wall_clock
         self.human = human
+        self.request = request or (lambda text, timeout, identifier: self.human(text, timeout))
+        self.send = emit if send is None else send
+        self.human_message_ids = set()
         self.clock = clock
         self.sleep = sleep
         self.emit = emit
@@ -179,10 +186,51 @@ class Runtime:
         self.calls = 0
         self.total_tokens = 0
 
+    def checkpoint(self, **data):
+        self.journal.checkpoint(human_message_ids=sorted(self.human_message_ids), **data)
+
+    def send_message(self, args, cycle, call_id):
+        if set(args) != {"message", "reply_to"}:
+            raise ValueError("send_message requires message and reply_to (null for no reference)")
+        text = message_text(args["message"])
+        reply = args["reply_to"]
+        if reply is not None and (not valid_id(reply) or reply not in self.human_message_ids):
+            raise ValueError("reply_to must identify human input from this cycle; use null for an independent message")
+        identifier = message_id()
+        # Acceptance is durable before display. A later uncertain crash is not replayed.
+        self.journal.event("message_sent", durable=True, cycle=cycle, source_call_id=call_id,
+                           message_id=identifier, message=text, reply_to=reply)
+        try:
+            self.send(text)
+        except (OSError, ValueError):
+            self.journal.event("message_output_unavailable", message_id=identifier)
+        return {"status": "accepted", "message_id": identifier, "reply_to": reply}
+
+    def request_message(self, args, cycle, call_id):
+        if set(args) != {"message"}:
+            raise ValueError("request_message requires exactly message")
+        text = message_text(args["message"])
+        identifier = message_id()
+        self.journal.event("human_request", durable=True, cycle=cycle,
+                           source_call_id=call_id, request_id=identifier, message=text)
+        returned = self.request(text, self.limits.human_timeout, identifier)
+        status = returned.get("status")
+        if status not in ("answered", "timeout", "unavailable"):
+            raise ValueError("Human request returned an invalid status")
+        answer = message_text(returned.get("answer"), allow_empty=True) if status == "answered" else None
+        human_id = (returned.get("message_id") or message_id()) if status == "answered" else None
+        if human_id is not None:
+            if not valid_id(human_id):
+                raise ValueError("Human request returned an invalid message ID")
+            self.human_message_ids.add(human_id)
+            self.journal.event("human_reply_received", durable=True, cycle=cycle,
+                               request_id=identifier, message_id=human_id, answer=answer)
+        return {"status": status, "answer": answer, "request_id": identifier, "message_id": human_id}
+
     def pause(self, reason, cycle, messages):
         self.journal.event("paused", reason=reason, cycle=cycle, calls=self.calls,
                            total_tokens=self.total_tokens)
-        self.journal.checkpoint(status="paused", reason=reason, cycle=cycle,
+        self.checkpoint(status="paused", reason=reason, cycle=cycle,
                                 calls=self.calls, messages=messages,
                                 instructions=self.instructions)
         return {"status": "paused", "reason": reason, "calls": self.calls, "cycles": cycle}
@@ -197,11 +245,16 @@ class Runtime:
                 if any(resume["saved_state"].get(key) != state.get(key) for key in ("revision", "graph")):
                     raise ValueError("State changed while starting the resumed cycle")
                 messages = copy.deepcopy(resume["messages"])
+                identifiers = resume.get("human_message_ids", [])
+                if not isinstance(identifiers, list) or not all(valid_id(value) for value in identifiers):
+                    raise ValueError("Resume has invalid human message IDs")
+                self.human_message_ids = set(identifiers)
                 self.journal.event("cycle_resumed", cycle=cycle, source=resume["source"],
                                    previous_calls=resume["calls"], previous_cycle=resume["cycle"], revision=state["revision"],
                                    graph=state["graph"])
             else:
                 # Completed cycles discard history. A paused cycle keeps it until completion.
+                self.human_message_ids = set()
                 messages = [{"role": "user", "content": state["graph"]}]
                 self.journal.event("cycle_started", cycle=cycle, revision=state["revision"],
                                    graph=state["graph"])
@@ -224,7 +277,8 @@ class Runtime:
                 # during rate-limit spacing. Never change an in-progress retry payload.
                 if retries == 0:
                     for incoming in self.inbox():
-                        messages.append({"role": "user", "content": incoming["text"]})
+                        messages.append({"role": "user", "content": human_content(incoming["id"], incoming["text"], incoming.get("reply_to"))})
+                        self.human_message_ids.add(incoming["id"])
                         self.journal.event("human_message_delivered", cycle=cycle,
                                            message_id=incoming["id"], text=incoming["text"])
                 size = len(json.dumps([self.instructions, messages, self.tools], ensure_ascii=False).encode("utf-8"))
@@ -232,7 +286,7 @@ class Runtime:
                     return self.pause("input_size_limit", cycle, messages)
                 self.last_call = self.clock()
                 self.calls += 1
-                self.journal.checkpoint(status="before_api", cycle=cycle, calls=self.calls,
+                self.checkpoint(status="before_api", cycle=cycle, calls=self.calls,
                                         messages=messages, instructions=self.instructions)
                 self.journal.event("api_requested", cycle=cycle, call=self.calls, input_bytes=size)
                 try:
@@ -292,6 +346,10 @@ class Runtime:
                                 result = {**result, "locations": {**result.get("locations", {}),
                                     "instance_home": self.instance_home,
                                     "records_directory": str(self.journal.directory.absolute())}}
+                        elif name == "send_message":
+                            result = self.send_message(args, cycle, tool["call_id"])
+                        elif name == "request_message":
+                            result = self.request_message(args, cycle, tool["call_id"])
                         elif name == "ask_human":
                             result = self.human(args["question"], self.limits.human_timeout)
                         elif name == "reflect":
@@ -323,7 +381,7 @@ class Runtime:
                                      "output": json.dumps(payload, ensure_ascii=False)})
                     self.journal.event("tool_result", cycle=cycle, call_id=tool["call_id"], result=payload,
                                        duration_seconds=max(0, self.clock() - tool_started))
-                    self.journal.checkpoint(status="after_tool", cycle=cycle, calls=self.calls,
+                    self.checkpoint(status="after_tool", cycle=cycle, calls=self.calls,
                                             messages=messages, instructions=self.instructions)
                 # Resolve every native tool call before adding self-authored messages.
                 # The original calls, results, and reasoning items stay in the transcript.
@@ -332,7 +390,7 @@ class Runtime:
                     self.journal.event("reflection_queued", cycle=cycle, source_call_id=source_call_id,
                                        role=message["role"], prompt=message["content"], authored_by="model")
                 if reflections:
-                    self.journal.checkpoint(status="after_reflection", cycle=cycle, calls=self.calls,
+                    self.checkpoint(status="after_reflection", cycle=cycle, calls=self.calls,
                                             messages=messages, instructions=self.instructions)
                 if finished is not None:
                     self.journal.event("cycle_finished", cycle=cycle, revision=state["revision"],

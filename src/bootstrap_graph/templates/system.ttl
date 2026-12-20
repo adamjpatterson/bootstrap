@@ -67,8 +67,9 @@ concisely.""" .
 host:ToolsAndOperatorControls a host:Instruction ;
     rdfs:label "Tools and operator controls" ;
     host:text """Tool definitions describe the fixed available interface. Shell commands run as the
-worker in its workspace with network access subject to the deployment. `ask_human`
-returns an answer, timeout, or unavailable status. System instructions, tool
+worker in its workspace with network access subject to the deployment. `request_message`
+requests human input and returns an answer, timeout, or unavailable status.
+`send_message` communicates without waiting or ending the cycle. System instructions, tool
 definitions, credentials, and call limits are controlled by the operator; changing
 the graph does not change them.""" .
 

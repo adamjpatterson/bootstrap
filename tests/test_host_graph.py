@@ -20,7 +20,7 @@ LEGACY = ROOT / 'tests/fixtures/instructions.md'
 
 
 class HostGraphTests(unittest.TestCase):
-    def test_all_original_sections_are_retained_as_instruction_literals(self):
+    def test_operating_sections_are_preserved_with_current_communication_tools(self):
         text = SYSTEM.read_text()
         graph = Graph().parse(data=text, format='turtle')
         actual = {str(value) for member in graph.objects(HOST.OperatingConditions, HOST.hasInstruction)
@@ -30,6 +30,9 @@ class HostGraphTests(unittest.TestCase):
         expected = {value.replace('represented by the supplied Turtle graph.',
                                   'represented by the editable Turtle graph in the user message.')
                     .replace('Read the supplied graph in full.', 'Read the editable graph in full.')
+                    .replace('`ask_human`\nreturns an answer, timeout, or unavailable status.',
+                             '`request_message`\nrequests human input and returns an answer, timeout, or unavailable status.\n'
+                             '`send_message` communicates without waiting or ending the cycle.')
                     for value in expected}
         self.assertEqual(actual, expected)
         self.assertEqual(compile_host_graph(text), bootstrap_text() + text)

@@ -23,8 +23,12 @@ TOOLS = [
     function("shell", "Execute a Bash command as the worker in the workspace. Environment has no runtime credentials. Processes have a timeout; output may be truncated.", {
         "command": string("The Bash command to execute"),
     }),
-    function("ask_human", "Ask the human for input. Waits for Enter by default; an optional inactivity timeout applies until typing starts. Returns a response, timeout, or unavailable status.", {
-        "question": string("A self-contained question"),
+    function("request_message", "Request a message from the human and wait for their reply, timeout, or unavailable status. Returns request_id and, when answered, a human message_id you can reference in send_message. Does not end the cycle.", {
+        "message": string("A self-contained request for human input"),
+    }),
+    function("send_message", "Send a message to the human without waiting or ending the cycle. Returns Host acceptance, not confirmation that it was read. Set reply_to to a human message_id from this cycle (including a resumed cycle), or null for an independent message. Queued human input arrives as a user-message JSON envelope containing message_id and message. Save needed continuation in the graph before finishing a cycle.", {
+        "message": string("The message to deliver to the human"),
+        "reply_to": string("Human message_id being answered, or null", True),
     }),
     function("reflect", "Submit your own prompt for the next model response under the selected allowed message role. Your originating tool call and its acknowledgement remain in context, followed by your prompt as a separate message. No model call occurs inside this tool; the next request uses ordinary call limits. Do not combine reflect with finish_cycle in the same response.", {
         "prompt": string("Your self-authored prompt about the preceding result or next decision"),

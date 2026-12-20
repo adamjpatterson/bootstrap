@@ -4,7 +4,7 @@ const token = base.pathname.split('/').filter(Boolean)[0];
 const $ = id => document.getElementById(id);
 let cursor = 0, selected = '', currentRevision = '', configDigest = '', active = false;
 let live = true, eventRows = [], question = null, typedQuestion = null, lastConversation = '';
-let generation = 0, savedConfig = '', hasConfig = false;
+let generation = 0, savedConfig = '', hasConfig = false, draftRequest = null;
 function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
 async function api(path, data) {
   const options = data === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json','X-Bootstrap-Token':token},body:JSON.stringify(data)};
@@ -40,7 +40,7 @@ $('records').onchange=updateResume;
 async function select(home) {
   if ($('config-text').value !== savedConfig && !window.confirm('Discard unsaved configuration edits?')) return;
   await api('select',{home}); generation++; cursor=0;selected=home;currentRevision='';eventRows=[];lastConversation='';question=null;typedQuestion=null;
-  $('answer').value='';$('message').value='';renderEvents();await loadConfig();await records();refreshGraph();
+  draftRequest=null;$('message').value='';renderEvents();await loadConfig();await records();refreshGraph();
 }
 $('open-form').onsubmit=task(()=>select($('home').value));
 $('instances').onchange=task(()=>select($('instances').value));
@@ -50,10 +50,20 @@ $('reload-config').onclick=task(async()=>{if($('config-text').value===savedConfi
 $('start').onclick=task(async()=>{if($('config-text').value!==savedConfig) throw Error('Save or reload your configuration edits before starting.');await api('start',{});});
 $('resume').onclick=task(async()=>{await api('start',{resume:$('records').value});});
 $('stop').onclick=task(async()=>{await api('stop',{});notice('Pause requested. Waiting for the current request and its tools to finish.');});
-$('message-form').onsubmit=task(async()=>{await api('message',{text:$('message').value});$('message').value='';});
-$('answer-form').onsubmit=task(async()=>{if(!question) return;await api('answer',{id:question.id,text:$('answer').value});$('answer').value='';});
-$('answer').addEventListener('input',()=>{if(question && typedQuestion!==question.id){typedQuestion=question.id;api('typing',{id:question.id}).catch(error=>notice(error.message));}});
-for(const [id,form] of [['message','message-form'],['answer','answer-form']]) $(id).addEventListener('keydown',event=>{if(event.key==='Enter' && (event.ctrlKey || event.metaKey)){event.preventDefault();$(form).requestSubmit();}});
+$('message-form').onsubmit=task(async()=>{
+  const text=$('message').value, pending=(await api('status')).pending;
+  const target=draftRequest || pending?.id;
+  if(pending && target===pending.id) await api('answer',{id:target,text});
+  else await api('message',{text,reply_to:draftRequest});
+  if($('message').value===text){$('message').value='';draftRequest=null;typedQuestion=null;}
+  else notice('Sent. Your newer edits remain in the composer.');
+});
+$('message').addEventListener('input',()=>{
+  if(!$('message').value){draftRequest=null;typedQuestion=null;}
+  if(question && !draftRequest)draftRequest=question.id;
+  if(question && draftRequest===question.id && typedQuestion!==question.id){typedQuestion=question.id;api('typing',{id:question.id}).catch(()=>{});}
+});
+$('message').addEventListener('keydown',event=>{if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();$('message-form').requestSubmit();}});
 function describe(event) {
   if(event.tool) return event.tool.name;
   if(event.text) return event.text.slice(0,160);
@@ -84,7 +94,12 @@ function conversation(rows) {
   const nearBottom=$('messages').scrollHeight-$('messages').scrollTop-$('messages').clientHeight<50;
   $('messages').replaceChildren();
   if(!rows.length){const empty=document.createElement('p');empty.className='muted empty-conversation';empty.textContent='Model messages and questions appear here. Tool calls appear in Activity.';$('messages').append(empty);}
-  for(const message of rows){const bubble=document.createElement('div');bubble.className='bubble '+message.role;const heading=document.createElement('small');heading.textContent=(message.role==='model'?'Model':'You')+(message.status?' · '+message.status:'');bubble.append(heading,document.createTextNode(message.text));$('messages').append(bubble);}
+  for(const message of rows){
+    const bubble=document.createElement('div');bubble.className='bubble '+message.role;if(message.id)bubble.id='message-'+message.id;
+    const heading=document.createElement('small');heading.textContent=(message.role==='model'?'Model':'You')+(message.kind?' · '+message.kind[0].toUpperCase()+message.kind.slice(1):message.status?' · '+message.status:'');bubble.append(heading);
+    if(message.reply_to){const reference=document.createElement('button');reference.type='button';reference.className='reply-reference';const original=rows.find(item=>item.id===message.reply_to);reference.textContent=original?'Reply to: '+original.text.slice(0,64):'Reply to earlier message';reference.title=message.reply_to;reference.onclick=()=>document.getElementById('message-'+message.reply_to)?.scrollIntoView({block:'nearest'});bubble.append(reference);}
+    bubble.append(document.createTextNode(message.text));$('messages').append(bubble);
+  }
   if(nearBottom) $('messages').scrollTop=$('messages').scrollHeight;
 }
 async function poll() {
@@ -105,10 +120,11 @@ async function poll() {
     if(value.events.length && live){eventRows.push(...value.events);eventRows=eventRows.slice(-1000);renderEvents();}cursor=value.sequence;
     if(value.revision && value.revision!==currentRevision){currentRevision=value.revision;refreshGraph();}
     conversation(value.conversation);
-    question=value.pending;$('answer-form').hidden=!question;$('waiting').textContent=question?'●':'';
+    question=value.pending;$('request-context').hidden=!question;
+    $('message').required=!question;$('send-input').textContent=question && (!draftRequest||draftRequest===question.id)?'Send reply':draftRequest?'Queue late reply':'Queue message';$('waiting').textContent=question?'●':'';
     $('layout').classList.toggle('has-question',Boolean(question));$('toggle-conversation').title=question?'Question waiting · Open Conversation':'Toggle Conversation sidebar';
     $('toggle-conversation').setAttribute('aria-label',($('toggle-conversation').getAttribute('aria-expanded')==='true'?'Collapse':'Expand')+' Conversation sidebar'+(question?' · Question waiting':''));
-    if(question){$('question-label').textContent=question.question;if(typedQuestion && typedQuestion!==question.id){$('answer').value='';typedQuestion=null;}}
+    if(question)$('question-label').textContent=question.question;
     $('result').textContent=value.result?`${value.result.status}: ${value.result.reason} · ${value.result.calls} API calls`:'';
     if(wasActive&&!active) await records();updateResume();
   } catch(error){notice('Connection: '+error.message);}

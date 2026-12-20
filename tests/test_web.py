@@ -92,7 +92,8 @@ class InteractionTests(unittest.TestCase):
         self.assertEqual(result['reason'], 'model_requested_stop')
         inputs = model.requests[1]
         self.assertEqual(inputs[-2]['type'], 'function_call_output')
-        self.assertEqual(inputs[-1], {'role':'user','content':'New information'})
+        self.assertEqual(inputs[-1]['role'],'user')
+        self.assertEqual(json.loads(inputs[-1]['content'])['message'],'New information')
         self.assertEqual(executor.state['graph'], 'initial graph')
 
     def test_message_queued_during_spacing_reaches_the_upcoming_request(self):
@@ -102,7 +103,7 @@ class InteractionTests(unittest.TestCase):
             Runtime(model,MemoryExecutor(),'fixed',Journal(Path(temp)/'records'),
                     Limits(min_call_interval=10),inbox=channel.drain,
                     sleep=lambda _:channel.enqueue('Arrived during spacing'),emit=lambda _:None).run()
-        self.assertEqual(model.requests[1][-1],{'role':'user','content':'Arrived during spacing'})
+        self.assertEqual(json.loads(model.requests[1][-1]['content'])['message'],'Arrived during spacing')
 
     def test_fresh_cycle_does_not_automatically_retain_a_human_message(self):
         channel=Interaction();channel.enqueue('Transient human input')
@@ -111,7 +112,7 @@ class InteractionTests(unittest.TestCase):
             Runtime(model,MemoryExecutor(),'fixed',Journal(Path(temp)/'records'),
                     Limits(max_cycles=2,min_call_interval=0),inbox=channel.drain,
                     emit=lambda _:None).run()
-        self.assertIn({'role':'user','content':'Transient human input'},model.requests[0])
+        self.assertEqual(json.loads(model.requests[0][-1]['content'])['message'],'Transient human input')
         self.assertEqual(model.requests[1],[{'role':'user','content':'initial graph'}])
 
     def test_queued_input_does_not_change_retry_payload(self):
@@ -133,7 +134,7 @@ class InteractionTests(unittest.TestCase):
                              emit=lambda _:None).run()
         self.assertEqual(result['reason'],'model_requested_stop')
         self.assertEqual(model.requests[0],model.requests[1])
-        self.assertEqual(model.requests[2][-1]['content'],'Arrived during the failed request')
+        self.assertEqual(json.loads(model.requests[2][-1]['content'])['message'],'Arrived during the failed request')
 
     def test_stop_preserves_completed_tool_and_resumes_without_replay(self):
         channel = Interaction()
@@ -250,7 +251,7 @@ class WebTests(unittest.TestCase):
             self.panel.thread.join(5)
         self.assertEqual(self.panel.exit_code,0)
         self.assertEqual(self.panel.channel.result['reason'],'model_requested_stop')
-        self.assertIn({'role':'user','content':'Hello from browser'},model.requests[0])
+        self.assertEqual(json.loads(model.requests[0][-1]['content'])['message'],'Hello from browser')
         tool_output=next(i for i in model.requests[1] if i.get('type')=='function_call_output')
         self.assertEqual(json.loads(tool_output['output'])['result'],{'status':'answered','answer':'Fixture A'})
         records=json.loads(self.request('api/records')[0])

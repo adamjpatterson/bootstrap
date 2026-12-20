@@ -86,7 +86,7 @@ class Progress:
                 self.block('reason:', args.get('reason', ''), limit=400)
             elif name == 'read_state':
                 self.line(f'{prefix} Read revision {result.get("revision", "unknown")}{elapsed}')
-            elif name == 'ask_human':
+            elif name in ('ask_human', 'request_message'):
                 self.line(f'{prefix} Human input: {result.get("status", "returned")}{elapsed}')
             else:
                 self.line(f'{prefix} {name} completed{elapsed}')

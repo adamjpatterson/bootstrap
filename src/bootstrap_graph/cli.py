@@ -403,7 +403,8 @@ def main(argv=None, *, interface=None):
                 # Keep prompts off the machine-readable output stream.
                 human_options["human"] = lambda question, timeout: ask_human(question, timeout, stdout=sys.stderr)
             if interface is not None:
-                human_options.update(human=interface.ask, inbox=interface.drain,
+                human_options.update(human=interface.ask, request=interface.request, send=lambda text: None,
+                                     inbox=interface.drain,
                                      should_stop=interface.stopping.is_set,
                                      sleep=interface.stopping.wait)
             runtime = Runtime(model, executor, instructions, journal, limits, emit=emit, instance_home=home,

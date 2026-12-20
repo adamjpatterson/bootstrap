@@ -304,7 +304,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif route == 'api/stop':
                     panel.channel.stop()
                 elif route == 'api/message':
-                    panel.channel.enqueue(data.get('text'))
+                    panel.channel.enqueue(data.get('text'), data.get('reply_to'))
                 elif route == 'api/answer':
                     panel.channel.answer(data.get('id'), data.get('text'))
                 elif route == 'api/typing':

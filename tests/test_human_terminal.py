@@ -41,14 +41,16 @@ with patch('bootstrap_graph.cli.OpenAIModel', return_value=Model()):
 
 @unittest.skipIf(os.geteuid() == 0, 'Local mode refuses root')
 class HumanTerminalTests(unittest.TestCase):
-    def run_terminal(self, flags, payload, timeout=0, interrupt=False):
+    def run_terminal(self, flags, payload, timeout=0, interrupt=False, new_tool=False):
         with tempfile.TemporaryDirectory() as temp:
             master, slave = pty.openpty()
             original = termios.tcgetattr(slave)
             environment = {**os.environ, 'OPENAI_API_KEY': 'dummy-not-a-key',
                            'TERM': 'xterm', 'INPUTRC': '/dev/null'}
+            script = CHILD.replace("'ask_human', 'human', {'question': 'Which topic?'}",
+                                   "'request_message', 'human', {'message': 'Which topic?'}") if new_tool else CHILD
             process = subprocess.Popen(
-                [sys.executable, '-c', CHILD, str(Path(temp)/'instance'), str(timeout), *flags],
+                [sys.executable, '-c', script, str(Path(temp)/'instance'), str(timeout), *flags],
                 stdin=slave, stderr=slave, stdout=subprocess.PIPE if '--json' in flags else slave,
                 env=environment)
             terminal, output = bytearray(), bytearray()
@@ -112,6 +114,14 @@ class HumanTerminalTests(unittest.TestCase):
                     process.stdout.close()
                 os.close(master)
                 os.close(slave)
+
+    def test_new_request_tool_uses_terminal_reader_and_returns_ids(self):
+        returned=self.run_terminal(['--verbose','--json'],b'Fixture A\n',new_tool=True)
+        self.assertEqual(returned['status'],'answered')
+        self.assertEqual(returned['answer'],'Fixture A')
+        from bootstrap_graph.messaging import valid_id
+        self.assertTrue(valid_id(returned['request_id']))
+        self.assertTrue(valid_id(returned['message_id']))
 
     def test_arrow_editing_in_normal_and_json_modes(self):
         for flags in ([], ['--json'], ['--verbose', '--json']):
