@@ -22,7 +22,7 @@ Bootstrap Graph represents both **instructions** and **data** as a connected gra
 ### Application Components
 
 - **Graph:** A mutable [RDF](https://www.w3.org/RDF/) graph in [Turtle format](https://www.w3.org/TR/turtle/) containing instructions and state.
-- **LLM:** Interprets the graph’s instructions and calls tools.
+- **LLM:** The model that interprets the graph’s instructions and calls tools.
 - **Host:** Supplies context, executes tool calls, manages cycles, and enforces limits.
 
 ### Concepts
@@ -31,13 +31,15 @@ Bootstrap Graph represents both **instructions** and **data** as a connected gra
 
 **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/runtime.py)**: the executor that loads the graph into the model's context window and processes the tool calls.
 
-**[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**: operating instructions defined by the **Operator**, represented as a graph and supplied as part of the model’s system instructions.
+**[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**: operating instructions defined by the **Operator**, represented as a graph and supplied as part of the model’s System instructions.
 
 **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)**: the initial prompt directing the model to enter the **System graph** at `host:Bootstrap`.
 
 **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#system-and-process-instructions)**: **Operator-controlled** instructions supplied through the API’s `instructions` field, comprising the **Bootstrap instructions** and the **System graph**.
 
-**[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**: an LLM-editable graph containing its procedures, knowledge, goals, and retained state.
+**[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**: a model-editable graph containing its procedures, knowledge, goals, and retained state.
+
+**[Process instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#process-instructions)**: model-editable procedures encoded in the **Process graph** that guide its workflow.
 
 **[Instance](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#instance-files)**: one **Process graph**, its saved revisions, **System instructions**, and associated files and execution records. Each instance has its own directory.
 
@@ -45,22 +47,23 @@ Bootstrap Graph represents both **instructions** and **data** as a connected gra
 
 ## How it works
 
-The Graph contains nodes that define operations and nodes that store state. The initial setup enters the System graph at `host:Bootstrap`, then follows the Process graph’s entry point to `q:Orient`.
+The graph contains nodes that define operations and nodes that store state. Guided by the Bootstrap instructions, the model enters the System graph at `host:Bootstrap`, which leads to the Process graph’s entry point, initially `q:Orient`.
 
-Changes to the graph allow the LLM to shape its next cycle. The Host starts each new cycle with fresh context containing the saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl), alongside fixed system [instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl) and tool [definitions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools). The preceding conversation and tool results are omitted.
+The Process graph is mutable. Changes to the graph allow the model to shape its next cycle. The Host starts each new cycle with fresh context containing the saved [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#instance-files), alongside fixed [System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#system-and-process-instructions) and tool [definitions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools). The preceding conversation and tool results are omitted.
 
 ### Process instructions
 
 <img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/diagrams/workflow-single-bootstrap-720x840.svg" alt="Initial graph workflow" align="right" width="360" height="420">
 
-The model's process instructions are encoded in the editable [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl) and guide the model’s workflow. The diagram shows the system bootstrap leading into the _initial_ editable workflow before the LLM modifies it. The optional `init --purpose` argument sets the initial goal on the `q:Purpose` node in the Process graph. The model may revise its goal.
+The model’s Process instructions are encoded in the editable [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl) and guide the model’s workflow. The diagram shows the system bootstrap leading into the _initial_ editable workflow. The optional `init --purpose` argument sets the initial goal on the `q:Purpose` node in the Process graph. The model may revise its goal.
 
-At the beginning of each cycle, the Host supplies the [system instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl), tool definitions, and saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl). A short [bootstrap instruction](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) instructs the LLM to enter the System graph at `host:Bootstrap`. That graph connects to the LLM-editable graph through `q:Process q:entryPoint`. Initially the editable entry is `q:Orient`; the model can change that target along with its procedures.
+At the beginning of each cycle, the Host supplies the [System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#system-and-process-instructions), tool definitions, and saved [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#instance-files). The [Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) direct the model to enter the System graph at `host:Bootstrap`. That graph connects to the model-editable graph through `q:Process q:entryPoint`. Initially the editable entry is `q:Orient`; the model can change that target along with its procedures.
 
 `q:Orient` chooses work using the state in `q:Continuation` and `q:Purpose`.
-`q:Act` calls a tool, then `q:Reflect` calls `reflect` with a self-authored prompt.
-The Host inserts that prompt under an allowed message role, retaining the
-originating call and its acknowledgement. The next response chooses another
+`q:Act` calls a chosen tool. The model then enters `q:Reflect` and calls the `reflect` tool with a self-authored prompt to reassess the result and steer its next action.
+The Host sends the prompt to the model under an allowed message role, keeping the
+original `reflect` call and the tool’s acknowledgement in context. This lets the
+model recognize the prompt as its own. The next response chooses another
 `q:Act` or proceeds to `q:Preserve`. Preservation saves consequential information,
 checks that the update succeeded, and chooses further action or finishing. Several action–reflection
 passes can occur within one cycle. The graph procedures remain editable;
@@ -82,9 +85,9 @@ permit; it is not a relationship in the graph.
 
 ### System instructions
 
-The **System instructions** comprise the [bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) and the Operator-controlled [System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl). They explain how to enter the Process graph, use tools, preserve information, and complete cycles. They also ask the model to develop its graph each cycle. It chooses
+The **System instructions** comprise the [Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) and the Operator-controlled [System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl). They explain how to enter the Process graph, use tools, preserve information, and complete cycles. They also ask the model to develop its graph each cycle. It chooses
 what to add, revise, connect, consolidate, or remove, including changes to its own
-procedures. The system instructions allow the model to revise its workflow; the Host does not enforce those choices.
+procedures. The System instructions allow the model to revise its workflow; the Host does not enforce those choices.
 
 ## Try it
 
@@ -162,7 +165,7 @@ the instance runs. State, workspace, and record locations can be overridden.
 
 ```text
 .bootstrap/
-├── bootstrap.md             Operator-editable bootstrap instructions
+├── bootstrap.md             Operator-editable Bootstrap instructions
 ├── system.ttl               Operator-editable System graph
 ├── initial-graph.ttl        Starting Process graph; used only to create state
 ├── runtime.toml             Your model and execution settings
@@ -180,9 +183,6 @@ instance-local copies. Editing a bundled template does not overwrite an existing
 input. Editing `initial-graph.ttl` does not replace active state; the
 current Process graph is `state/current/graph.ttl`. System instruction edits apply
 when starting a new invocation; paused runs retain their original instructions.
-
-For an older instance that stores a separate editable bootstrap command, follow
-the explicit [migration procedure](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#migrate) before running it.
 
 For an existing instance, read `state/current/graph.ttl` to see its current process
 and knowledge. The model normally saves changes through `update_state`, which
