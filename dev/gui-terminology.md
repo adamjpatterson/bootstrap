@@ -27,7 +27,6 @@ windows, an expanded sidebar overlays the workspace rather than squeezing it.
 | **Run controls** | Start, Pause, and Resume buttons with explanatory tooltips; Resume targets the latest run |
 | **Instance selector** | Previously opened instance directories |
 | **Directory controls** | Path field and Open directory button |
-| **Initialization section** | Starting purpose and Initialize button |
 
 There is no separate app-wide Header or center Run bar in this layout. The
 selected instance name also appears in the workspace and Conversation sidebar.
@@ -37,9 +36,18 @@ selected instance name also appears in the workspace and Conversation sidebar.
 | Name | Contents |
 | --- | --- |
 | **Graph panel** | Embedded **Graph explorer**, filling the available workspace |
-| **Configuration panel** | Configuration editor and Save/Reload controls |
+| **Configuration panel** | Reviewed setup, input inventory, starting purpose, form/TOML editor, and Initialize/Save/Reload controls |
 | **Activity panel** | Viewing heading, Run selector, left-aligned run status, and event table |
 | **Activity column handles** | Resizable right edges of the Time, Cycle, Event, and Details headers |
+
+### Configuration
+
+- **Input inventory:** existing, missing, or unusable starting files.
+- **Starting purpose:** initialization-only goal for a new starting graph.
+- **Configuration form:** labeled settings, with less-used controls under Advanced.
+- **TOML editor:** alternate view of the same unsaved configuration draft.
+- **Configuration actions:** Initialize instance for missing inputs; Save configuration
+  for explicit edits to existing configuration; Reload to review files again.
 
 ### Graph explorer
 

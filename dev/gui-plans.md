@@ -166,3 +166,19 @@ Full resume validation stays in the Host. Tooltips explain the fresh-context,
 request-boundary, and conversation-resume behavior. When Start and Resume are
 both available, show the distinction beneath the controls. Activity contains no
 execution button. Keep all three buttons on one row at minimum sidebar width.
+
+## Plan: Form-Based Configuration and Initialization
+
+Status: implemented and verified.
+
+Initialization lives in Configuration. A new directory previews bundled defaults
+without writes; Initialize saves the reviewed configuration only when absent and
+prepares missing inputs through CLI-shared logic. Preserve existing inputs and
+active state. An existing runtime.toml must be saved explicitly before initializing
+other missing inputs if the configuration draft differs. Purpose is available
+only for a new seed with no active state. Keep the CLI init/review/run workflow.
+
+The form and TOML editor share a draft. TOML Kit preserves comments and formatting;
+conversion errors leave the draft intact. Inventory/readiness revisions travel
+through SSE so other viewers can refresh without overwriting unsaved edits.
+Configuration stays locked during execution, with CAS checks on save/init.

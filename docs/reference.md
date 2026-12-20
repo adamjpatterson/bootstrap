@@ -57,18 +57,38 @@ Conversation composer remains at the bottom of its sidebar.
 
 ### Instances and configuration
 
-You can open an instance by entering its directory, or open a new directory and
-select **Initialize**. Initialization exposes the same inputs as `init` and
-preserves existing files. The optional starting purpose applies to a new instance.
-Opening a directory alone does not create inputs or make API requests. The panel
-uses the instance-local inputs and `<home>/state`; CLI path overrides such as
-`--state-dir` are not applied.
+You can open an instance by entering its directory. Opening a directory alone
+does not create files or make API requests. The panel uses instance-local inputs
+and `<home>/state`; CLI path overrides such as `--state-dir` are not applied.
 
-In **Configuration**, you can edit `runtime.toml` and save it before starting.
-The panel rejects invalid settings and refuses to overwrite a file that changed
-since you loaded it. You can reload the file to review external changes. While
-an instance is running, its configuration and instance selection are locked.
-You can run one instance at a time from a panel; the existing instance lock also
+For a new directory, **Configuration** displays editable defaults. Review the
+model, API-key environment-variable name, call limits, and optional starting
+purpose. **Advanced** contains execution, retry, reflection-role, and retention
+settings. Blank settings use their documented defaults; field descriptions and
+placeholders explain them. Enter the credential’s environment-variable name,
+not the credential itself.
+
+**Initialize instance** saves the reviewed configuration and creates missing
+starting inputs, without calling the model. The starting purpose applies only
+when there is no starting graph or active state. The **Instance files** list
+shows which inputs already exist and which are missing. Existing inputs and
+active state are preserved. If a partial instance already has `runtime.toml`,
+use **Save configuration** explicitly to save any changes before initializing
+the remaining inputs. Initialization uses the same input-preparation logic as
+CLI `init`; the CLI still creates inputs for you to review afterward.
+
+**Form** and **Edit TOML** edit the same configuration draft. Switching views does
+not save to disk. Form changes preserve TOML comments and unchanged formatting.
+Invalid or unsupported TOML remains available in the editor for correction;
+a failed conversion does not discard it. **Save configuration** validates and
+saves the draft. It does not replace the starting graph or active graph state.
+The panel refuses to overwrite configuration changed since you loaded it;
+**Reload** lets you review external changes after confirming that unsaved edits
+can be discarded.
+
+While an instance is running, configuration and instance selection are locked.
+Start becomes available when the required inputs are present and configuration
+is valid. You can run one instance at a time from a panel; the instance lock also
 prevents simultaneous execution from another Host.
 
 The Instance footer keeps **Start**, **Pause**, and **Resume** together. Buttons

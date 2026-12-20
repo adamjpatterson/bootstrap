@@ -32,6 +32,7 @@ in `docs/`. See `dev/README.md` for the development workspace index.
 - `runtime.py`: API requests, cycle boundaries, checkpoints, and event journal.
 - `retries.py`: retry classification, header parsing, and exponential backoff.
 - `web.py`, `interaction.py`, `viewer.py`, and `web_assets/`: localhost panel, human inbox, and embedded viewer.
+- `configuration.py`: form schema and lossless TOML previews through TOML Kit.
 - `endpoints.py`: URL validation, normalization, and explicit endpoint selection.
 - `archives.py`: UTC archive naming and Host-owned record retention.
 - `executor.py` and `worker.py`: identity boundary and worker operations.
@@ -319,3 +320,30 @@ navigation checks. Synthetic browser checks covered Start/Pause/Resume, latest-r
 resume independent of historical Activity selection, initialization enabling Start,
 button tooltips, and one-row fit at 240 px and 200 px sidebar widths. Builds and
 documentation checks passed. No paid API calls were used.
+
+## Configuration editing and initialization
+
+`configuration.py` owns the form schema and TOML Kit round trips; validate through
+CLI `validate_configuration`. Unknown or invalid content must remain repairable
+in raw TOML without silent conversion loss. Form/TOML switching never writes to
+disk. Do not drop comments or normalize unchanged numeric spellings. Keep form
+fields aligned with supported Host and Limits settings.
+
+GUI initialization reviews defaults first; CLI initialization still prepares
+inputs before review. Both call `prepare_inputs` under the instance lock. GUI
+initialization writes runtime.toml only if absent and its digest still matches.
+Existing configuration requires an explicit save, and purpose cannot replace an
+existing seed or active state. Preserve partial failures as partial inputs rather
+than overwriting them on retry. Do not replace dangling links or unusable paths.
+SSE input revisions refresh clean drafts; preserve dirty drafts and require reload
+on conflicts. Start requires ready inputs; mutations remain blocked during a run.
+
+On 2026-12-20, Configuration form work passed all 264 tests in the checkout and
+an isolated wheel installation. Formal cases cover comments and numeric spelling,
+dotted/inline limits, invalid/unknown fields, defaults without writes, reviewed
+purpose/settings, partial input preservation, explicit config save, conflicts,
+raw repair, and active-state preservation. Synthetic Chrome checks exercised
+form/TOML round trips, comments, invalid draft retention, external-save conflicts,
+readonly running controls, graph preservation, and 1440/800/500 px layouts.
+Wheel initialization, source archive rebuild, Twine validation, and documentation
+checks passed. No paid calls were used.
