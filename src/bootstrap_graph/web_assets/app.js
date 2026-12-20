@@ -3,7 +3,7 @@ const base = new URL('./', window.location.href);
 const token = base.pathname.split('/').filter(Boolean)[0];
 const $ = id => document.getElementById(id);
 let cursor = 0, selected = '', currentRevision = '', configDigest = '', active = false;
-let live = true, eventRows = [], question = null, typedQuestion = null, lastConversation = '';
+let recordRows = [], activityRequest = 0, activitySignature = null, eventRows = [], question = null, typedQuestion = null, lastConversation = '';
 let generation = 0, savedConfig = '', hasConfig = false, draftRequest = null;
 function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
 async function api(path, data) {
@@ -28,18 +28,47 @@ function refreshGraph() {
   $('graph-frame').src = new URL('api/graph?t=' + Date.now(),base);
 }
 async function loadConfig() { const value = await api('config'); $('config-text').value = value.text; savedConfig=value.text; hasConfig=Boolean(value.text); configDigest=value.digest; }
-async function records() {
-  const prior = $('records').value;
-  const rows = await api('records'); $('records').replaceChildren();
-  for (const row of rows) {const opt=document.createElement('option');opt.value=row.path;opt.textContent=row.name + (row.resumable?' · paused':'');opt.dataset.paused=row.resumable;$('records').append(opt);}
-  if(rows.some(row=>row.path===prior)) $('records').value=prior;
-  updateResume();
+function selectedRecord() {
+  return recordRows.find(row=>row.path===$('records').value) || (!$('records').value?recordRows[0]:null);
 }
-function updateResume() { const opt=$('records').selectedOptions[0];$('resume').disabled=active || !opt || opt.dataset.paused!=='true'; }
-$('records').onchange=updateResume;
+function updateResume() {
+  const row=selectedRecord();
+  $('resume').hidden=!row?.resumable;$('resume').disabled=active || !row?.resumable;
+  $('resume-help').hidden=!row?.resumable;
+}
+async function records() {
+  const version=generation, request=++activityRequest, choice=$('records').value;
+  const rows=await api('records');
+  if(version!==generation || request!==activityRequest)return;
+  recordRows=rows;
+  const options=[document.createElement('option')];options[0].value='';options[0].textContent='Current run';
+  for(const row of rows){
+    const opt=document.createElement('option');opt.value=row.path;
+    const date=row.created_at?new Date(row.created_at*1000):null;
+    opt.textContent=(date&&!Number.isNaN(date.getTime())?date.toLocaleString():row.name)+' · '+row.status;
+    opt.title=row.name;options.push(opt);
+  }
+  // A removed archive must not silently switch the human back to live activity.
+  if(choice&&!rows.some(row=>row.path===choice)){
+    const missing=document.createElement('option');missing.value=choice;missing.textContent='Selected run is no longer available';options.push(missing);
+  }
+  const optionKey=rows=>JSON.stringify([...rows].map(row=>[row.value,row.textContent,row.title]));
+  if(optionKey($('records').options)!==optionKey(options))$('records').replaceChildren(...options);
+  $('records').value=choice;
+  const row=selectedRecord(), following=!choice;
+  $('activity-mode').textContent=following?(active?'Watching current run':row?'Viewing most recent run':'No runs yet'):'Viewing earlier run';
+  $('result').textContent=row?row.status:'';updateResume();
+  const events=row?await api('events?record='+encodeURIComponent(row.path)):[];
+  if(version!==generation || request!==activityRequest || choice!==$('records').value)return;
+  const outcome=[...events].reverse().find(event=>event.event==='paused'||event.event==='stopped');
+  $('result').textContent=row?[row.status,outcome?.reason,outcome?.calls!=null?`${outcome.calls} API calls`:null].filter(Boolean).join(' · '):'';
+  const signature=JSON.stringify([row?.path,events]);
+  if(signature!==activitySignature){activitySignature=signature;eventRows=events;renderEvents();}
+}
+$('records').onchange=task(records);
 async function select(home) {
   if ($('config-text').value !== savedConfig && !window.confirm('Discard unsaved configuration edits?')) return;
-  await api('select',{home}); generation++; cursor=0;selected=home;currentRevision='';eventRows=[];lastConversation='';question=null;typedQuestion=null;
+  await api('select',{home}); generation++; cursor=0;selected=home;currentRevision='';eventRows=[];recordRows=[];activitySignature=null;$('records').value='';lastConversation='';question=null;typedQuestion=null;
   draftRequest=null;$('message').value='';renderEvents();await loadConfig();await records();refreshGraph();
 }
 $('open-form').onsubmit=task(()=>select($('home').value));
@@ -48,7 +77,7 @@ $('initialize').onclick=task(async()=>{await api('init',{purpose:$('purpose').va
 $('save-config').onclick=task(async()=>{const text=$('config-text').value;const saved=await api('config',{text,digest:configDigest});configDigest=saved.digest;savedConfig=text;notice('Configuration saved.');});
 $('reload-config').onclick=task(async()=>{if($('config-text').value===savedConfig || window.confirm('Discard unsaved configuration edits?')) await loadConfig();});
 $('start').onclick=task(async()=>{if($('config-text').value!==savedConfig) throw Error('Save or reload your configuration edits before starting.');await api('start',{});});
-$('resume').onclick=task(async()=>{await api('start',{resume:$('records').value});});
+$('resume').onclick=task(async()=>{const row=selectedRecord();if(row?.resumable)await api('start',{resume:row.path});});
 $('stop').onclick=task(async()=>{await api('stop',{});notice('Pause requested. Waiting for the current request and its tools to finish.');});
 $('message-form').onsubmit=task(async()=>{
   const text=$('message').value, pending=(await api('status')).pending;
@@ -87,8 +116,6 @@ function renderEvents() {
   }
   scroll.scrollTop=position;
 }
-$('load-record').onclick=task(async()=>{if(!$('records').value) return;eventRows=await api('events?record='+encodeURIComponent($('records').value));live=false;$('activity-mode').textContent='Saved events · latest 500';renderEvents();});
-$('live-events').onclick=()=>{live=true;cursor=0;eventRows=[];$('activity-mode').textContent='Live events';};
 function conversation(rows) {
   const signature=JSON.stringify(rows);if(signature===lastConversation)return;lastConversation=signature;
   const nearBottom=$('messages').scrollHeight-$('messages').scrollTop-$('messages').clientHeight<50;
@@ -106,7 +133,7 @@ async function poll() {
   const version=generation;
   try {
     const value=await api('status?after='+cursor);if(version!==generation)return;
-    const wasActive=active;active=value.active;selected=value.home;
+    active=value.active;selected=value.home;
     $('status').textContent=active?(value.pending?'Waiting for you':value.stopping?'Pausing…':'Running'):value.result?`${value.result.status} · ${value.result.reason}`:value.exit_code?'Host stopped · see Activity':'Idle';$('status').dataset.active=active;
     $('instance-title').textContent=selected.split('/').filter(Boolean).pop() || selected;$('instance-path').textContent=selected;
     $('home').placeholder=selected;
@@ -117,7 +144,7 @@ async function poll() {
     for(const id of ['start','initialize','save-config','reload-config','instances']) $(id).disabled=active;
     $('config-text').readOnly=active;$('stop').disabled=!active||value.stopping;$('open-form').querySelector('button').disabled=active;
     $('mode').textContent=value.local?'Local mode · tools use your account.':'Separate-user mode · tools use the configured worker.';
-    if(value.events.length && live){eventRows.push(...value.events);eventRows=eventRows.slice(-1000);renderEvents();}cursor=value.sequence;
+    cursor=value.sequence;
     if(value.revision && value.revision!==currentRevision){currentRevision=value.revision;refreshGraph();}
     conversation(value.conversation);
     question=value.pending;$('request-context').hidden=!question;
@@ -125,8 +152,7 @@ async function poll() {
     $('layout').classList.toggle('has-question',Boolean(question));$('toggle-conversation').title=question?'Question waiting · Open Conversation':'Toggle Conversation sidebar';
     $('toggle-conversation').setAttribute('aria-label',($('toggle-conversation').getAttribute('aria-expanded')==='true'?'Collapse':'Expand')+' Conversation sidebar'+(question?' · Question waiting':''));
     if(question)$('question-label').textContent=question.question;
-    $('result').textContent=value.result?`${value.result.status}: ${value.result.reason} · ${value.result.calls} API calls`:'';
-    if(wasActive&&!active) await records();updateResume();
+    await records();
   } catch(error){notice('Connection: '+error.message);}
   finally {setTimeout(poll,1000);}
 }

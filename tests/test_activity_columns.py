@@ -11,6 +11,6 @@ class ActivityColumnTests(unittest.TestCase):
         version = subprocess.run(['node', '--version'], capture_output=True, text=True, check=True).stdout
         if int(version.lstrip('v').split('.')[0]) < 18:
             self.skipTest('Node 18+ is needed for the optional browser geometry tests')
-        result = subprocess.run(['node', '--test', str(Path(__file__).with_name('test_activity_table.cjs'))],
+        result = subprocess.run(['node', '--test', *[str(path) for path in sorted(Path(__file__).parent.glob('test_activity*.cjs'))]],
                                 capture_output=True, text=True, timeout=20)
         self.assertEqual(result.returncode, 0, result.stdout+result.stderr)

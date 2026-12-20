@@ -255,6 +255,8 @@ class WebTests(unittest.TestCase):
         tool_output=next(i for i in model.requests[1] if i.get('type')=='function_call_output')
         self.assertEqual(json.loads(tool_output['output'])['result'],{'status':'answered','answer':'Fixture A'})
         records=json.loads(self.request('api/records')[0])
+        self.assertEqual(records[0]['status'], 'stopped')
+        self.assertIsInstance(records[0]['created_at'], (int, float))
         from urllib.parse import quote
         events=json.loads(self.request('api/events?record='+quote(records[0]['path']))[0])
         self.assertTrue(any(e['event']=='human_message_delivered' for e in events))

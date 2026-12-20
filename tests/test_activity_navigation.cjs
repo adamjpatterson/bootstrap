@@ -1,0 +1,43 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../src/bootstrap_graph/web_assets/app.js'),'utf8');
+function setup(){
+ const elements=new Map();
+ const $=id=>{if(!elements.has(id))elements.set(id,{value:'',hidden:false,disabled:false,textContent:'',options:[],replaceChildren(...rows){this.options=rows;},append(row){this.options.push(row);}});return elements.get(id);};
+ const context=vm.createContext({$,document:{createElement:()=>({})},Date,Number,JSON,encodeURIComponent,
+  generation:0,activityRequest:0,recordRows:[],activitySignature:null,eventRows:[],active:false,
+  renderEvents(){context.rendered=context.eventRows;},task:fn=>fn,
+  async api(route){if(route==='records')return context.rows;return context.events[decodeURIComponent(route.split('=')[1])];},rows:[],events:{}});
+ vm.runInContext(source.slice(source.indexOf('function selectedRecord()'),source.indexOf('async function select(home)')),context);
+ return {context,$,refresh:()=>vm.runInContext('records()',context)};
+}
+const run=(path,status='stopped',resumable=false)=>({path,name:path,created_at:1797800000,status,resumable});
+test('idle loads the most recent journal automatically and selection loads history',async()=>{
+ const {context:c,$,refresh}=setup();c.rows=[run('new'),run('old')];c.events={new:[{event:'new'}],old:[{event:'old'}]};
+ await refresh();assert.equal(c.rendered[0].event,'new');assert.equal($('activity-mode').textContent,'Viewing most recent run');
+ const option=$('records').options[0];await refresh();assert.equal($('records').options[0],option);
+ assert.equal($('records').options[0].textContent,'Current run');assert.match($('records').options[1].textContent,/stopped/);
+ $('records').value='old';await $('records').onchange();assert.equal(c.rendered[0].event,'old');assert.equal($('activity-mode').textContent,'Viewing earlier run');
+ c.active=true;c.rows.unshift(run('running','running'));c.events.running=[{event:'running'}];await refresh();
+ assert.equal($('records').value,'old');assert.equal(c.rendered[0].event,'old');
+ $('records').value='';await refresh();assert.equal(c.rendered[0].event,'running');assert.equal($('activity-mode').textContent,'Watching current run');
+});
+test('resume appears only for paused selection and cannot run during another run',async()=>{
+ const {context:c,$,refresh}=setup();c.rows=[run('pause','paused',true),run('done')];c.events={pause:[],done:[]};
+ await refresh();assert.equal($('resume').hidden,false);assert.equal($('resume').disabled,false);
+ c.active=true;await refresh();assert.equal($('resume').disabled,true);
+ $('records').value='done';await refresh();assert.equal($('resume').hidden,true);assert.equal($('resume-help').hidden,true);
+});
+test('no journals is empty; removed historical selection stays explicit',async()=>{
+ const {context:c,$,refresh}=setup();await refresh();assert.equal($('activity-mode').textContent,'No runs yet');assert.equal(c.rendered.length,0);
+ $('records').value='removed';await refresh();assert.equal($('records').value,'removed');assert.match($('records').options[1].textContent,/no longer available/);assert.equal($('resume').hidden,true);
+});
+test('a slow historical response cannot overwrite a newer selection or another instance',async()=>{
+ const {context:c,$,refresh}=setup();c.rows=[run('a'),run('b')];c.events={a:[{event:'a'}],b:[{event:'b'}]};
+ let release;const api=c.api;c.api=route=>route.includes('=a')?new Promise(resolve=>{release=resolve;}):api(route);
+ const first=refresh();await new Promise(resolve=>setImmediate(resolve));$('records').value='b';await refresh();release([{event:'stale'}]);await first;assert.equal(c.rendered[0].event,'b');
+ c.api=()=>new Promise(resolve=>{release=resolve;});const second=refresh();c.generation++;release([]);await second;assert.equal(c.rendered[0].event,'b');
+});

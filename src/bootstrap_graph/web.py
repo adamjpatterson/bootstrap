@@ -134,7 +134,20 @@ class Panel:
                 resumable = checkpoint.get('status') == 'paused'
             except (OSError, ValueError):
                 pass
-            records.append({'path': str(folder), 'name': folder.name, 'resumable': resumable})
+            created_at = None
+            status = 'unknown'
+            try:
+                metadata = json.loads((folder/'record.json').read_text(encoding='utf-8'))
+                created_at = metadata.get('created_at')
+                if not isinstance(created_at, (int, float)) or isinstance(created_at, bool):
+                    created_at = None
+                status = metadata.get('status', 'unknown')
+                if status not in ('running', 'paused', 'stopped', 'interrupted', 'error'):
+                    status = 'unknown'
+            except (OSError, ValueError, AttributeError):
+                pass
+            records.append({'path': str(folder), 'name': folder.name, 'resumable': resumable,
+                            'created_at': created_at, 'status': status})
             if len(records) == 30:
                 break
         return records
