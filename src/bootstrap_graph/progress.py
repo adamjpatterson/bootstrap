@@ -1,6 +1,8 @@
-"""Concise terminal rendering of the events written to the invocation journal."""
+"""Readable and JSON console output for invocation journal events."""
 import json
+import os
 import sys
+import time
 
 
 class Progress:
@@ -99,3 +101,36 @@ class Progress:
             self.line(f'{prefix} {kind.capitalize()} · {event["reason"]} · {event["calls"]} API calls')
         elif kind == 'interrupted':
             self.line(f'{prefix} Interrupted')
+
+
+class JSONProgress:
+    """Stream complete journal events without mixing in prose or truncating data."""
+
+    def __init__(self, stream=None):
+        self.stream = stream if stream is not None else sys.stdout
+        self.enabled = True
+
+    def __call__(self, event):
+        if not self.enabled:
+            return
+        try:
+            print(json.dumps(event, ensure_ascii=False), file=self.stream, flush=True)
+        except BrokenPipeError:
+            self.enabled = False
+            # Python flushes stdout again at shutdown. Redirect the broken pipe
+            # so that flush cannot change a completed run's exit status.
+            try:
+                if self.stream is sys.stdout and self.stream.fileno() == 1:
+                    with open(os.devnull, "wb") as sink:
+                        os.dup2(sink.fileno(), 1)
+            except (AttributeError, OSError, ValueError):
+                pass
+        except (OSError, ValueError):
+            # Losing a viewer must not interrupt execution or journaling.
+            self.enabled = False
+
+    def result(self, payload, streaming=False):
+        if streaming:
+            self({"time": time.time(), "event": "result", **payload})
+        else:
+            self(payload)

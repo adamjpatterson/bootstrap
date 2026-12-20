@@ -13,7 +13,8 @@ from contextlib import contextmanager
 from .executor import Executor
 from .archives import archive_name, prune_records, validate_count
 from .defaults import template_path
-from .progress import Progress
+from .progress import JSONProgress, Progress
+from .human import ask_human
 from .reflection import validate_reflection_roles
 from .host_graph import BOOTSTRAP_TEMPLATE, compile_host_graph
 from .retries import RetryPolicy
@@ -39,7 +40,8 @@ def parser():
     instruction_source.add_argument("--system-graph", type=Path, help="Use an operator-owned System graph")
     result.add_argument("--state-dir", type=Path, help="Override <home>/state")
     result.add_argument("--log-dir", type=Path, help="Override <home>/records")
-    result.add_argument("--verbose", action="store_true", help="Print live cycle, API, and tool progress to stderr")
+    result.add_argument("--verbose", action="store_true", help="Print live cycle, API, and tool progress; --json selects JSON Lines on stdout")
+    result.add_argument("--json", action="store_true", help="Use JSON output; with --verbose, stream complete events as JSON Lines on stdout")
     result.add_argument("--local", action="store_true", help="Same-user controlled tests; refuses root")
     return result
 
@@ -344,7 +346,8 @@ def main(argv=None):
                 instructions = resume["instructions"]
             else:
                 instructions = instruction_text(home, args.instructions, args.system_graph, prepare=False)
-            progress = Progress(sys.stderr) if args.verbose else None
+            json_output = JSONProgress(sys.stdout) if args.json else None
+            progress = (json_output if args.json else Progress(sys.stderr)) if args.verbose else None
             journal = Journal(log_dir / archive_name(), observer=progress)
             journal.start(home, resume_source=resume["source"] if resume else None)
             executor.invocation_id = journal.directory.name
@@ -361,14 +364,23 @@ def main(argv=None):
                 executor.call("prepare_workspace")
             print(f"Records: {journal.directory}", file=sys.stderr, flush=True)
             model = OpenAIModel(config["model"], key, config.get("reasoning_effort"))
-            emit = progress.line if progress is not None else print
+            emit = (lambda text: None) if args.json else (progress.line if progress is not None else print)
+            human_options = {}
+            if args.json:
+                # Keep prompts off the machine-readable output stream.
+                human_options["human"] = lambda question, timeout: ask_human(question, timeout, stdout=sys.stderr)
             runtime = Runtime(model, executor, instructions, journal, limits, emit=emit, instance_home=home,
-                              reflection_roles=reflection_roles, retry_policy=retry_policy)
+                              reflection_roles=reflection_roles, retry_policy=retry_policy, **human_options)
             try:
                 result = runtime.run(resume=resume)
             except KeyboardInterrupt:
                 journal.event("interrupted")
-                print(f"Interrupted. Records: {journal.directory}")
+                if json_output is not None:
+                    json_output.result({"status": "interrupted", "reason": "interrupted",
+                                        "calls": runtime.calls, "home": str(home),
+                                        "records": str(journal.directory)}, streaming=args.verbose)
+                else:
+                    print(f"Interrupted. Records: {journal.directory}")
                 return 130
             try:
                 journal.finish(result["status"])
@@ -384,7 +396,11 @@ def main(argv=None):
                     journal.event("record_retention_warning", warning=warning)
                 except (OSError, ValueError):
                     pass
-            print(json.dumps({**result, "home": str(home), "records": str(journal.directory)}))
+            payload = {**result, "home": str(home), "records": str(journal.directory)}
+            if json_output is not None:
+                json_output.result(payload, streaming=args.verbose)
+            else:
+                print(json.dumps(payload))
             return 2 if result["status"] == "paused" else 0
     except (ValueError, TypeError, OSError, RuntimeError) as error:
         print(f"bootstrap-graph: {error}", file=sys.stderr)
