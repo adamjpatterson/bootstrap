@@ -8,6 +8,22 @@ Q = Namespace('urn:bootstrap:')
 
 
 class SeedProcessTests(unittest.TestCase):
+    def test_process_enters_orientation_without_a_second_bootstrap(self):
+        graph = Graph().parse(template_path('graph.ttl'), format='turtle')
+        self.assertEqual(set(graph.objects(Q.Process, Q.entryPoint)), {Q.Orient})
+        self.assertFalse(any(Q.Bootstrap in triple for triple in graph))
+        self.assertEqual(set(graph.objects(Q.Orient, Q.uses)), {Q.Purpose, Q.Continuation})
+        procedure = str(graph.value(Q.Orient, Q.procedure))
+        self.assertIn('Read the current purpose, retained findings, and continuation.', procedure)
+        operations = set(graph.subjects(RDF.type, Q.Operation))
+        reached, pending = set(), [Q.Orient]
+        while pending:
+            node = pending.pop()
+            if node not in reached:
+                reached.add(node)
+                pending.extend(graph.objects(node, Q.next))
+        self.assertEqual(reached, operations)
+
     def test_action_results_pass_through_reflection_before_continuing(self):
         graph = Graph().parse(template_path('graph.ttl'), format='turtle')
         validate({"graph": graph.serialize(format="turtle")})

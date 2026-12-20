@@ -12,6 +12,7 @@ An autonomous agentic architecture that represents both **process** and **state*
 - [Explore the graph](#explore-the-graph)
 - [Security](#security)
 - [Related work](#related-work)
+- [Development](#development)
 - [License](#license)
 
 ## Introduction
@@ -44,17 +45,17 @@ Bootstrap Graph represents both **instructions** and **data** as a connected gra
 
 ## How it works
 
-The Graph contains nodes that define operations and nodes that store state. The initial set-up instructs the LLM to enter the graph at `q:Bootstrap`, where it follows the graph’s procedures and relationships.
+The Graph contains nodes that define operations and nodes that store state. The initial setup enters the System graph at `host:Bootstrap`, then follows the Process graph’s entry point to `q:Orient`.
 
 Changes to the graph allow the LLM to shape its next cycle. The Host starts each new cycle with fresh context containing the saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl), alongside fixed system [instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl) and tool [definitions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools). The preceding conversation and tool results are omitted.
 
 ### Process instructions
 
-<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/diagrams/workflow-reflect-split-720x840.svg" alt="Initial graph workflow" align="right" width="360" height="420">
+<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/diagrams/workflow-single-bootstrap-720x840.svg" alt="Initial graph workflow" align="right" width="360" height="420">
 
-The model's process instructions are encoded in the editable [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl) and guide the model’s workflow. The diagram shows the _initial_ editable workflow before the LLM modifies it. The optional `init --purpose` argument sets the initial goal on the `q:Purpose` node in the Process graph. The model may revise its goal.
+The model's process instructions are encoded in the editable [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl) and guide the model’s workflow. The diagram shows the system bootstrap leading into the _initial_ editable workflow before the LLM modifies it. The optional `init --purpose` argument sets the initial goal on the `q:Purpose` node in the Process graph. The model may revise its goal.
 
-At the beginning of each cycle, the Host supplies the [system instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl), tool definitions, and saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl). A short [bootstrap instruction](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) instructs the LLM to enter the System graph at `host:Bootstrap`. That graph connects to the LLM-editable graph through `q:Process q:entryPoint`. Initially the editable entry is `q:Bootstrap`; the model can change that target along with its procedures.
+At the beginning of each cycle, the Host supplies the [system instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl), tool definitions, and saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl). A short [bootstrap instruction](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) instructs the LLM to enter the System graph at `host:Bootstrap`. That graph connects to the LLM-editable graph through `q:Process q:entryPoint`. Initially the editable entry is `q:Orient`; the model can change that target along with its procedures.
 
 `q:Orient` chooses work using the state in `q:Continuation` and `q:Purpose`.
 `q:Act` calls a tool, then `q:Reflect` calls `reflect` with a self-authored prompt.
@@ -73,11 +74,11 @@ permit; it is not a relationship in the graph.
 
 ### What the model can change
 
-| Part                                                                                                                                                                                                                              | Who controls it? | Purpose                                                         |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
-| [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)                                                                                                              | Model            | Procedures, relationships, retained knowledge, and pending work |
+| Part                                                                                                                                                                                                                                  | Who controls it? | Purpose                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
+| [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)                                                                                                                  | Model            | Procedures, relationships, retained knowledge, and pending work |
 | [System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#system-and-process-instructions) and [tools](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools) | Operator         | Explain the execution framework and available actions           |
-| [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml)                                                                                                   | Operator         | Model selection, execution identity, and call limits            |
+| [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml)                                                                                                       | Operator         | Model selection, execution identity, and call limits            |
 
 ### System instructions
 
@@ -212,6 +213,11 @@ The `--local` argument runs both the Host and worker with your account's permiss
 ## Related work
 
 Bootstrap Graph was inspired in part by Google Research’s [SKILL.state: Scalable Long-Horizon Agent Skills](https://research.google/pubs/skillstate-scalable-long-horizon-agent-skills/).
+
+## Development
+
+This is an agent-managed project. Development instructions in
+[MAINTENANCE.md](https://github.com/adamjpatterson/bootstrap-graph/blob/main/MAINTENANCE.md) are to be read by agents and are not intended for human consumption.
 
 ## License
 

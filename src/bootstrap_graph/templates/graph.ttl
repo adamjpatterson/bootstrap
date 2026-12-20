@@ -8,14 +8,10 @@ q:Operation a rdfs:Class ;
 q:State a rdfs:Class ;
     rdfs:comment "Information retained for subsequent work." .
 
-q:Process q:entryPoint q:Bootstrap .
+q:Process q:entryPoint q:Orient .
 
 q:entryPoint a rdf:Property ;
     rdfs:comment "The operation at which a fresh cycle begins." .
-
-q:Bootstrap a q:Operation ;
-    q:next q:Orient ;
-    q:procedure "Read the current purpose, retained findings, and continuation. Follow the graph's procedures and relationships, including revisions made in earlier cycles." .
 
 q:next a rdf:Property ;
     rdfs:comment "A subsequent operation; choose a relevant successor where several exist." .
@@ -34,7 +30,7 @@ q:Finish a q:Operation ;
 
 q:Orient a q:Operation ;
     q:next q:Act ;
-    q:procedure "Choose a concrete contribution to the purpose using the retained information and available resources. If human input would help select or clarify the work, choose asking the human as the next action." ;
+    q:procedure "Read the current purpose, retained findings, and continuation. Choose a concrete contribution using that information, the current process, and available resources. If human input would help select or clarify the work, choose asking the human as the next action." ;
     q:uses q:Continuation,
         q:Purpose .
 

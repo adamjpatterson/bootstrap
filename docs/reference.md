@@ -772,8 +772,8 @@ The System graph enters at `host:Bootstrap` and connects to the editable process
 
 ```turtle
 @prefix q: <urn:bootstrap:> .
-q:Process q:entryPoint q:Bootstrap .
-q:Bootstrap a q:Operation ; q:procedure "Read the purpose and choose work." .
+q:Process q:entryPoint q:Orient .
+q:Orient a q:Operation ; q:procedure "Read the purpose and choose work." .
 ```
 
 The Process graph must have exactly one IRI entry-point target from
