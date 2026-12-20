@@ -122,7 +122,7 @@ python -m pip install bootstrap-graph
 The following examples assume you have activated that environment and opened
 a terminal in your chosen working directory.
 
-### Initialize the inputs
+### Initialize an instance
 
 ```bash
 bootstrap-graph init --local --home .bootstrap \
@@ -138,7 +138,7 @@ See the [Command-line arguments reference](https://github.com/adamjpatterson/boo
 - `initial-graph.ttl` - Starting **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** used to initialize the instance’s active state.
 - `runtime.toml` - **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** configuration, including the model, worker account, and call limits.
 
-`init` preserves existing files and does not change the **Process graph** or make API calls. No API key is needed for this step.
+`init` will not overwrite existing instance files and does not modify an existing **Process graph** or make API calls. No API key is needed for this step.
 
 Before running the instance, you should review these files and adjust them for
 your task. You can select the model and call limits in `runtime.toml`. The
@@ -178,7 +178,10 @@ keeps worker tools apart from **[Host](https://github.com/adamjpatterson/bootstr
 ### Resume the instance
 
 A run can pause before its current cycle is complete, for example when it reaches
-an API-call limit or encounters an API error. If the final status is `paused`,
+an API-call limit or cannot recover from an API error. Temporary API failures are
+retried automatically, with up to two additional attempts by default. You can adjust
+this behavior in the [API retry settings](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#api-retries).
+Each attempt counts toward your call limits. If the final status is `paused`,
 you can use `--resume` to continue that unfinished cycle with its saved
 conversation and tool results, rather than starting again from the graph alone.
 

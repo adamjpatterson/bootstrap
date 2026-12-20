@@ -302,6 +302,9 @@ These settings belong at the top level of `runtime.toml`, before `[limits]`.
 | `worker_user` | string | Unset | Existing non-root Linux account for separate-user execution; required without `--local` and must be unset with `--local` |
 | `workspace` | string | `<home>/work/` | Shell starting directory; relative configured paths resolve from the configuration file’s directory |
 | `log_dir` | string | `<home>/records/` | Parent directory for invocation records; relative configured paths resolve from the configuration file’s directory |
+| `api_retries` | integer | `2` | Additional attempts after a temporary API failure; `0` disables retries; must be a nonnegative integer |
+| `retry_initial_delay` | number | `1.0` | Positive, finite initial backoff ceiling in seconds |
+| `retry_max_delay` | number | `30.0` | Positive, finite maximum backoff ceiling, at least `retry_initial_delay`; a server-requested wait may be longer |
 | `tool_timeout` | number | `60` | Positive, finite seconds allowed for a shell command before timeout handling |
 | `output_limit` | integer | `32000` | Positive byte limit read from each captured shell output stream for its returned result |
 | `max_revisions` | integer | `0` | Number of saved graph snapshots to retain, including the active revision; `0` keeps all; must be a nonnegative integer, not a boolean |
@@ -386,11 +389,44 @@ A call is one model request, not one tool invocation. A cycle may contain severa
 requests and tools. `max_cycles` is a ceiling, not a request to keep running:
 the model may stop sooner. Input size is measured in UTF-8 JSON bytes rather
 than tokens. Output tokens and provider billing also affect spending; the limits
-are not a dollar budget. SDK automatic retries are disabled.
+are not a dollar budget. Every API attempt, including a retry, counts toward
+`max_calls` and `max_calls_per_cycle`. SDK automatic retries are disabled; the
+**Host** manages retries so they remain visible and counted.
 
 Unknown settings, including unknown names under `[limits]`, are rejected. The
 **Host** validates numeric ranges and rejects booleans in numeric settings.
 Model-specific API options remain subject to provider validation.
+
+### API retries
+
+You can use `api_retries` to choose how many additional attempts the
+**[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)**
+makes after a temporary API failure. The default is `2`, giving each request up
+to three attempts. You can set it to `0` if you prefer to handle failures yourself.
+
+The **Host** retries connection failures, timeouts, HTTP 408, 409, 429, and
+500–599 responses. Authentication, permission, invalid-request, and reported
+`insufficient_quota` errors pause the run without a retry. A returned but incomplete
+model response also pauses rather than being retried automatically.
+
+You can adjust the wait with `retry_initial_delay` and `retry_max_delay`. The
+backoff ceiling starts at the initial delay and doubles after each consecutive
+failure, up to the maximum. Each wait is randomly chosen between half and all of
+that ceiling. A valid `Retry-After` header, expressed as seconds or an HTTP date,
+sets a minimum wait and can exceed `retry_max_delay`. Invalid headers are ignored.
+The **Host** also respects `min_call_interval`, using whichever wait is longer.
+
+Retries resend the same request; they do not repeat completed tool calls. A
+successful response resets the retry allowance for the next request. If a call
+limit prevents another attempt, the run pauses at that limit. If retries are
+exhausted, it pauses with `api_error`, keeping the conversation for `--resume`.
+A connection failure or timeout can leave it uncertain whether the provider
+processed a request, so an additional attempt may incur additional usage.
+
+You can see scheduled retries and their delays with `--verbose`. The event log
+records error types, status codes, retry decisions, and delays without saving API
+exception text. When you resume, the current configuration supplies a new retry
+allowance and the original paused conversation is retained.
 
 ### When changes take effect
 
@@ -943,7 +979,8 @@ rather than automatic replay.
 | `cycle_call_limit` | The current cycle reached its model-call allowance |
 | `run_call_limit` | This invocation reached its total model-call allowance |
 | `input_size_limit` | The next request would exceed the configured input-size limit |
-| `api_error` / `incomplete_response` | The API call failed or did not complete |
+| `api_error` | The API call failed without an eligible retry, or exhausted its retries |
+| `incomplete_response` | The API returned a response that did not complete |
 | `response_without_finish_cycle` | The model returned without a cycle-completion call |
 
 Exit status is 0 for a completed run, 2 for a pause, 1 for a configuration or startup
