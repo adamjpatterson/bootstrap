@@ -27,6 +27,7 @@ on the actual deployment; constructing privileged launch arguments is insufficie
 
 - `src/bootstrap_graph/cli.py`: commands, input selection, initialization, migration.
 - `runtime.py`: API requests, cycle boundaries, checkpoints, and event journal.
+- `retries.py`: retry classification, header parsing, and exponential backoff.
 - `archives.py`: UTC archive naming and Host-owned record retention.
 - `executor.py` and `worker.py`: identity boundary and worker operations.
 - `worker.py`: graph validation, revision storage, and shell execution.
@@ -119,7 +120,10 @@ again in the handler. Preserve queued prompts on pause, discard them at fresh-cy
 boundaries. Higher-priority roles do not change physical credential or call controls.
 
 Rate-limit every model request, including reflection continuations. SDK retries
-remain disabled. Allowances reset per invocation. Persist journal events before
+remain disabled. Host retries must count every attempt toward both call limits,
+respect minimum spacing and Retry-After, preserve the request, and never replay
+completed tools. Log safe classifications and delays, not SDK exception text.
+Allowances reset per invocation. Persist journal events before
 notifying progress observers; bounded stderr progress must not change execution
 or resume behavior when its output stream closes.
 

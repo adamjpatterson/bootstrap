@@ -2,10 +2,12 @@
 import copy
 import json
 import math
+import random
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from .retries import RetryPolicy, classify, retry_after
 from .human import ask_human
 from .reflection import tools_for_roles, validate_reflection_roles
 
@@ -146,7 +148,7 @@ class OpenAIModel:
 class Runtime:
     def __init__(self, model, executor, instructions, journal, limits=None,
                  human=ask_human, clock=time.monotonic, sleep=time.sleep, emit=print, instance_home=None,
-                 reflection_roles=("user",)):
+                 reflection_roles=("user",), retry_policy=None, random_value=random.random, wall_clock=time.time):
         self.model = model
         self.reflection_roles = validate_reflection_roles(reflection_roles)
         self.tools = tools_for_roles(self.reflection_roles)
@@ -156,6 +158,9 @@ class Runtime:
         self.instructions = instructions
         self.journal = journal
         self.limits = (limits or Limits()).validate()
+        self.retry_policy = (retry_policy or RetryPolicy()).validate()
+        self.random_value = random_value
+        self.wall_clock = wall_clock
         self.human = human
         self.clock = clock
         self.sleep = sleep
@@ -176,7 +181,7 @@ class Runtime:
     def run(self, resume=None):
         if resume is not None:
             self.instructions = resume["instructions"]
-        self.journal.event("started", limits=asdict(self.limits))
+        self.journal.event("started", limits=asdict(self.limits), retry_policy=asdict(self.retry_policy))
         for cycle in range(1, self.limits.max_cycles + 1):
             state = self.executor.call("read_state")
             if resume is not None and cycle == 1:
@@ -191,16 +196,20 @@ class Runtime:
                 messages = [{"role": "user", "content": state["graph"]}]
                 self.journal.event("cycle_started", cycle=cycle, revision=state["revision"],
                                    graph=state["graph"])
+            retries = 0
+            retry_deadline = 0
             for step in range(self.limits.max_calls_per_cycle):
                 if self.calls >= self.limits.max_calls:
                     return self.pause("run_call_limit", cycle, messages)
                 size = len(json.dumps([self.instructions, messages, self.tools], ensure_ascii=False).encode("utf-8"))
                 if size > self.limits.max_input_bytes:
                     return self.pause("input_size_limit", cycle, messages)
+                deadline = retry_deadline
                 if self.last_call is not None:
-                    delay = self.limits.min_call_interval - (self.clock() - self.last_call)
-                    if delay > 0:
-                        self.sleep(delay)
+                    deadline = max(deadline, self.last_call + self.limits.min_call_interval)
+                delay = deadline - self.clock()
+                if delay > 0:
+                    self.sleep(delay)
                 self.last_call = self.clock()
                 self.calls += 1
                 self.journal.checkpoint(status="before_api", cycle=cycle, calls=self.calls,
@@ -211,8 +220,24 @@ class Runtime:
                                                   copy.deepcopy(self.tools), self.limits.max_output_tokens)
                 except Exception as error:
                     # Do not log SDK exception text, which can contain request or credential data.
-                    self.journal.event("api_error", error_type=type(error).__name__)
+                    retryable, status = classify(error)
+                    self.journal.event("api_error", cycle=cycle, call=self.calls,
+                                       error_type=type(error).__name__, status_code=status, retryable=retryable)
+                    if retryable and retries < self.retry_policy.api_retries:
+                        if self.calls >= self.limits.max_calls:
+                            return self.pause("run_call_limit", cycle, messages)
+                        if step + 1 >= self.limits.max_calls_per_cycle:
+                            return self.pause("cycle_call_limit", cycle, messages)
+                        retries += 1
+                        delay = self.retry_policy.delay(retries, self.random_value(),
+                                                        retry_after(error, self.wall_clock()))
+                        retry_deadline = self.clock() + delay
+                        self.journal.event("api_retry_scheduled", cycle=cycle, call=self.calls,
+                                           retry=retries, delay_seconds=delay)
+                        continue
                     return self.pause("api_error", cycle, messages)
+                retries = 0
+                retry_deadline = 0
                 self.journal.event("api_response", cycle=cycle, call=self.calls, response=response)
                 usage = response.get("usage") or {}
                 self.total_tokens += usage.get("total_tokens", 0)

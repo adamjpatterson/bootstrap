@@ -16,6 +16,7 @@ from .defaults import template_path
 from .progress import Progress
 from .reflection import validate_reflection_roles
 from .host_graph import BOOTSTRAP_TEMPLATE, compile_host_graph
+from .retries import RetryPolicy
 from .runtime import Journal, Limits, OpenAIModel, Runtime, load_resume
 
 
@@ -260,7 +261,8 @@ def main(argv=None):
         if args.config and not config_path.exists():
             raise ValueError(f"Configuration does not exist: {config_path}")
         allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "workspace",
-                   "log_dir", "tool_timeout", "output_limit", "max_revisions", "max_records", "reflection_roles", "limits"}
+                   "log_dir", "tool_timeout", "output_limit", "max_revisions", "max_records",
+                   "reflection_roles", "limits", "api_retries", "retry_initial_delay", "retry_max_delay"}
         unknown = config.keys() - allowed
         if unknown:
             raise ValueError("Unknown configuration fields: " + ", ".join(sorted(unknown)))
@@ -279,6 +281,8 @@ def main(argv=None):
                             config.get("tool_timeout", 60), config.get("output_limit", 32000),
                             max_revisions=config.get("max_revisions", 0))
         limits = Limits(**config.get("limits", {})).validate()
+        retry_policy = RetryPolicy(**{name: config[name] for name in RetryPolicy.__dataclass_fields__
+                                      if name in config}).validate()
         if args.command == "inspect":
             print(json.dumps(executor.call("read_state"), ensure_ascii=False, indent=2))
             return 0
@@ -359,7 +363,7 @@ def main(argv=None):
             model = OpenAIModel(config["model"], key, config.get("reasoning_effort"))
             emit = progress.line if progress is not None else print
             runtime = Runtime(model, executor, instructions, journal, limits, emit=emit, instance_home=home,
-                              reflection_roles=reflection_roles)
+                              reflection_roles=reflection_roles, retry_policy=retry_policy)
             try:
                 result = runtime.run(resume=resume)
             except KeyboardInterrupt:
