@@ -23,11 +23,11 @@ class RevisionRetentionTests(unittest.TestCase):
         self.source.write_text(process_graph())
         self.current = self.action('initialize', graph_path=str(self.source))
 
-    def action(self, action, max_revisions=20, **options):
+    def action(self, action, max_revisions=0, **options):
         return state_action({'action': action, 'state_dir': str(self.directory),
                              'max_revisions': max_revisions, **options})
 
-    def update(self, max_revisions=20):
+    def update(self, max_revisions=0):
         self.current = self.action('update_state', max_revisions=max_revisions, arguments={
             'expected_revision': self.current['revision'],
             'graph_turtle': process_graph(extra=f'<urn:count> <urn:value> "{self.current["revision"]}" .'),
@@ -37,12 +37,19 @@ class RevisionRetentionTests(unittest.TestCase):
     def snapshots(self):
         return {path.name for path in (self.directory/'revisions').iterdir()}
 
-    def test_default_keeps_twenty_snapshots(self):
+    def test_explicit_limit_keeps_twenty_snapshots(self):
         history = [self.current['revision']]
         for _ in range(24):
-            history.append(self.update()['revision'])
+            history.append(self.update(20)['revision'])
         self.assertEqual(self.snapshots(), set(history[-20:]))
         self.assertEqual(self.action('read_state'), self.current)
+
+    def test_worker_omitted_policy_defaults_to_unlimited(self):
+        for _ in range(24):
+            self.current = state_action({'action': 'update_state', 'state_dir': str(self.directory),
+                                         'arguments': {'expected_revision': self.current['revision'],
+                                                       'reason': 'default policy'}})
+        self.assertEqual(len(self.snapshots()), 25)
 
     def test_one_keeps_current_and_subsequent_updates_still_work(self):
         for _ in range(4):
@@ -51,10 +58,10 @@ class RevisionRetentionTests(unittest.TestCase):
             self.assertEqual(self.action('read_state'), current)
             self.assertFalse((self.directory/'revisions'/current['parent']).exists())
 
-    def test_unlimited_retains_all_snapshots(self):
+    def test_unlimited_default_retains_all_snapshots(self):
         history = {self.current['revision']}
         for _ in range(24):
-            history.add(self.update(0)['revision'])
+            history.add(self.update()['revision'])
         self.assertEqual(self.snapshots(), history)
 
     def test_order_uses_parent_chain_not_file_timestamps(self):

@@ -60,7 +60,7 @@ The model’s Process instructions are encoded in the editable [Process graph](h
 At the beginning of each cycle, the Host supplies the [System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#system-and-process-instructions), tool definitions, and saved [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#instance-files). The [Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md) direct the model to enter the System graph at `host:Bootstrap`. That graph connects to the model-editable graph through `q:Process q:entryPoint`. Initially the editable entry is `q:Orient`; the model can change that target along with its procedures.
 
 `q:Orient` chooses work using the state in `q:Continuation` and `q:Purpose`.
-`q:Act` calls a chosen tool. The model then enters `q:Reflect` and calls the `reflect` tool with a self-authored prompt to reassess the result and steer its next action.
+`q:Act` calls a chosen [tool](docs/reference.md#tools). The model then enters `q:Reflect` and calls the `reflect` tool with a self-authored prompt to reassess the result and steer its next action.
 The Host sends the prompt to the model under an allowed message role, keeping the
 original `reflect` call and the tool’s acknowledgement in context. This lets the
 model recognize the prompt as its own. The next response chooses another
@@ -187,9 +187,10 @@ when starting a new invocation; paused runs retain their original instructions.
 
 For an existing instance, read `state/current/graph.ttl` to see its current process
 and knowledge. The model normally saves changes through `update_state`, which
-activates each saved graph atomically. By default, the latest 20 snapshots are
-retained; set `max_revisions = 0` for unlimited history. See
-[revision retention](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#revision-retention).
+activates each saved graph atomically. New revision and record directories use
+UTC date-time names with unique suffixes. Both histories are retained without
+limit by default. Set `max_revisions` and `max_records` in `runtime.toml` to limit
+them independently. See [retention settings](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#revision-retention).
 
 ## Read more
 

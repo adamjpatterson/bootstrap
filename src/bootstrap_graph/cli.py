@@ -5,13 +5,13 @@ import json
 import os
 import sys
 import tempfile
-import time
 import tomllib
 import uuid
 from pathlib import Path
 from contextlib import contextmanager
 
 from .executor import Executor
+from .archives import archive_name, prune_records, validate_count
 from .defaults import template_path
 from .progress import Progress
 from .reflection import validate_reflection_roles
@@ -260,10 +260,11 @@ def main(argv=None):
         if args.config and not config_path.exists():
             raise ValueError(f"Configuration does not exist: {config_path}")
         allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "workspace",
-                   "log_dir", "tool_timeout", "output_limit", "max_revisions", "reflection_roles", "limits"}
+                   "log_dir", "tool_timeout", "output_limit", "max_revisions", "max_records", "reflection_roles", "limits"}
         unknown = config.keys() - allowed
         if unknown:
             raise ValueError("Unknown configuration fields: " + ", ".join(sorted(unknown)))
+        max_records = validate_count(config.get("max_records", 0), "max_records")
         reflection_roles = validate_reflection_roles(config.get("reflection_roles", ["user"]))
         if args.workspace:
             workspace = absolute(args.workspace)
@@ -276,7 +277,7 @@ def main(argv=None):
             raise ValueError("Existing state is directly under the home; move it into state/ or select --state-dir explicitly")
         executor = Executor(workspace, state_dir, config.get("worker_user"), args.local,
                             config.get("tool_timeout", 60), config.get("output_limit", 32000),
-                            max_revisions=config.get("max_revisions", 20))
+                            max_revisions=config.get("max_revisions", 0))
         limits = Limits(**config.get("limits", {})).validate()
         if args.command == "inspect":
             print(json.dumps(executor.call("read_state"), ensure_ascii=False, indent=2))
@@ -339,16 +340,21 @@ def main(argv=None):
                 instructions = resume["instructions"]
             else:
                 instructions = instruction_text(home, args.instructions, args.system_graph, prepare=False)
+            progress = Progress(sys.stderr) if args.verbose else None
+            journal = Journal(log_dir / archive_name(), observer=progress)
+            journal.start(home, resume_source=resume["source"] if resume else None)
+            executor.invocation_id = journal.directory.name
+            journal.event("configuration", model=config["model"], local=args.local, home=str(home),
+                          invocation_id=journal.directory.name,
+                          resume_source=resume["source"] if resume else None,
+                          worker_user=config.get("worker_user"), state_dir=str(state_dir),
+                          workspace=str(workspace), instructions=instructions, config=config)
+            if resume is None:
                 initialized = initialize_state(home, executor, prepared=True)
+                journal.event("state_ready", revision=initialized["revision"], invocation_id=journal.directory.name)
                 if initialized.get("retention_warning"):
                     print(initialized["retention_warning"], file=sys.stderr)
                 executor.call("prepare_workspace")
-            progress = Progress(sys.stderr) if args.verbose else None
-            journal = Journal(log_dir / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]),
-                              observer=progress)
-            journal.event("configuration", model=config["model"], local=args.local, home=str(home),
-                          worker_user=config.get("worker_user"), state_dir=str(state_dir),
-                          workspace=str(workspace), instructions=instructions, config=config)
             print(f"Records: {journal.directory}", file=sys.stderr, flush=True)
             model = OpenAIModel(config["model"], key, config.get("reasoning_effort"))
             emit = progress.line if progress is not None else print
@@ -360,6 +366,20 @@ def main(argv=None):
                 journal.event("interrupted")
                 print(f"Interrupted. Records: {journal.directory}")
                 return 130
+            try:
+                journal.finish(result["status"])
+                prune_records(log_dir, home, journal.directory, max_records,
+                              resume_source=resume["source"] if resume else None)
+            except Exception as error:
+                warning = f"Run outcome unchanged; execution-record retention failed: {type(error).__name__}: {error}"
+                try:
+                    print(warning, file=sys.stderr)
+                except (OSError, ValueError):
+                    pass
+                try:
+                    journal.event("record_retention_warning", warning=warning)
+                except (OSError, ValueError):
+                    pass
             print(json.dumps({**result, "home": str(home), "records": str(journal.directory)}))
             return 2 if result["status"] == "paused" else 0
     except (ValueError, TypeError, OSError, RuntimeError) as error:

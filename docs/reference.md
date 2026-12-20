@@ -300,7 +300,8 @@ Place these settings before `[limits]`.
 | `log_dir` | string | `<home>/records/` | Parent directory for invocation records; relative configured paths resolve from the configuration file’s directory |
 | `tool_timeout` | number | `60` | Positive, finite seconds allowed for a shell command before timeout handling |
 | `output_limit` | integer | `32000` | Positive byte limit read from each captured shell output stream for its returned result |
-| `max_revisions` | integer | `20` | Number of saved graph snapshots to retain, including the active revision; `0` keeps all; must be a nonnegative integer, not a boolean |
+| `max_revisions` | integer | `0` | Number of saved graph snapshots to retain, including the active revision; `0` keeps all; must be a nonnegative integer, not a boolean |
+| `max_records` | integer | `0` | Number of closed invocation-record directories to retain per instance in the configured log directory; `0` keeps all; must be a nonnegative integer, not a boolean |
 
 `tool_timeout` governs shell commands. On completion or timeout, the worker kills
 remaining processes in the command's process group; deliberately detached
@@ -317,11 +318,12 @@ instruction interpretation; provider/model support applies. See
 Configure this before `[limits]`:
 
 ```toml
-max_revisions = 20
+max_revisions = 0  # Unlimited; use a positive count to prune.
 ```
 
-After each successful revision commit, the worker keeps the active snapshot and
-up to 19 nearest predecessors, following revision parent links rather than file
+By default, all snapshots are retained. With a positive `max_revisions`, after
+each successful revision commit the worker keeps the active snapshot and its
+nearest predecessors up to that count, following parent links rather than file
 timestamps. It removes older generated snapshot directories under the state lock.
 `0` disables pruning. A changed setting takes effect on later saves, not on reads;
 increasing the limit cannot recover snapshots already removed.
@@ -338,6 +340,31 @@ execution records, and verbose progress. Initialization and migration warnings
 are printed to stderr.
 Cleanup is retried after the next successful save. A warning can mean only some
 older snapshots were removed, so the configured count is not a hard storage quota.
+
+### Execution-record retention
+
+Configure this before `[limits]`:
+
+```toml
+max_records = 0  # Unlimited; use a positive count to prune.
+```
+
+One records directory belongs to one `run` invocation, which can contain multiple
+cycles and graph revisions. With a positive limit, cleanup runs after the invocation
+stops or pauses. It retains the current invocation, its direct resume source, and
+the most recent eligible records for the same instance, up to the configured count.
+Creation times in Host metadata determine order, not filesystem modification times.
+
+Current and resume-source protection can exceed the count. Active invocations and
+their resume sources, records for other instances, and directories without valid
+Host-owned `record.json` metadata are left alone. Interrupted or unidentified records
+require manual review. This policy never removes graph snapshots or workspace files.
+A paused invocation that is removed can no longer be resumed from those records.
+
+Cleanup failures are printed as warnings and recorded in the current invocation
+when possible. They do not change whether the run stopped or paused. Both retention
+settings limit archive counts rather than disk usage, and neither changes explicit
+values already stored in an instance’s configuration.
 
 ### `[limits]`
 
@@ -423,6 +450,7 @@ invocation's `events.jsonl`.
 | `graph` | string | Always | Complete Turtle text for this revision |
 | `locations` | object | Always | Current file locations described below; supplied as metadata, not stored in the graph |
 | `migration_id` | string | Only on the revision created by migration | Identifies the migration transaction for Host recovery; subsequent ordinary updates omit it |
+| `invocation_id` | string | When a revision is created during a Host run | Name of the invocation-record directory that created the revision; not changed by later runs that only read it |
 | `retention_warning` | string | Only in a save result when cleanup fails after commit | The revision was saved successfully, but older snapshots could not be fully pruned; transient and not stored in revision metadata |
 
 #### Locations
@@ -835,6 +863,27 @@ A positive `human_timeout` applies only until typing begins. Noninteractive inpu
 returns `unavailable`. The model chooses what to retain from the answer.
 
 ### Records and progress
+
+New revision and invocation-record directories use the same UTC naming convention:
+
+```text
+YYYYMMDD-HHMMSS-ffffff-UUID
+```
+
+The six fractional-second digits keep names sortable within a second; the UUID
+suffix prevents collisions. Existing directory names and paths remain unchanged.
+Revision retention recognizes both dated names and existing UUID snapshot names.
+
+Each invocation has `record.json` containing `invocation_id`, `instance_home`,
+`created_at` (Unix timestamp), `status`, and `resume_source` (path or `null`).
+It starts with status `running`; a stop or pause records `stopped` or `paused` and
+adds a `finished_at` timestamp. Interrupted invocations remain marked `running`
+and are preserved for inspection. Revisions created during that invocation
+store its identifier as `invocation_id`; events identify the revision at cycle
+entry and after saves. One invocation can create several revisions or none, and
+later invocations can reuse the same revision. Initialization of active state is
+also recorded as `state_ready`. Saves outside a Host run may omit `invocation_id`.
+These links remain metadata rather than Process graph content.
 
 Each invocation prints its records directory. `events.jsonl` saves responses and
 usage, tool arguments and results, reflection prompts, cycle boundaries, and

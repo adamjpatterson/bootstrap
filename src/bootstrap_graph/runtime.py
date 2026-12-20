@@ -47,6 +47,19 @@ class Journal:
         if self.observer is not None:
             self.observer(copy.deepcopy(event))
 
+    def start(self, instance_home, resume_source=None):
+        from .worker import atomic_json
+        self.record = {"invocation_id": self.directory.name,
+                       "instance_home": str(Path(instance_home).absolute()),
+                       "created_at": time.time(), "status": "running",
+                       "resume_source": str(Path(resume_source).absolute()) if resume_source else None}
+        atomic_json(self.directory / "record.json", self.record)
+
+    def finish(self, status):
+        from .worker import atomic_json
+        self.record = {**self.record, "status": status, "finished_at": time.time()}
+        atomic_json(self.directory / "record.json", self.record)
+
     def checkpoint(self, **data):
         from .worker import atomic_json
         atomic_json(self.directory / "checkpoint.json", {**data, "state_format": 2})
@@ -138,6 +151,8 @@ class Runtime:
         self.reflection_roles = validate_reflection_roles(reflection_roles)
         self.tools = tools_for_roles(self.reflection_roles)
         self.executor = executor
+        if hasattr(executor, "invocation_id"):
+            executor.invocation_id = journal.directory.name
         self.instructions = instructions
         self.journal = journal
         self.limits = (limits or Limits()).validate()

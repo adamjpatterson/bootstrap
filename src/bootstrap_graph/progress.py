@@ -34,7 +34,7 @@ class Progress:
         prefix = f'[Cycle {cycle}]' if cycle is not None else '[Host]'
         if kind in ('cycle_started', 'cycle_resumed'):
             action = 'Resumed' if kind == 'cycle_resumed' else 'Started'
-            self.line(f'{prefix} {action} · revision {event["revision"][:8]}')
+            self.line(f'{prefix} {action} · revision {event["revision"]}')
         elif kind == 'api_requested':
             self.line(f'{prefix} API call {event["call"]} requested')
         elif kind == 'api_response':
@@ -78,10 +78,10 @@ class Progress:
                     if result.get(field + '_truncated'):
                         self.line(f'  [{field} truncated by worker]')
             elif name == 'update_state':
-                self.line(f'{prefix} Saved revision {result.get("revision", "unknown")[:8]}{elapsed}')
+                self.line(f'{prefix} Saved revision {result.get("revision", "unknown")}{elapsed}')
                 self.block('reason:', args.get('reason', ''), limit=400)
             elif name == 'read_state':
-                self.line(f'{prefix} Read revision {result.get("revision", "unknown")[:8]}{elapsed}')
+                self.line(f'{prefix} Read revision {result.get("revision", "unknown")}{elapsed}')
             elif name == 'ask_human':
                 self.line(f'{prefix} Human input: {result.get("status", "returned")}{elapsed}')
             else:

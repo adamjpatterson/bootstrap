@@ -27,6 +27,7 @@ on the actual deployment; constructing privileged launch arguments is insufficie
 
 - `src/bootstrap_graph/cli.py`: commands, input selection, initialization, migration.
 - `runtime.py`: API requests, cycle boundaries, checkpoints, and event journal.
+- `archives.py`: UTC archive naming and Host-owned record retention.
 - `executor.py` and `worker.py`: identity boundary and worker operations.
 - `worker.py`: graph validation, revision storage, and shell execution.
 - `host_graph.py`: System graph validation and bootstrap compilation.
@@ -77,9 +78,17 @@ from developed state.
 
 Prune snapshots only after a durable revision commit, under the worker state lock.
 Keep the current revision and nearest available parents; never use timestamps to
-choose ancestry. `max_revisions` is Operator-controlled (20 by default, 0 unlimited).
+choose ancestry. `max_revisions` is Operator-controlled (0/unlimited by default).
 A cleanup failure returns `retention_warning` on a successful save, not a failed
 update. Do not prune model-authored graph content, workspace files, or Host records.
+
+New archive IDs use UTC microseconds plus a UUID. Retain existing paths and support
+UUID snapshot names in pruning. Record retention is Host-side and instance-scoped;
+`max_records` defaults to 0/unlimited. Prune only identified, closed invocation
+records after stop/pause, preserving current records, direct resume sources, and
+active invocations. Unknown records are not deletion candidates. Cleanup failures
+must not change the run outcome. Keep invocation provenance in revision metadata,
+not in the editable Process graph.
 
 State format 2 stores `graph.ttl` and `metadata.json`. Migration requires explicit
 entry and instruction choices. Write a durable Host-owned intent before changing

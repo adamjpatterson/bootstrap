@@ -11,12 +11,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from rdflib import BNode, Graph, URIRef, Literal
 from rdflib.namespace import RDF, RDFS
+
+from bootstrap_graph.archives import archive_name, is_revision_name
 
 
 def parse_graph(text, base=None):
@@ -111,7 +112,7 @@ def prune_revisions(directory, revision, max_revisions):
         if path.name in keep:
             continue
         # Only generated snapshot directories belong to this policy.
-        if len(path.name) != 32 or any(c not in "0123456789abcdef" for c in path.name):
+        if not is_revision_name(path.name):
             continue
         if path.is_symlink():
             raise ValueError("Retention will not remove a revision symlink")
@@ -119,13 +120,15 @@ def prune_revisions(directory, revision, max_revisions):
             shutil.rmtree(path)
 
 
-def save_state(directory, graph, parent, reason, base_iri=None, migration_id=None, max_revisions=20):
+def save_state(directory, graph, parent, reason, base_iri=None, migration_id=None, max_revisions=0, invocation_id=None):
     if type(max_revisions) is not int or max_revisions < 0:
         raise ValueError("max_revisions must be a nonnegative integer")
-    state = validate({"format_version": 2, "revision": uuid.uuid4().hex, "parent": parent,
+    state = validate({"format_version": 2, "revision": archive_name(), "parent": parent,
                       "graph": graph, "reason": reason, "base_iri": base_iri})
     if migration_id is not None:
         state["migration_id"] = migration_id
+    if invocation_id is not None:
+        state["invocation_id"] = invocation_id
     revisions = directory / "revisions"
     revisions.mkdir(exist_ok=True, mode=0o700)
     revision = revisions / state["revision"]
@@ -190,7 +193,7 @@ def read_graph_input(request):
 
 
 def state_action(request):
-    max_revisions = request.get("max_revisions", 20)
+    max_revisions = request.get("max_revisions", 0)
     if type(max_revisions) is not int or max_revisions < 0:
         raise ValueError("max_revisions must be a nonnegative integer")
     directory = Path(request["state_dir"])
@@ -228,7 +231,7 @@ def state_action(request):
             graph.set((URIRef("urn:bootstrap:Process"), URIRef("urn:bootstrap:entryPoint"), URIRef(entry_text)))
             return save_state(directory, graph.serialize(format="turtle", base=metadata.get("base_iri")),
                               metadata["revision"], "Explicit migration to graph-defined entry", metadata.get("base_iri"),
-                              migration_id=request["migration_id"], max_revisions=max_revisions)
+                              migration_id=request["migration_id"], max_revisions=max_revisions, invocation_id=request.get("invocation_id"))
         if action == "initialize":
             if current.is_symlink() and not current.exists():
                 raise ValueError("Active state link is broken; inspect and repair it before initializing")
@@ -236,7 +239,7 @@ def state_action(request):
                 return load_state(current)
             initial = read_graph_input(request)
             return save_state(directory, initial["graph"], None, "initial import", initial["base_iri"],
-                              max_revisions=max_revisions)
+                              max_revisions=max_revisions, invocation_id=request.get("invocation_id"))
         if not current.exists():
             raise ValueError("State has not been initialized")
         state = load_state(current)
@@ -277,7 +280,7 @@ def state_action(request):
         else:
             graph_text = state["graph"]
         return save_state(directory, graph_text, state["revision"], args["reason"], state.get("base_iri"),
-                          max_revisions=max_revisions)
+                          max_revisions=max_revisions, invocation_id=request.get("invocation_id"))
 
 
 def shell_action(request):

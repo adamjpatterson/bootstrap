@@ -131,7 +131,8 @@ api_key_env = "OPENAI_API_KEY"
 reasoning_effort = "medium"
 worker_user = "bootstrap-worker"
 log_dir = "/var/log/bootstrap-graph/boundary-test"
-max_revisions = 20
+max_revisions = 0
+max_records = 0
 
 [limits]
 max_cycles = 2
@@ -146,7 +147,8 @@ EOF
 
 `worker_user` selects the account for tool execution. `log_dir` keeps automatic
 records outside the worker's reach. `max_revisions` limits saved graph snapshots;
-`0` keeps all of them. Call limits apply per invocation. See the
+`max_records` limits invocation records. Both default to `0`, keeping all archives.
+Call limits apply per invocation. See the
 [configuration reference](reference.md#configuration) for every setting.
 
 ## 5. Initialize and review the inputs

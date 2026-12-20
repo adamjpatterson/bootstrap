@@ -9,7 +9,8 @@ reflection_roles = ["user"]  # Allowed roles for model-authored reflection promp
 # log_dir = "records"
 tool_timeout = 60
 output_limit = 32000
-max_revisions = 20  # Includes the active revision; 0 keeps all snapshots.
+max_revisions = 0  # Unlimited snapshots; positive values include the active revision.
+max_records = 0  # Unlimited invocation records.
 
 [limits]
 max_cycles = 2

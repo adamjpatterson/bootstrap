@@ -10,7 +10,8 @@ from pathlib import Path
 
 class Executor:
     def __init__(self, workspace, state_dir, worker_user=None, local=False,
-                 timeout=60, output_limit=32000, max_revisions=20):
+                 timeout=60, output_limit=32000, max_revisions=0):
+        self.invocation_id = None
         self.worker_user = worker_user
         self.workspace = Path(workspace).absolute()
         self.state_dir = Path(state_dir).absolute()
@@ -52,7 +53,7 @@ class Executor:
         request = {"action": action, "arguments": arguments or {},
                    "workspace": str(self.workspace), "state_dir": str(self.state_dir),
                    "timeout": self.timeout, "output_limit": self.output_limit,
-                   "max_revisions": self.max_revisions, **extra}
+                   "max_revisions": self.max_revisions, "invocation_id": self.invocation_id, **extra}
         # Launch from a trusted directory, not a worker-selected cwd.
         result = subprocess.run(self.command, input=json.dumps(request), text=True,
                                 capture_output=True, env=self.environment, cwd="/",
