@@ -14,7 +14,8 @@ from importlib.resources import files
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-from .cli import absolute, atomic_write, instance_lock, main, validate_configuration
+from .cli import absolute, atomic_write, instance_lock, main, validate_configuration, prepare_inputs, reject_pending_migration
+from .configuration import FIELDS, preview
 from .executor import Executor
 from .interaction import Interaction
 from .viewer import render
@@ -82,9 +83,32 @@ class Panel:
     def arguments(self, command):
         return [command, '--home', str(self.home), *(['--local'] if self.local else [])]
 
-    def initialize(self, purpose=None):
+    def initialize(self, purpose=None, text=None, expected=None):
         with self.lock:
             self.idle()
+            if text is not None:
+                preview(text)
+                self.home.mkdir(parents=True, exist_ok=True, mode=0o755)
+                with instance_lock(self.home):
+                    reject_pending_migration(self.home)
+                    current = self.configuration()
+                    if current['digest'] != expected:
+                        raise ValueError('Configuration changed on disk; reload before initializing')
+                    if current['exists'] and text != current['text']:
+                        raise ValueError('Save configuration before initializing missing inputs; existing files are preserved')
+                    if purpose and not current['purpose_available']:
+                        raise ValueError('Starting purpose requires a new starting graph and no active state')
+                    if purpose is not None and (not isinstance(purpose, str) or not purpose.strip()):
+                        raise ValueError('Purpose must not be empty')
+                    config = tomllib.loads(text)
+                    executor = self.configured_executor(config)
+                    if not current['exists'] and ((self.home/'runtime.toml').exists() or (self.home/'runtime.toml').is_symlink()):
+                        raise ValueError('runtime.toml exists but is not a readable configuration file')
+                    if not current['exists']:
+                        atomic_write(self.home/'runtime.toml', text.encode('utf-8'))
+                    prepare_inputs(self.home, executor, purpose=purpose)
+                self.changed()
+                return
             args = self.arguments('init')
             if purpose:
                 args += ['--purpose', purpose]
@@ -95,7 +119,26 @@ class Panel:
     def configuration(self):
         path = self.home/'runtime.toml'
         text = path.read_text(encoding='utf-8') if path.is_file() else ''
-        return {'text': text, 'digest': digest(text)}
+        draft = text if path.is_file() else files('bootstrap_graph').joinpath('templates/runtime.example.toml').read_text(encoding='utf-8')
+        names = ['runtime.toml', 'bootstrap.md', 'system.ttl', 'initial-graph.ttl']
+        legacy = (self.home/'instructions.md').is_file() and not (self.home/'system.ttl').exists()
+        if legacy:
+            names = ['runtime.toml', 'instructions.md', 'initial-graph.ttl']
+        inventory = [{'name': name, 'status': 'existing' if (self.home/name).is_file()
+                      else 'unusable' if (self.home/name).exists() or (self.home/name).is_symlink() else 'missing'} for name in names]
+        active = (self.home/'state/current').exists() or (self.home/'state/current').is_symlink()
+        ready = all(item['status'] == 'existing' or (item['name'] == 'initial-graph.ttl' and active) for item in inventory)
+        result = {'text': text, 'draft_text': draft, 'digest': digest(text), 'exists': path.is_file(),
+                  'fields': FIELDS, 'inventory': inventory, 'ready': ready,
+                  'purpose_available': not active and not (self.home/'initial-graph.ttl').exists() and not (self.home/'initial-graph.ttl').is_symlink()}
+        result['revision'] = digest(text + json.dumps(inventory) + str(active))
+        try:
+            result['values'] = preview(draft)['values']
+        except (ValueError, TypeError, AttributeError) as error:
+            result['values'] = None
+            result['ready'] = False
+            result['form_error'] = str(error)
+        return result
 
     def save_configuration(self, text, expected):
         if not isinstance(text, str):
@@ -115,11 +158,13 @@ class Panel:
         text = self.configuration()['text']
         return tomllib.loads(text) if text else {}
 
-    def executor(self):
-        config = self.settings()
+    def configured_executor(self, config):
         return Executor(self.home/config.get('workspace', 'work'), self.home/'state',
                         config.get('worker_user'), self.local, config.get('tool_timeout', 60),
                         config.get('output_limit', 32000), max_revisions=config.get('max_revisions', 0))
+
+    def executor(self):
+        return self.configured_executor(self.settings())
 
     def state(self):
         # Current state is always read by the configured worker, including root deployments.
@@ -225,7 +270,9 @@ class Panel:
                     if isinstance(result, dict) and result.get('revision'):
                         revision = result['revision']
                         break
-            return {**snapshot, 'home': str(self.home), 'homes': sorted(self.homes),
+            configuration = self.configuration()
+            return {**snapshot, 'configuration_revision': configuration['revision'],
+                    'inputs_ready': configuration['ready'], 'home': str(self.home), 'homes': sorted(self.homes),
                     'active': active, 'exit_code': self.exit_code, 'revision': revision,
                     'local': self.local}
 
@@ -336,9 +383,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             route, query = self.route()
-            if route in ('', 'app.js', 'activity-table.js', 'style.css'):
+            if route in ('', 'app.js', 'activity-table.js', 'config-editor.js', 'style.css'):
                 name = {'': 'index.html'}.get(route, route)
-                content_type = {'index.html': 'text/html', 'app.js': 'text/javascript', 'activity-table.js': 'text/javascript', 'style.css': 'text/css'}[name]
+                content_type = {'index.html': 'text/html', 'app.js': 'text/javascript', 'activity-table.js': 'text/javascript', 'config-editor.js': 'text/javascript', 'style.css': 'text/css'}[name]
                 self.send(files('bootstrap_graph').joinpath('web_assets', name).read_bytes(), content_type+'; charset=utf-8')
             elif route == 'api/stream':
                 self.stream()
@@ -383,7 +430,10 @@ class Handler(BaseHTTPRequestHandler):
                 if route == 'api/select':
                     panel.select(data.get('home'))
                 elif route == 'api/init':
-                    panel.initialize(data.get('purpose'))
+                    panel.initialize(data.get('purpose'), data.get('text'), data.get('digest'))
+                elif route == 'api/config/preview':
+                    self.send(preview(data.get('text'), data.get('values')))
+                    return
                 elif route == 'api/config':
                     panel.save_configuration(data.get('text'), data.get('digest'))
                     panel.changed()

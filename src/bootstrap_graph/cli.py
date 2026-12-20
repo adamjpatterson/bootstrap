@@ -2,6 +2,7 @@
 import argparse
 import fcntl
 import json
+import math
 import os
 import sys
 import tempfile
@@ -129,6 +130,21 @@ def prepare_purpose(home, executor, source, purpose):
     atomic_write(seed, initial["graph"].encode("utf-8"))
 
 
+def prepare_inputs(home, executor, *, purpose=None, graph=None, instructions=None, system_graph=None):
+    """Prepare missing inputs under the caller's instance lock, without active state."""
+    if purpose is not None:
+        if not isinstance(purpose, str) or not purpose.strip():
+            raise ValueError("Purpose must not be empty")
+        prepare_purpose(home, executor, graph, purpose)
+    instruction_text(home, instructions, system_graph)
+    seed = home / "initial-graph.ttl"
+    if not (seed.exists() or seed.is_symlink()):
+        source = absolute(graph) if graph is not None else template_path("graph.ttl")
+        initial = executor.call("read_graph_input", graph_path=str(source))
+        atomic_write(seed, initial["graph"].encode("utf-8"))
+    return seed
+
+
 def atomic_write(target, data):
     descriptor, temporary = tempfile.mkstemp(prefix=".pending-", dir=target.parent)
     try:
@@ -238,6 +254,16 @@ def validate_configuration(config):
     unknown = config.keys() - allowed
     if unknown:
         raise ValueError("Unknown configuration fields: " + ", ".join(sorted(unknown)))
+    for name in ("model", "api_key_env", "reasoning_effort", "worker_user", "workspace", "log_dir"):
+        if name in config and (not isinstance(config[name], str) or not config[name].strip()):
+            raise ValueError(f"{name} must be nonempty text")
+    timeout = config.get("tool_timeout", 60)
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("tool_timeout must be positive and finite")
+    output_limit = config.get("output_limit", 32000)
+    if type(output_limit) is not int or output_limit <= 0:
+        raise ValueError("output_limit must be a positive integer")
+    validate_count(config.get("max_revisions", 0), "max_revisions")
     base_url = resolve_base_url(config.get("base_url"))
     max_records = validate_count(config.get("max_records", 0), "max_records")
     reflection_roles = validate_reflection_roles(config.get("reflection_roles", ["user"]))
@@ -331,14 +357,8 @@ def main(argv=None, *, interface=None):
         if args.command == "init":
             with instance_lock(home):
                 reject_pending_migration(home)
-                if args.purpose is not None:
-                    prepare_purpose(home, executor, args.graph, args.purpose)
-                instruction_text(home, args.instructions, args.system_graph)
-                seed = home / "initial-graph.ttl"
-                if not (seed.exists() or seed.is_symlink()):
-                    source = absolute(args.graph) if args.graph is not None else template_path("graph.ttl")
-                    initial = executor.call("read_graph_input", graph_path=str(source))
-                    atomic_write(seed, initial["graph"].encode("utf-8"))
+                seed = prepare_inputs(home, executor, purpose=args.purpose, graph=args.graph,
+                                      instructions=args.instructions, system_graph=args.system_graph)
             report(json.dumps({"home": str(home), "initial_graph": str(seed)}))
             return 0
         if args.command == "adopt-system-graph":
