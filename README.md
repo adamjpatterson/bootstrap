@@ -174,8 +174,14 @@ bootstrap-graph run --local --home .bootstrap
 After you have used `init` and reviewed the generated files, `run` loads the
 **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and settings from the instance directory and begins making
 model requests. On the first run, it creates the working **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** from
-`initial-graph.ttl`. Later normal runs start a new cycle from the saved **Process graph**. Missing
-required input files produce an error directing you to run `init`.
+`initial-graph.ttl` in `.bootstrap/state/current/graph.ttl`. Later normal runs start a new cycle from the saved **Process graph**; hence, editing
+`initial-graph.ttl` won’t change it. Changes to
+**[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)**
+take effect on the next fresh run (resuming a paused run uses its original
+instructions).
+
+The terminal prints the path to that run’s records directory when it starts and a
+final status when it ends, so you can inspect what happened.
 
 The `--local` argument executes tools as your current Linux user and is intended
 for controlled tests;
@@ -189,9 +195,23 @@ continue into another cycle or stop.
 
 #### See what is happening
 
-You can add the `--verbose` argument to see cycle, API, and tool activity as it
-happens. The terminal prints the records directory when the run starts and a final
-status when it ends, so you can inspect what happened.
+You can add the `--verbose` argument to see live cycle, API, and tool activity as it
+happens.
+
+You can open `.bootstrap/state/current/graph.ttl` to read the instance’s current
+**Process graph**, including its instructions and retained knowledge. When the
+model saves a change with `update_state`, the application saves a new revision
+and switches to it only after the save succeeds.
+
+Saved graph revisions are stored in `.bootstrap/state/revisions/`. Execution
+records, including logs and checkpoints, are stored in `.bootstrap/records/`.
+Their directory names include a UTC date and time plus a unique suffix, so you
+can tell them apart and find them chronologically.
+
+By default, the application keeps all graph revisions and execution records.
+You can limit how many it keeps with `max_revisions` and `max_records` in
+`runtime.toml`. The [retention settings](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#revision-retention)
+explain how each limit works.
 
 ### Resume the instance
 
@@ -208,16 +228,16 @@ run’s directory as the `--resume` argument:
 
 ```bash
 bootstrap-graph run --local --home .bootstrap \
-  --resume .bootstrap/records/INVOCATION
+  --resume ".bootstrap/records/<invocation>"
 ```
 
-You need to replace `.bootstrap/records/INVOCATION` with the records path printed
+You need to replace `.bootstrap/records/<invocation>` with the records path printed
 for the paused run. Resume restores that cycle’s original
 **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)**
 and does not repeat completed tool calls. The
 **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)**
 checks that the pause supports resuming and that the saved graph has not changed.
-Each invocation has a new call allowance; if an input-size limit caused the pause,
+Each invocation has a new call allowance; if an input-size limit (i.e., the `max_input_bytes` under `[limits]` in `runtime.toml`) caused the pause,
 you may need to adjust that limit before resuming.
 
 You do not need `--resume` after a normally completed cycle. A regular `run`
@@ -248,25 +268,6 @@ the instance runs. State, workspace, and record locations can be overridden.
 ├── work/                    Default shell workspace
 └── records/                 Logs and checkpoints for each invocation
 ```
-
-`init` creates the input files in your instance directory. You can edit them
-before running the instance. Running `init` again preserves existing files.
-
-The first run uses `initial-graph.ttl` to create the working
-**[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**
-at `state/current/graph.ttl`. Later runs use that saved graph, so editing
-`initial-graph.ttl` won’t change it. Changes to
-**[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)**
-take effect on the next fresh run; resuming a paused run uses its original
-instructions.
-
-You can see an existing instance’s current process and knowledge in
-`state/current/graph.ttl`. The model normally saves changes through `update_state`, which
-activates each saved graph atomically. New revision and record directories use
-UTC date-time names with unique suffixes. Both histories are retained without
-limit by default. You can set `max_revisions` and `max_records` in `runtime.toml`
-to limit them independently. The [retention settings](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#revision-retention)
-section explains both policies.
 
 ## Read more
 
