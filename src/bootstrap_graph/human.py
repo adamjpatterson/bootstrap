@@ -2,6 +2,7 @@
 import codecs
 import os
 import select
+import subprocess
 import sys
 import termios
 import time
@@ -22,6 +23,26 @@ def ask_human(question, timeout=0, stdin=None, stdout=None):
                 except ImportError:
                     pass
                 answer = input("> ")
+            elif stdout.isatty():
+                # Bash readline uses the terminal on stderr even when stdout is
+                # a JSON pipe. This fixed script reads text; it never executes it.
+                descriptor = stdin.fileno()
+                original = termios.tcgetattr(descriptor)
+                try:
+                    result = subprocess.run(
+                        ["/bin/bash", "--noprofile", "--norc", "-c",
+                         'IFS= read -er -p "> " answer || exit 1\nprintf "%s" "$answer"'],
+                        stdin=stdin, stdout=subprocess.PIPE, stderr=stdout, text=True,
+                        env={"LANG": "C.UTF-8", "TERM": os.environ.get("TERM", "dumb"),
+                             "INPUTRC": "/dev/null"},
+                        cwd="/", close_fds=True, check=False)
+                finally:
+                    termios.tcsetattr(descriptor, termios.TCSANOW, original)
+                if result.returncode == 1:
+                    return {"status": "unavailable", "answer": None}
+                if result.returncode != 0:
+                    raise RuntimeError(f"Terminal input exited with status {result.returncode}")
+                answer = result.stdout
             else:
                 print("> ", file=stdout, end="", flush=True)
                 line = stdin.readline()

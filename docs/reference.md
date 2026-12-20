@@ -707,7 +707,8 @@ successful tool invocation reporting that status, not an `ok: false` error.
 | `timeout` | No typing began before the configured timeout |
 | `unavailable` | No interactive terminal, or input was closed/skipped |
 
-With the default `human_timeout = 0`, input waits for Enter. Ctrl-D on an empty
+With the default `human_timeout = 0`, you can edit your answer with the arrow keys
+and press Enter to send it, including when using `--json`. Ctrl-D on an empty
 line skips the question. A positive timeout applies until typing begins; afterward
 the human can finish typing and press Enter without that deadline. The answer
 enters the current conversation. It is not saved in the graph automatically.
