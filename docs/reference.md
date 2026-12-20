@@ -68,8 +68,8 @@ bootstrap-graph run --local --home .bootstrap --verbose
 ```
 
 Loads Host instructions and configuration, initializes missing Process state,
-and begins model requests. Missing inputs are set up automatically if `init`
-was skipped. Existing active state is preserved; later normal invocations start
+and begins model requests. Run `init` and review the inputs first; missing
+configuration or instructions are errors and are not recreated. Existing active state is preserved; later normal invocations start
 fresh context from the saved Process graph. Editing `initial-graph.ttl` does not
 replace active state.
 
@@ -174,7 +174,8 @@ The rejected combinations listed below are errors.
 | `--home PATH` | `.bootstrap` | Instance home; all commands |
 | `--config PATH` | `<home>/runtime.toml` | Select an Operator configuration file directly; all commands; explicit files must exist and are not copied |
 | `--local` | Not set | Run worker operations as the current user; refuses root and cannot be combined with configured `worker_user` |
-| `--graph PATH` | See [starting graph selection](#starting-graph-selection) | External initial Process graph; `init` uses it only when the starting copy is missing, and `run` only when active state is absent; read as the worker |
+| `--purpose TEXT` | Starting graph’s purpose | Set the initial `q:Purpose` description with `init` only; requires no existing seed or active state |
+| `--graph PATH` | See [starting graph selection](#starting-graph-selection) | External initial Process graph for `init` only, used when the starting copy is missing; read as the worker |
 | `--system-graph PATH` | See [instruction selection](#instruction-selection) | Explicit Host graph for `init`, `run`, or `adopt-system-graph` |
 | `--instructions PATH` | Existing legacy file when selected | Explicit legacy Markdown instructions for `init`, `run`, or `migrate` |
 | `--entry-point IRI` | Required for `migrate` | Absolute IRI of the existing operation to use after legacy migration; only `migrate` |
@@ -215,31 +216,59 @@ source is `--graph`, then `graph.ttl` in the working directory, then the bundled
 default. The worker reads and validates external sources before the Host writes
 the starting copy. Its base declaration preserves the meaning of relative IRIs.
 
-For `run`, existing active state always wins. If state is absent, selection is
-`--graph`, then the home's `initial-graph.ttl`, then a local `graph.ttl`, then the
-bundled default. Host-owned starting text is passed to the worker for validation
-and initialization. Missing or invalid selected sources fail rather than silently
-using another source.
+For `run`, existing active state always wins. If state is absent, the reviewed
+`<home>/initial-graph.ttl` is required. The Host passes its text to the worker for
+validation and initialization. There is no fallback to local or bundled templates.
+`--graph` is rejected by `run`; select it during `init` instead. A missing seed
+does not prevent running existing active state and is not recreated.
+
+### Initial purpose
+
+Set an initial purpose while preparing inputs:
+
+```bash
+bootstrap-graph init --local --home .instances/research \
+  --purpose "Investigate how graph revisions support continued inquiry."
+```
+
+Review the prepared inputs, then use `run` without `--purpose`:
+
+```bash
+bootstrap-graph run --local --home .instances/research
+```
+
+`--purpose` replaces the `rdfs:comment`
+on `urn:bootstrap:Purpose` in the starting graph, retaining its other properties.
+The text is stored as an RDF literal. Custom starting graphs must define that
+subject. The model can revise it afterward.
+
+The option rejects empty text, an existing `initial-graph.ttl`, or existing active
+state, including state selected with `--state-dir`. It is available only with
+`init`. Afterward, edit the prepared graph directly to change its purpose before
+running.
 
 ### Instruction selection
 
 An explicit `--system-graph` or `--instructions` selects that source for the
-invocation; a missing instance copy is created, but an existing one is not replaced.
+invocation. During `init`, a missing instance copy is created; existing copies
+are preserved. During `run`, no input copies are created.
 Without an explicit source, an existing home `system.ttl` wins over legacy
-`instructions.md`. New instances otherwise use a local `system.ttl`, then a local
+`instructions.md`. During `init`, new instances otherwise use a local `system.ttl`, then a local
 legacy `instructions.md`, then the bundled `system.ttl`.
 
-Graph-form instructions use the home's `bootstrap.md`; a missing copy is created
-from the package, without a working-directory override. Invalid or broken
-selected files are errors. Use `adopt-system-graph` for persistent replacement
+Graph-form instructions use the home's `bootstrap.md`. `init` creates a missing
+copy from the package, without a working-directory override. `run` requires that
+copy and prepared Host instructions; it does not select local or bundled defaults.
+Invalid or broken selected files are errors. Use `adopt-system-graph` for persistent replacement
 of an existing Host graph. See [Host and Process instructions](#host-and-process-instructions).
 
 ## Configuration
 
-Each instance normally uses `<home>/runtime.toml`. `init` and a first normal `run`
-copy a local `runtime.example.toml` if available, otherwise the packaged default,
-when configuration is missing. An explicit `--config` is used directly and must
-exist. Resume requires an existing configuration rather than creating one.
+Each instance normally uses `<home>/runtime.toml`. When configuration is missing,
+`init` copies a local `runtime.example.toml` if available, otherwise the packaged
+default. An explicit `--config` is used directly and must
+exist. `run`, including resume, requires an existing configuration rather than
+creating one.
 
 Review [runtime.example.toml](../src/bootstrap_graph/templates/runtime.example.toml)
 before execution. **The example selects values; it is not a list of built-in

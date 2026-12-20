@@ -107,6 +107,7 @@ class ResumeTests(unittest.TestCase):
                           Limits(max_calls_per_cycle=1, min_call_interval=0), emit=lambda t: None)
         runtime.run()
         graph.unlink()
+        (work/'instance').mkdir()
         config = work/'runtime.toml'
         config.write_text('model="test-model"\n[limits]\nmin_call_interval=0\n')
         model = ScriptedModel([response(finish(False))])

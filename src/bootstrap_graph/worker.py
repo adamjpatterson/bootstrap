@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from rdflib import BNode, Graph, URIRef, Literal
-from rdflib.namespace import RDF
+from rdflib.namespace import RDF, RDFS
 
 
 def parse_graph(text, base=None):
@@ -114,6 +114,19 @@ def read_graph_input(request):
         graph_path = Path(request["graph_path"])
         graph = graph_path.read_text(encoding="utf-8")
         base = graph_path.absolute().as_uri()
+    purpose = request.get("purpose")
+    if purpose is not None:
+        current = Path(request["state_dir"]) / "current"
+        if current.exists() or current.is_symlink():
+            raise ValueError("--purpose cannot replace existing active state")
+        if not isinstance(purpose, str) or not purpose.strip():
+            raise ValueError("Purpose must not be empty")
+        parsed = parse_graph(graph, base=base)
+        subject = URIRef("urn:bootstrap:Purpose")
+        if not any(parsed.triples((subject, None, None))):
+            raise ValueError("Starting graph must define urn:bootstrap:Purpose")
+        parsed.set((subject, RDFS.comment, Literal(purpose)))
+        graph = parsed.serialize(format="turtle", base=base)
     graph = f"@base <{base}> .\n" + graph
     validate({"graph": graph, "base_iri": base})
     return {"graph": graph, "base_iri": base}

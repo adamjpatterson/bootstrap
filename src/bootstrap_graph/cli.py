@@ -31,6 +31,7 @@ def parser():
     result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
     result.add_argument("--workspace", type=Path, help="Shell workspace (default: <home>/work)")
     result.add_argument("--graph", type=Path, help="Initial graph file; defaults to a local or bundled graph.ttl")
+    result.add_argument("--purpose", help="Initial purpose for a new instance (init only)")
     result.add_argument("--entry-point", help="Absolute operation IRI for an explicit legacy migration")
     instruction_source = result.add_mutually_exclusive_group()
     instruction_source.add_argument("--instructions", type=Path, help="Use legacy Markdown instructions")
@@ -42,15 +43,17 @@ def parser():
     return result
 
 
-def instruction_text(home, source=None, system_source=None):
+def instruction_text(home, source=None, system_source=None, prepare=True):
     system_target = home / "system.ttl"
     legacy_target = home / "instructions.md"
     if system_source is not None:
-        return system_graph_text(home, absolute(system_source))
+        return system_graph_text(home, absolute(system_source), prepare=prepare)
     if source is None:
         if system_target.exists() or system_target.is_symlink():
-            return system_graph_text(home, system_target)
+            return system_graph_text(home, system_target, prepare=prepare)
         if not (legacy_target.exists() or legacy_target.is_symlink()):
+            if not prepare:
+                raise ValueError("Missing prepared Host instructions; run init first")
             local_system = Path.cwd() / "system.ttl"
             local_legacy = Path.cwd() / "instructions.md"
             if local_system.exists() or local_system.is_symlink():
@@ -67,25 +70,27 @@ def instruction_text(home, source=None, system_source=None):
     text = path.read_text(encoding="utf-8")
     if not text.strip():
         raise ValueError("Runtime instructions must not be empty")
-    if not target.exists():
+    if prepare and not target.exists():
         atomic_write(target, text.encode("utf-8"))
     return text
 
 
-def system_graph_text(home, source, replace=False):
+def system_graph_text(home, source, replace=False, prepare=True):
     text = source.read_text(encoding="utf-8")
     bootstrap = home / "bootstrap.md"
+    if not prepare and not bootstrap.is_file():
+        raise ValueError("Missing prepared bootstrap.md; run init first")
     bootstrap_source = bootstrap if bootstrap.exists() or bootstrap.is_symlink() else BOOTSTRAP_TEMPLATE
     instructions = compile_host_graph(text, bootstrap=bootstrap_source)
-    if not (bootstrap.exists() or bootstrap.is_symlink()):
+    if prepare and not (bootstrap.exists() or bootstrap.is_symlink()):
         atomic_write(bootstrap, bootstrap_source.read_bytes())
     target = home / "system.ttl"
-    if replace or not (target.exists() or target.is_symlink()):
+    if prepare and (replace or not (target.exists() or target.is_symlink())):
         atomic_write(target, text.encode("utf-8"))
     return instructions
 
 
-def initialize_state(home, executor, source=None):
+def initialize_state(home, executor, source=None, prepared=False):
     """Expose the starting graph without privileged reads of external graph files."""
     seed = home / "initial-graph.ttl"
     state = executor.call("read_state_optional")
@@ -97,12 +102,24 @@ def initialize_state(home, executor, source=None):
             state = executor.call("initialize", graph_text=seed.read_text(encoding="utf-8"),
                                   base_iri=seed.absolute().as_uri())
         else:
+            if prepared:
+                raise ValueError("Missing prepared initial-graph.ttl; run init first")
             state = executor.call("initialize", graph_path=str(template_path("graph.ttl")))
-    if state.get("parent") is None and not (seed.exists() or seed.is_symlink()):
+    if not prepared and state.get("parent") is None and not (seed.exists() or seed.is_symlink()):
         # Copy validated worker-returned text, not the external source with Host privileges.
         # This also recovers a failed input-copy write after the initial state committed.
         atomic_write(seed, state["graph"].encode("utf-8"))
     return state
+
+
+def prepare_purpose(home, executor, source, purpose):
+    """Create a purpose-specific seed without replacing existing inputs or state."""
+    seed = home / "initial-graph.ttl"
+    if seed.exists() or seed.is_symlink():
+        raise ValueError("--purpose requires a new starting graph; initial-graph.ttl already exists")
+    source = absolute(source) if source is not None else template_path("graph.ttl")
+    initial = executor.call("read_graph_input", graph_path=str(source), purpose=purpose)
+    atomic_write(seed, initial["graph"].encode("utf-8"))
 
 
 def atomic_write(target, data):
@@ -209,6 +226,13 @@ def migrate_instance(home, executor, source, entry_point):
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
+        if args.purpose is not None:
+            if args.command != "init":
+                raise ValueError("--purpose is only available with init")
+            if not args.purpose.strip():
+                raise ValueError("Purpose must not be empty")
+        if args.command == "run" and args.graph is not None:
+            raise ValueError("--graph is an init input; run init --graph first")
         if args.resume and args.command != "run":
             raise ValueError("--resume is only available with run")
         if args.entry_point and args.command != "migrate":
@@ -223,13 +247,15 @@ def main(argv=None):
             raise ValueError("adopt-system-graph requires a Host graph, not --instructions")
         home = absolute(args.home)
         config_path = absolute(args.config) if args.config else home / "runtime.toml"
-        if args.command in ("init", "run") and not args.config and not args.resume and not config_path.exists() and not config_path.is_symlink():
+        if args.command == "init" and not args.config and not config_path.exists() and not config_path.is_symlink():
             home.mkdir(parents=True, exist_ok=True, mode=0o755)
             with instance_lock(home):
                 reject_pending_migration(home)
                 if not config_path.exists() and not config_path.is_symlink():
                     template = template_path("runtime.example.toml")
                     atomic_write(config_path, template.read_bytes())
+        if args.command == "run" and not config_path.is_file():
+            raise ValueError(f"Missing prepared configuration: {config_path}; run init first")
         config = tomllib.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() or config_path.is_symlink() else {}
         if args.config and not config_path.exists():
             raise ValueError(f"Configuration does not exist: {config_path}")
@@ -254,10 +280,21 @@ def main(argv=None):
         if args.command == "inspect":
             print(json.dumps(executor.call("read_state"), ensure_ascii=False, indent=2))
             return 0
-        home.mkdir(parents=True, exist_ok=True, mode=0o755)
+        if args.command == "run":
+            if not home.is_dir():
+                raise ValueError("Missing instance home; run init first")
+            if not args.resume:
+                system = home / "system.ttl"
+                legacy = home / "instructions.md"
+                if not (system.exists() or system.is_symlink() or legacy.exists() or legacy.is_symlink()):
+                    raise ValueError("Missing prepared Host instructions; run init first")
+        else:
+            home.mkdir(parents=True, exist_ok=True, mode=0o755)
         if args.command == "init":
             with instance_lock(home):
                 reject_pending_migration(home)
+                if args.purpose is not None:
+                    prepare_purpose(home, executor, args.graph, args.purpose)
                 instruction_text(home, args.instructions, args.system_graph)
                 seed = home / "initial-graph.ttl"
                 if not (seed.exists() or seed.is_symlink()):
@@ -298,9 +335,9 @@ def main(argv=None):
                 resume = load_resume(args.resume, executor, config["model"], args.local)
                 instructions = resume["instructions"]
             else:
-                instructions = instruction_text(home, args.instructions, args.system_graph)
+                instructions = instruction_text(home, args.instructions, args.system_graph, prepare=False)
+                initialize_state(home, executor, prepared=True)
                 executor.call("prepare_workspace")
-                initialize_state(home, executor, args.graph)
             progress = Progress(sys.stderr) if args.verbose else None
             journal = Journal(log_dir / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]),
                               observer=progress)

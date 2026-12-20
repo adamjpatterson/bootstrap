@@ -65,8 +65,11 @@ IRI `urn:bootstrap:entryPoint` targeting a declared Operation with one nonempty
 procedure. Remaining topology and procedures are model-editable. The Host does
 not enforce traversal or require a particular graph-development edit.
 
-`init` exposes Operator inputs without active state or API calls. `run` initializes
-missing state before execution. Preserve existing inputs and active state; seed
+`init` exposes Operator inputs without active state or API calls; `--purpose`
+is init-only. `run` requires prepared configuration and instructions, plus the
+prepared seed when state is absent. Never copy defaults or repair missing inputs
+during `run`; direct the Operator to `init`. `run` initializes missing active state
+from the reviewed seed before execution. Preserve existing inputs and active state; seed
 edits must not replace developed state. Check for missing state under the worker
 identity and distinguish absence from damaged or legacy state. Preserve source
 base IRIs when copying validated graph text. Do not reconstruct an original seed

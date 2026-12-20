@@ -38,6 +38,7 @@ class InstanceHomeTests(unittest.TestCase):
         home.mkdir(parents=True, exist_ok=True)
         (home/'runtime.toml').write_text('model="test-model"\n' + extra +
             '\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
+        self.assertEqual(self.invoke('init', home, *self.initial_inputs())[0], 0)
 
     def test_interrupted_instruction_install_can_be_retried(self):
         from bootstrap_graph.cli import instruction_text
@@ -88,7 +89,7 @@ class InstanceHomeTests(unittest.TestCase):
         with patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}), \
              patch('bootstrap_graph.cli.OpenAIModel', return_value=model), \
              patch('pathlib.Path.home', side_effect=AssertionError('No global state directory')):
-            code, output = self.invoke('run', home, *self.initial_inputs())
+            code, output = self.invoke('run', home)
         self.assertEqual(code, 0)
         result = json.loads(output.splitlines()[-1])
         self.assertEqual(Path(result['records']).parent, home/'records')
@@ -103,7 +104,7 @@ class InstanceHomeTests(unittest.TestCase):
         model = ScriptedModel([response(finish(False))])
         with patch.dict(os.environ, {'OPENAI_API_KEY':'dummy'}), \
              patch('bootstrap_graph.cli.OpenAIModel', return_value=model):
-            code, _ = self.invoke('run', home, *self.initial_inputs())
+            code, _ = self.invoke('run', home)
         self.assertEqual(code, 0)
         self.assertTrue((home/'task-files').is_dir())
         self.assertFalse((home/'work').exists())
@@ -114,7 +115,7 @@ class InstanceHomeTests(unittest.TestCase):
         model = ScriptedModel([response(tool('shell', {'command': 'printf once >> marker'}))])
         with patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}), \
              patch('bootstrap_graph.cli.OpenAIModel', return_value=model):
-            code, output = self.invoke('run', home, *self.initial_inputs())
+            code, output = self.invoke('run', home)
         self.assertEqual(code, 2)
         old_records = Path(json.loads(output.splitlines()[-1])['records'])
         moved = self.root/'relocated'
@@ -138,15 +139,16 @@ class InstanceHomeTests(unittest.TestCase):
         self.assertEqual(executor.call('read_state'), state)
         self.assertFalse((home/'state/current').exists())
 
-    def test_first_run_copies_template_and_starts_then_preserves_existing_files(self):
+    def test_init_copies_template_then_run_preserves_existing_files(self):
         template = self.root/'runtime.example.toml'
         template.write_text('model="test-model"\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
         home = self.root/'new-instance'
         with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
              patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}):
+            self.assertEqual(self.invoke('init', home, *self.initial_inputs())[0], 0)
             model = ScriptedModel([response(finish(False))])
             with patch('bootstrap_graph.cli.OpenAIModel', return_value=model):
-                code, _ = self.invoke('run', home, *self.initial_inputs())
+                code, _ = self.invoke('run', home)
             self.assertEqual(code, 0)
             self.assertEqual(len(model.requests), 1)
             self.assertEqual((home/'runtime.toml').read_bytes(), template.read_bytes())
@@ -180,7 +182,8 @@ class InstanceHomeTests(unittest.TestCase):
         with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
              patch.dict(os.environ, {'OPENAI_API_KEY':'dummy-not-a-key'}), \
              patch('bootstrap_graph.cli.OpenAIModel', return_value=model):
-            code, _ = self.invoke('run', home, *self.initial_inputs())
+            self.assertEqual(self.invoke('init', home, *self.initial_inputs())[0], 0)
+            code, _ = self.invoke('run', home)
         self.assertEqual(code, 0)
         self.assertEqual((home/'runtime.toml').read_bytes(), (TEMPLATES/'runtime.example.toml').read_bytes())
         self.assertEqual(len(model.requests), 1)
@@ -193,15 +196,15 @@ class InstanceHomeTests(unittest.TestCase):
         self.assertFalse((home/'runtime.toml').exists())
         model.assert_not_called()
 
-    def test_auto_setup_without_key_does_not_call_model(self):
+    def test_run_without_init_creates_no_inputs_or_model_calls(self):
         template = self.root/'runtime.example.toml'
         template.write_text('model="test-model"\n')
         home = self.root/'instance'
         with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
              patch.dict(os.environ, {}, clear=True), patch('bootstrap_graph.cli.OpenAIModel') as model:
-            code, _ = self.invoke('run', home, *self.initial_inputs())
+            code, _ = self.invoke('run', home)
         self.assertEqual(code, 1)
-        self.assertEqual((home/'runtime.toml').read_bytes(), template.read_bytes())
+        self.assertFalse(home.exists())
         model.assert_not_called()
 
     def test_broken_configuration_symlink_is_preserved(self):
@@ -209,7 +212,7 @@ class InstanceHomeTests(unittest.TestCase):
         home.mkdir()
         (home/'runtime.toml').symlink_to('missing.toml')
         with patch('bootstrap_graph.cli.OpenAIModel') as model:
-            code, _ = self.invoke('run', home, *self.initial_inputs())
+            code, _ = self.invoke('run', home)
         self.assertEqual(code, 1)
         self.assertTrue((home/'runtime.toml').is_symlink())
         self.assertEqual((home/'runtime.toml').readlink(), Path('missing.toml'))

@@ -40,9 +40,12 @@ class LocationTests(unittest.TestCase):
                     return response(finish(False))
             model=Model()
             stdout=io.StringIO()
+            with patch('sys.stdout', io.StringIO()):
+                self.assertEqual(main(['init', '--local', '--home', str(home), '--graph',
+                                       str(TEMPLATES/'graph.ttl'), '--instructions', str(LEGACY_INSTRUCTIONS)]), 0)
             args=['run','--local','--home',str(home),'--workspace',str(root/'task-files'),
                   '--state-dir',str(root/'saved-state'),'--log-dir',str(root/'records-elsewhere'),
-                  '--graph',str(TEMPLATES/'graph.ttl'),'--instructions',str(LEGACY_INSTRUCTIONS)]
+                  '--instructions',str(LEGACY_INSTRUCTIONS)]
             with patch.dict(os.environ,{'OPENAI_API_KEY':'dummy-not-a-key'}), \
                  patch('bootstrap_graph.cli.OpenAIModel',return_value=model), \
                  patch('sys.stdout',stdout),patch('sys.stderr',io.StringIO()):

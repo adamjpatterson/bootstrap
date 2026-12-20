@@ -111,7 +111,8 @@ environment active.
 ### Initialize the inputs
 
 ```bash
-bootstrap-graph init --local --home .bootstrap
+bootstrap-graph init --local --home .bootstrap \
+  --purpose "Investigate how graph revisions support continued inquiry."
 ```
 
 `init` creates the following Operator inputs in `.bootstrap/`:
@@ -129,6 +130,9 @@ Review and edit these files before running. Set the model and call limits in
 explains the settings. To choose a starting inquiry, edit `q:Purpose` in
 `initial-graph.ttl`.
 
+The optional `--purpose` argument sets the starting inquiry during `init`. See [initial purpose](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#initial-purpose)
+for examples. Existing starting graphs and active state are preserved.
+
 ### Run the instance
 
 Set `OPENAI_API_KEY` in your terminal environment, then run:
@@ -137,7 +141,8 @@ Set `OPENAI_API_KEY` in your terminal environment, then run:
 bootstrap-graph run --local --home .bootstrap
 ```
 
-`run` initializes missing Process state from the starting graph and begins making
+`run` requires prepared inputs. It initializes missing Process state from the
+reviewed starting graph and begins making
 model requests. Later runs start from the saved Process graph rather than
 reloading `initial-graph.ttl`. Host instructions and configuration are loaded for
 the invocation.

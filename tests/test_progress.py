@@ -121,9 +121,11 @@ class ProgressCLITests(unittest.TestCase):
             with patch.dict(os.environ, {"OPENAI_API_KEY": "dummy-not-a-key"}), \
                  patch("bootstrap_graph.cli.OpenAIModel", return_value=model), \
                  patch("sys.stdout", stdout), patch("sys.stderr", stderr):
-                self.assertEqual(main(["run", "--local", "--verbose", "--home", str(home),
+                self.assertEqual(main(["init", "--local", "--home", str(home),
                                        "--graph", str(TEMPLATES / "graph.ttl"),
                                        "--instructions", str(LEGACY_INSTRUCTIONS)]), 0)
+                stdout.seek(0); stdout.truncate()
+                self.assertEqual(main(["run", "--local", "--verbose", "--home", str(home)]), 0)
             result = json.loads(stdout.getvalue())
             self.assertEqual(result["reason"], "model_requested_stop")
             records = Path(result["records"])
@@ -145,7 +147,11 @@ class ProgressCLITests(unittest.TestCase):
                 with patch.dict(os.environ,{'OPENAI_API_KEY':'dummy-not-a-key'}), \
                      patch('bootstrap_graph.cli.OpenAIModel',return_value=model), \
                      patch('sys.stdout',stdout),patch('sys.stderr',stderr):
-                    self.assertEqual(main(args),0)
+                    self.assertEqual(main(['init', *args[1:]]),0)
+                    stdout.seek(0); stdout.truncate()
+                    run_args=['run','--local','--home',str(home)]
+                    if verbose: run_args.append('--verbose')
+                    self.assertEqual(main(run_args),0)
                 result=json.loads(stdout.getvalue())
                 self.assertEqual(result['reason'],'model_requested_stop')
                 self.assertEqual(result['calls'],2)

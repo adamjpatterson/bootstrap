@@ -38,6 +38,68 @@ class OperatorInputTests(unittest.TestCase):
             parser().parse_args(['prepare','--local'])
         self.assertEqual(stopped.exception.code,2)
 
+    def test_init_with_purpose_preserves_exact_text_without_api_calls(self):
+        from rdflib.namespace import RDFS
+        purpose = 'Investigate "quoted" ideas.\nPreserve café and \\ paths.'
+        code, output, client = self.invoke('init', '--purpose', purpose, key=False)
+        self.assertEqual(code, 0, output)
+        client.assert_not_called()
+        graph = Graph().parse(self.home/'initial-graph.ttl', format='turtle')
+        self.assertEqual(str(graph.value(URIRef('urn:bootstrap:Purpose'), RDFS.comment)), purpose)
+        self.assertFalse((self.home/'state').exists())
+
+    def test_first_run_receives_purpose_after_init(self):
+        from rdflib.namespace import RDFS
+        captured = []
+        class Model(ScriptedModel):
+            def respond(self, instructions, messages, *args):
+                captured.append(messages[0]['content'])
+                return super().respond(instructions, messages, *args)
+        self.assertEqual(self.invoke('init', '--purpose', 'Study continuity.')[0], 0)
+        model = Model([response(finish(False))])
+        code, output, _ = self.invoke('run', model=model)
+        self.assertEqual(code, 0, output)
+        graph = Graph().parse(data=captured[0], format='turtle')
+        self.assertEqual(str(graph.value(URIRef('urn:bootstrap:Purpose'), RDFS.comment)), 'Study continuity.')
+
+    def test_purpose_cannot_replace_prepared_seed(self):
+        self.assertEqual(self.invoke('init')[0], 0)
+        seed = (self.home/'initial-graph.ttl').read_bytes()
+        for command in ('init', 'run'):
+            code, output, client = self.invoke(command, '--purpose', 'Replacement')
+            self.assertEqual(code, 1, output)
+            client.assert_not_called()
+            self.assertEqual((self.home/'initial-graph.ttl').read_bytes(), seed)
+
+    def test_purpose_cannot_replace_active_state_without_seed(self):
+        self.assertEqual(self.invoke('init')[0], 0)
+        initialize_instance(self.home)
+        seed = self.home/'initial-graph.ttl'
+        seed.unlink()
+        executor = Executor(self.home/'work', self.home/'state', local=True)
+        before = executor.call('read_state')
+        code, output, _ = self.invoke('init', '--purpose', 'Replacement')
+        self.assertEqual(code, 1, output)
+        self.assertFalse(seed.exists())
+        self.assertEqual(executor.call('read_state')['revision'], before['revision'])
+
+    def test_purpose_requires_subject_in_custom_graph(self):
+        source = self.root/'custom.ttl'
+        source.write_text(process_graph())
+        code, output, _ = self.invoke('init', '--graph', str(source), '--purpose', 'New purpose')
+        self.assertEqual(code, 1, output)
+        self.assertIn('must define urn:bootstrap:Purpose', output)
+        self.assertFalse((self.home/'initial-graph.ttl').exists())
+
+    def test_purpose_rejects_empty_text_unsupported_commands_and_resume(self):
+        for command, options in [('init', ['--purpose', '  ']),
+                                 ('inspect', ['--purpose', 'Task']),
+                                 ('run', ['--purpose', 'Task', '--resume', str(self.root/'records')])]:
+            with self.subTest(command=command, options=options):
+                code, output, client = self.invoke(command, *options)
+                self.assertEqual(code, 1, output)
+                client.assert_not_called()
+
     def test_init_exposes_inputs_without_state_or_api_calls(self):
         code, output, client = self.invoke('init', key=False)
         self.assertEqual(code, 0, output)
@@ -80,7 +142,7 @@ class OperatorInputTests(unittest.TestCase):
         initialize_instance(self.home)
         current=(self.home/'state/current').readlink()
         (self.home/'initial-graph.ttl').write_text('invalid unused seed')
-        self.assertEqual(self.invoke('run','--graph',str(self.root/'missing'),model=ScriptedModel([response(finish(False))]))[0],0)
+        self.assertEqual(self.invoke('run',model=ScriptedModel([response(finish(False))]))[0],0)
         self.assertEqual((self.home/'state/current').readlink(),current)
         (self.home/'initial-graph.ttl').unlink()
         (self.home/'initial-graph.ttl').symlink_to('missing')
@@ -103,20 +165,37 @@ class OperatorInputTests(unittest.TestCase):
         graph=Graph().parse(self.home/'state/current/graph.ttl',format='turtle')
         self.assertIn((URIRef('urn:item'),URIRef('urn:source'),URIRef((self.root/'materials/doc.txt').as_uri())),graph)
 
-    def test_seed_copy_failure_retries_without_resetting_committed_state(self):
-        original=os.replace
-        def fail_seed(source,target):
-            if Path(target)==self.home/'initial-graph.ttl':
-                raise OSError('interrupted seed copy')
-            return original(source,target)
-        with patch('bootstrap_graph.cli.os.replace',side_effect=fail_seed):
-            code,output,_=self.invoke('run',model=ScriptedModel([response(finish(False))]))
-        self.assertEqual(code,1,output)
-        current=(self.home/'state/current').readlink()
-        self.assertFalse((self.home/'initial-graph.ttl').exists())
-        self.assertEqual(self.invoke('run',model=ScriptedModel([response(finish(False))]))[0],0)
-        self.assertEqual((self.home/'state/current').readlink(),current)
-        self.assertTrue((self.home/'initial-graph.ttl').is_file())
+    def test_run_rejects_missing_inputs_without_recreating_them(self):
+        for name in ('runtime.toml', 'system.ttl', 'bootstrap.md', 'initial-graph.ttl'):
+            with self.subTest(name=name):
+                self.assertEqual(self.invoke('init')[0], 0)
+                missing = self.home/name
+                missing.unlink()
+                code, output, client = self.invoke('run')
+                self.assertEqual(code, 1, output)
+                self.assertIn('run init first', output)
+                client.assert_not_called()
+                self.assertFalse(missing.exists())
+                self.assertFalse((self.home/'state/current').exists())
+
+    def test_run_preserves_active_state_without_recreating_missing_seed(self):
+        self.assertEqual(self.invoke('init')[0], 0)
+        initialize_instance(self.home)
+        seed = self.home/'initial-graph.ttl'
+        seed.unlink()
+        current = (self.home/'state/current').readlink()
+        code, output, _ = self.invoke('run', model=ScriptedModel([response(finish(False))]))
+        self.assertEqual(code, 0, output)
+        self.assertFalse(seed.exists())
+        self.assertEqual((self.home/'state/current').readlink(), current)
+
+    def test_run_rejects_unreviewed_graph_and_purpose_arguments(self):
+        self.assertEqual(self.invoke('init')[0], 0)
+        for flag, value in [('--graph', str(TEMPLATES/'graph.ttl')), ('--purpose', 'Another task')]:
+            with self.subTest(flag=flag):
+                code, output, client = self.invoke('run', flag, value)
+                self.assertEqual(code, 1, output)
+                client.assert_not_called()
 
     def test_missing_seed_is_not_reconstructed_from_a_developed_graph(self):
         self.assertEqual(self.invoke('init')[0],0)
