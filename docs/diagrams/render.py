@@ -98,36 +98,31 @@ def workflow():
 
 
 def system_instructions():
-    svg = canvas(560, 800, 'System instructions and Process entry',
-        'System instructions contain bootstrap.md followed by system.ttl. '
-        'Bootstrap instructions enter the System graph at host:Bootstrap, which reads '
-        'operating conditions and follows q:Process q:entryPoint in the editable '
-        'Process graph. The initial target is q:Orient.', background=False)
-    element(svg, 'rect', x=30, y=25, width=500, height=465, rx=12,
+    svg = canvas(560, 470, 'System instructions and Process entry',
+        'Operator-controlled System instructions contain bootstrap.md followed by '
+        'system.ttl. Bootstrap instructions enter the System graph at host:Bootstrap, '
+        'which follows q:Process q:entryPoint into the editable Process graph. '
+        'The initial target is q:Orient.', background=False)
+    element(svg, 'rect', x=30, y=10, width=500, height=285, rx=12,
             fill='#f2f6fc', stroke='#cbd5e1', stroke_width=2)
-    text(svg, 280, 52, 'System instructions', size=25, color=BLUE)
-    text(svg, 280, 83, 'Operator-controlled', size=18, color=INK)
+    text(svg, 280, 39, 'System instructions', size=27, color=BLUE)
+    text(svg, 280, 69, 'Operator-controlled', size=21, color=INK)
 
-    node(svg, 70, 105, 420, 110,
-         ['Bootstrap instructions', 'bootstrap.md', 'Enter at host:Bootstrap'])
-    arrow(svg, [(280,215),(280,270)])
-    element(svg, 'rect', x=70, y=270, width=420, height=180, rx=6,
-            fill='#edf5ff', stroke='#32658a', stroke_width=2)
-    text(svg, 280, 300, 'System graph · system.ttl', size=22)
-    text(svg, 280, 342, 'host:Bootstrap', size=24)
-    text(svg, 280, 383, ['Read operating conditions', 'Follow the Process entry point'], size=21)
+    for y, label in [(95, ['Bootstrap instructions', 'bootstrap.md']),
+                     (205, ['System graph · system.ttl', 'host:Bootstrap'])]:
+        element(svg, 'rect', x=65, y=y, width=430, height=70, rx=6,
+                fill='#edf5ff', stroke='#32658a', stroke_width=2)
+        text(svg, 280, y+35, label, size=26)
+    arrow(svg, [(280,165),(280,205)])
 
-    # This connector describes interpretation across graphs, not concatenation
-    # of the editable Process graph into the API's system instructions.
-    arrow(svg, [(280,450),(280,570)])
-    text(svg, 280, 515, 'Process entry', size=20, color=INK, background='#ffffff')
-    element(svg, 'rect', x=30, y=570, width=500, height=195, rx=12,
+    # Entry crosses into the editable graph; it is not part of system instructions.
+    arrow(svg, [(280,275),(280,340)])
+    element(svg, 'rect', x=30, y=340, width=500, height=90, rx=12,
             fill='#e6f5f2', stroke='#197b79', stroke_width=2)
-    text(svg, 280, 605, 'Process graph · model-editable', size=24, color='#145e5c')
-    text(svg, 280, 650, 'q:Process q:entryPoint', size=22)
-    arrow(svg, [(280,670),(280,695)])
-    text(svg, 280, 725, 'q:Orient (initial target)', size=22)
-    save(svg, 'system-instructions-controls.svg')
+    text(svg, 280, 385, ['Process entry point', 'q:Orient (initial target)'],
+         size=26, color='#145e5c')
+    text(svg, 280, 451, 'Model-editable', size=21, color=INK)
+    save(svg, 'system-instructions-compact.svg')
 
 
 def runtime():
