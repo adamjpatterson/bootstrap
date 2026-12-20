@@ -35,7 +35,7 @@ def parser():
     result.add_argument("--entry-point", help="Absolute operation IRI for an explicit legacy migration")
     instruction_source = result.add_mutually_exclusive_group()
     instruction_source.add_argument("--instructions", type=Path, help="Use legacy Markdown instructions")
-    instruction_source.add_argument("--system-graph", type=Path, help="Use an operator-owned Host graph")
+    instruction_source.add_argument("--system-graph", type=Path, help="Use an operator-owned System graph")
     result.add_argument("--state-dir", type=Path, help="Override <home>/state")
     result.add_argument("--log-dir", type=Path, help="Override <home>/records")
     result.add_argument("--verbose", action="store_true", help="Print live cycle, API, and tool progress to stderr")
@@ -53,7 +53,7 @@ def instruction_text(home, source=None, system_source=None, prepare=True):
             return system_graph_text(home, system_target, prepare=prepare)
         if not (legacy_target.exists() or legacy_target.is_symlink()):
             if not prepare:
-                raise ValueError("Missing prepared Host instructions; run init first")
+                raise ValueError("Missing prepared system instructions; run init first")
             local_system = Path.cwd() / "system.ttl"
             local_legacy = Path.cwd() / "instructions.md"
             if local_system.exists() or local_system.is_symlink():
@@ -244,7 +244,7 @@ def main(argv=None):
         if args.resume and args.system_graph:
             raise ValueError("Resume uses the saved instructions; omit --system-graph")
         if args.command == "adopt-system-graph" and args.instructions:
-            raise ValueError("adopt-system-graph requires a Host graph, not --instructions")
+            raise ValueError("adopt-system-graph requires a System graph, not --instructions")
         home = absolute(args.home)
         config_path = absolute(args.config) if args.config else home / "runtime.toml"
         if args.command == "init" and not args.config and not config_path.exists() and not config_path.is_symlink():
@@ -287,7 +287,7 @@ def main(argv=None):
                 system = home / "system.ttl"
                 legacy = home / "instructions.md"
                 if not (system.exists() or system.is_symlink() or legacy.exists() or legacy.is_symlink()):
-                    raise ValueError("Missing prepared Host instructions; run init first")
+                    raise ValueError("Missing prepared system instructions; run init first")
         else:
             home.mkdir(parents=True, exist_ok=True, mode=0o755)
         if args.command == "init":

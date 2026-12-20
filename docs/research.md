@@ -146,7 +146,7 @@ exploration, consolidation, or recovery from an unproductive direction.
 
 The graph could also request how its content is assigned to message roles, such
 as system, user, or assistant where the API permits. Currently the graph is a user
-message and fixed Host instructions are supplied separately. Role assignment
+message and fixed system instructions are supplied separately. Role assignment
 would be a distinct change from editing the graph's procedural content.
 
 The intended direction is broad model discretion under Operator-defined controls.

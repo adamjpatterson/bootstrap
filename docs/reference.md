@@ -31,7 +31,7 @@ model requests and do not require an API key or configured model.
 | `run` | Initialize missing Process state and start model execution, or explicitly resume a supported pause |
 | `inspect` | Print the current saved Process graph and revision metadata as JSON |
 | `migrate` | Explicitly convert legacy state with an editable bootstrap command to graph-only state |
-| `adopt-system-graph` | Install graph-form Host instructions for an existing graph-only instance |
+| `adopt-system-graph` | Install graph-form system instructions for an existing graph-only instance |
 
 ### `init`
 
@@ -49,7 +49,7 @@ Edit the inputs before the first `run`. In particular, set the model and limits
 in `runtime.toml` and choose a purpose through `q:Purpose` in `initial-graph.ttl`.
 The default purpose asks the model to investigate how its graph can support
 continued inquiry. Use `--graph` for a worker-readable external starting graph,
-`--system-graph` for a Host graph, or `--instructions` for legacy Markdown
+`--system-graph` for a System graph, or `--instructions` for legacy Markdown
 instructions. Existing starting copies are not overwritten.
 
 A different home creates independent inputs and later state:
@@ -67,7 +67,7 @@ then run:
 bootstrap-graph run --local --home .bootstrap --verbose
 ```
 
-Loads Host instructions and configuration, initializes missing Process state,
+Loads system instructions and configuration, initializes missing Process state,
 and begins model requests. Run `init` and review the inputs first; missing
 configuration or instructions are errors and are not recreated. Existing active state is preserved; later normal invocations start
 fresh context from the saved Process graph. Editing `initial-graph.ttl` does not
@@ -142,7 +142,7 @@ old tool-call history into a new graph-only cycle.
 After the state-format migration, use
 [explicit Host-graph adoption](#adopt-system-graph)
 if you want graph-form instructions. These are separate operations: adopting the
-Host graph does not migrate the editable state format or revise its process.
+System graph does not migrate the editable state format or revise its process.
 
 ### `adopt-system-graph`
 
@@ -151,15 +151,15 @@ bootstrap-graph adopt-system-graph --local --home .instances/inquiry-01 \
   --system-graph /path/to/system.ttl
 ```
 
-Requires existing graph-only state. It validates the chosen Host graph and
+Requires existing graph-only state. It validates the chosen System graph and
 atomically installs the home's `system.ttl`, creating `bootstrap.md` from the
 package if missing. It preserves an existing bootstrap, legacy `instructions.md`,
 the Process graph, revisions, and execution records. It makes no model requests.
 
 Omit `--system-graph` to use a local `system.ttl` or the bundled default. A pending
 legacy migration must be resolved first. Future fresh invocations use the adopted
-Host graph; paused invocations retain their original instructions. See
-[Host and Process instructions](#host-and-process-instructions) for their structure
+System graph; paused invocations retain their original instructions. See
+[System and Process instructions](#system-and-process-instructions) for their structure
 and [instruction selection](#instruction-selection) for source precedence.
 
 ## Command-line arguments
@@ -176,7 +176,7 @@ The rejected combinations listed below are errors.
 | `--local` | Not set | Run worker operations as the current user; refuses root and cannot be combined with configured `worker_user` |
 | `--purpose TEXT` | Starting graph’s purpose | Set the initial `q:Purpose` description with `init` only; requires no existing seed or active state |
 | `--graph PATH` | See [starting graph selection](#starting-graph-selection) | External initial Process graph for `init` only, used when the starting copy is missing; read as the worker |
-| `--system-graph PATH` | See [instruction selection](#instruction-selection) | Explicit Host graph for `init`, `run`, or `adopt-system-graph` |
+| `--system-graph PATH` | See [instruction selection](#instruction-selection) | Explicit System graph for `init`, `run`, or `adopt-system-graph` |
 | `--instructions PATH` | Existing legacy file when selected | Explicit legacy Markdown instructions for `init`, `run`, or `migrate` |
 | `--entry-point IRI` | Required for `migrate` | Absolute IRI of the existing operation to use after legacy migration; only `migrate` |
 | `--workspace PATH` | Configured `workspace`, otherwise `<home>/work` | Shell working directory for `run`; workspace location metadata for `inspect` |
@@ -263,9 +263,9 @@ legacy `instructions.md`, then the bundled `system.ttl`.
 
 Graph-form instructions use the home's `bootstrap.md`. `init` creates a missing
 copy from the package, without a working-directory override. `run` requires that
-copy and prepared Host instructions; it does not select local or bundled defaults.
+copy and prepared system instructions; it does not select local or bundled defaults.
 Invalid or broken selected files are errors. Use `adopt-system-graph` for persistent replacement
-of an existing Host graph. See [Host and Process instructions](#host-and-process-instructions).
+of an existing System graph. See [System and Process instructions](#system-and-process-instructions).
 
 ## Configuration
 
@@ -331,7 +331,7 @@ Model-specific API options remain subject to provider validation.
 
 ### When changes take effect
 
-Configuration and Host instructions are read for an invocation, not reloaded
+Configuration and system instructions are read for an invocation, not reloaded
 between calls or cycles. Editing instance files affects later fresh invocations.
 Editing installed defaults affects future copies, not existing inputs. Resume
 uses its original instruction string and conversation, while current configuration
@@ -347,7 +347,7 @@ The Host supplies these six tools through the OpenAI function-calling interface.
 The graphs guide their use; they do not define or replace their implementations.
 `update_state` and `read_state` operate only on the editable process graph, not
 the Host-owned `system.ttl`. Instruction priority and ownership are described in
-[Host and Process instructions](#host-and-process-instructions).
+[System and Process instructions](#system-and-process-instructions).
 The authoritative schemas are in [tools.py](../src/bootstrap_graph/tools.py).
 
 Examples below are JSON arguments supplied to the named tool, not shell commands.
@@ -700,7 +700,7 @@ Separate homes represent separate instances.
 
 | Packaged default | Operator copy | Purpose |
 | --- | --- | --- |
-| `bootstrap.md` | `<home>/bootstrap.md` | Initial instruction prepended to the Host graph |
+| `bootstrap.md` | `<home>/bootstrap.md` | Initial instruction prepended to the System graph |
 | `system.ttl` | `<home>/system.ttl` | Host operating instructions |
 | `graph.ttl` | `<home>/initial-graph.ttl` | Starting Process graph; not the live saved state |
 | `runtime.example.toml` | `<home>/runtime.toml` | Model and execution settings |
@@ -729,7 +729,7 @@ The starting `Act → Reflect` loop can lead to another action or preservation;
 Preserve can continue work or finish. Saved instances retain their own procedures
 when application defaults change.
 
-### Host and Process instructions
+### System and Process instructions
 
 The two Turtle graphs have different ownership and positions in context:
 
@@ -741,7 +741,7 @@ The two Turtle graphs have different ownership and positions in context:
 Native tool definitions are supplied separately as API schemas.
 
 The [bootstrap instructions](../src/bootstrap_graph/templates/bootstrap.md) direct
-entry at `host:Bootstrap`. The [Host graph](../src/bootstrap_graph/templates/system.ttl)
+entry at `host:Bootstrap`. The [System graph](../src/bootstrap_graph/templates/system.ttl)
 links that operation to its operating conditions and the editable Process graph:
 
 ```turtle
@@ -760,15 +760,15 @@ The Host validates its Bootstrap operation, one nonempty procedure, a single
 bridge to `q:Process`, one declared instruction set, and nonempty literal text on
 its instruction members. It preserves the supplied Turtle layout.
 
-`update_state` edits only the Process graph. Host instructions and tool definitions
+`update_state` edits only the Process graph. System instructions and tool definitions
 remain fixed for the invocation. The `reflect` tool can append model-authored
 messages under [Operator-allowed roles](#host-settings), but does not replace the
-Host instructions. In separate-user deployment, protect Operator inputs from
+system instructions. In separate-user deployment, protect Operator inputs from
 worker shell writes; local mode does not enforce that filesystem boundary.
 
 ### Graph entry convention
 
-The Host graph enters at `host:Bootstrap` and connects to the editable process:
+The System graph enters at `host:Bootstrap` and connects to the editable process:
 
 ```turtle
 @prefix q: <urn:bootstrap:> .
@@ -780,7 +780,7 @@ The Process graph must have exactly one IRI entry-point target from
 `urn:bootstrap:Process`, declared an `urn:bootstrap:Operation` with exactly one
 nonempty literal `urn:bootstrap:procedure`. The model can replace or rename that
 operation by updating the target and definition together. Other operations and
-relationships remain editable. See [Host and Process instructions](#host-and-process-instructions).
+relationships remain editable. See [System and Process instructions](#system-and-process-instructions).
 
 ### Tool execution and human input
 

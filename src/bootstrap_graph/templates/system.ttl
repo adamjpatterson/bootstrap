@@ -18,7 +18,7 @@ host:process a rdf:Property ;
 host:hasInstruction a rdf:Property ;
     rdfs:comment "An instruction belonging to an instruction set." .
 host:text a rdf:Property ;
-    rdfs:comment "The text of a Host instruction." .
+    rdfs:comment "The text of a system instruction." .
 
 host:Bootstrap a host:Operation ;
     host:procedure "Read all operating conditions, then enter the editable process at the operation identified by q:Process q:entryPoint." ;

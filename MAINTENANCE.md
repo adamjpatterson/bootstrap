@@ -29,7 +29,7 @@ on the actual deployment; constructing privileged launch arguments is insufficie
 - `runtime.py`: API requests, cycle boundaries, checkpoints, and event journal.
 - `executor.py` and `worker.py`: identity boundary and worker operations.
 - `worker.py`: graph validation, revision storage, and shell execution.
-- `host_graph.py`: Host graph validation and bootstrap compilation.
+- `host_graph.py`: System graph validation and bootstrap compilation.
 - `tools.py` and `reflection.py`: native tools and allowed reflection roles.
 - `src/bootstrap_graph/templates/`: authoritative bundled Operator inputs.
 - `docs/reference.md`: commands, arguments, configuration, tools, execution behavior.

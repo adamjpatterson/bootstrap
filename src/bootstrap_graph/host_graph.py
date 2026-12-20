@@ -1,4 +1,4 @@
-"""Validate operator-owned Host graphs and form API instructions without merging state."""
+"""Validate operator-owned System graphs and form API instructions without merging state."""
 from pathlib import Path
 
 from rdflib import Graph, Literal, Namespace, RDF, URIRef
@@ -19,18 +19,18 @@ def compile_host_graph(text, bootstrap=None):
     try:
         graph = Graph().parse(data=text, format="turtle", publicID="urn:bootstrap:host:")
     except Exception as error:
-        raise ValueError("Host graph must be valid Turtle") from error
+        raise ValueError("System graph must be valid Turtle") from error
 
     def single(subject, predicate):
         values = list(graph.objects(subject, predicate))
         if len(values) != 1:
-            raise ValueError(f"Host graph requires exactly one {predicate} on {subject}")
+            raise ValueError(f"System graph requires exactly one {predicate} on {subject}")
         return values[0]
 
     def nonempty_text(subject, predicate):
         value = single(subject, predicate)
         if not isinstance(value, Literal) or not str(value).strip():
-            raise ValueError(f"Host graph requires nonempty literal {predicate} on {subject}")
+            raise ValueError(f"System graph requires nonempty literal {predicate} on {subject}")
 
     if (HOST.Bootstrap, RDF.type, HOST.Operation) not in graph:
         raise ValueError("Host Bootstrap must be declared a Host Operation")
@@ -45,6 +45,6 @@ def compile_host_graph(text, bootstrap=None):
         raise ValueError("Host operating conditions must contain instructions")
     for member in members:
         if not isinstance(member, URIRef) or (member, RDF.type, HOST.Instruction) not in graph:
-            raise ValueError("Host instruction members must be declared Instructions")
+            raise ValueError("system instruction members must be declared Instructions")
         nonempty_text(member, HOST.text)
     return bootstrap_text(bootstrap) + text
