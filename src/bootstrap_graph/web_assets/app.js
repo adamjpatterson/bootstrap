@@ -2,7 +2,7 @@
 const base = new URL('./', window.location.href);
 const token = base.pathname.split('/').filter(Boolean)[0];
 const $ = id => document.getElementById(id);
-let cursor = 0, selected = '', currentRevision = '', configDigest = '', active = false;
+let selected = '', currentRevision = '', configDigest = '', active = false;
 let recordRows = [], activityRequest = 0, activitySignature = null, eventRows = [], question = null, typedQuestion = null, lastConversation = '';
 let generation = 0, savedConfig = '', hasConfig = false, draftRequest = null;
 function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
@@ -68,7 +68,7 @@ async function records() {
 $('records').onchange=task(records);
 async function select(home) {
   if ($('config-text').value !== savedConfig && !window.confirm('Discard unsaved configuration edits?')) return;
-  await api('select',{home}); generation++; cursor=0;selected=home;currentRevision='';eventRows=[];recordRows=[];activitySignature=null;$('records').value='';lastConversation='';question=null;typedQuestion=null;
+  await api('select',{home}); generation++;selected=home;currentRevision='';eventRows=[];recordRows=[];activitySignature=null;$('records').value='';lastConversation='';question=null;typedQuestion=null;
   draftRequest=null;$('message').value='';renderEvents();await loadConfig();await records();refreshGraph();
 }
 $('open-form').onsubmit=task(()=>select($('home').value));
@@ -129,10 +129,16 @@ function conversation(rows) {
   }
   if(nearBottom) $('messages').scrollTop=$('messages').scrollHeight;
 }
-async function poll() {
-  const version=generation;
-  try {
-    const value=await api('status?after='+cursor);if(version!==generation)return;
+let applyingSnapshot = false;
+async function applySnapshot(value) {
+  if(value.home!==selected){
+    generation++;selected=value.home;currentRevision='';lastConversation='';
+    recordRows=[];eventRows=[];activitySignature=null;$('records').value='';
+    // Selection in another tab must not silently discard this tab's draft.
+    if($('message').value)notice('The selected instance changed. Your draft remains; review its destination before sending.');
+    draftRequest=null;question=null;typedQuestion=null;
+    await loadConfig();refreshGraph();
+  }
     active=value.active;selected=value.home;
     $('status').textContent=active?(value.pending?'Waiting for you':value.stopping?'Pausing…':'Running'):value.result?`${value.result.status} · ${value.result.reason}`:value.exit_code?'Host stopped · see Activity':'Idle';$('status').dataset.active=active;
     $('instance-title').textContent=selected.split('/').filter(Boolean).pop() || selected;$('instance-path').textContent=selected;
@@ -144,7 +150,6 @@ async function poll() {
     for(const id of ['start','initialize','save-config','reload-config','instances']) $(id).disabled=active;
     $('config-text').readOnly=active;$('stop').disabled=!active||value.stopping;$('open-form').querySelector('button').disabled=active;
     $('mode').textContent=value.local?'Local mode · tools use your account.':'Separate-user mode · tools use the configured worker.';
-    cursor=value.sequence;
     if(value.revision && value.revision!==currentRevision){currentRevision=value.revision;refreshGraph();}
     conversation(value.conversation);
     question=value.pending;$('request-context').hidden=!question;
@@ -153,10 +158,24 @@ async function poll() {
     $('toggle-conversation').setAttribute('aria-label',($('toggle-conversation').getAttribute('aria-expanded')==='true'?'Collapse':'Expand')+' Conversation sidebar'+(question?' · Question waiting':''));
     if(question)$('question-label').textContent=question.question;
     await records();
-  } catch(error){notice('Connection: '+error.message);}
-  finally {setTimeout(poll,1000);}
 }
-(async()=>{try{const value=await api('status');selected=value.home;await loadConfig();await records();refreshGraph();}catch(error){notice(error.message);}poll();})();
+const stream=new EventSource(new URL('api/stream',base));
+stream.onopen=()=>{$('connection-status').textContent='Connected';};
+stream.onerror=()=>{$('connection-status').textContent='Reconnecting…';};
+let pendingSnapshot=null;
+stream.addEventListener('snapshot',event=>{
+  // Coalesce bursts instead of building an unbounded rendering queue.
+  pendingSnapshot=JSON.parse(event.data);
+  if(applyingSnapshot)return;
+  applyingSnapshot=true;
+  (async()=>{
+    try{while(pendingSnapshot){
+      const value=pendingSnapshot;pendingSnapshot=null;
+      try{await applySnapshot(value);}catch(error){notice('Update: '+error.message);}
+    }}finally{applyingSnapshot=false;}
+  })();
+});
+window.addEventListener('pagehide',()=>stream.close());
 
 
 // Layout preferences belong to the human interface, never to model context.

@@ -8,7 +8,8 @@ from .messaging import valid_id
 
 
 class Interaction:
-    def __init__(self):
+    def __init__(self, changed=None):
+        self.changed = changed or (lambda: None)
         self.condition = threading.Condition(threading.RLock())
         self.stopping = threading.Event()
         self.events = deque(maxlen=1000)
@@ -31,6 +32,7 @@ class Interaction:
                     'text': event['message'], 'id': event['message_id'],
                     'reply_to': event['reply_to'], 'time': event['time']})
             self.condition.notify_all()
+            self.changed()
 
     def report(self, *values, **kwargs):
         # CLI diagnostics remain visible without redirecting process-global streams.
@@ -40,10 +42,12 @@ class Interaction:
     def emit(self, text):
         with self.condition:
             self.conversation.append({'role': 'model', 'kind': 'commentary', 'text': text, 'time': time.time()})
+            self.changed()
 
     def completed(self, payload):
         with self.condition:
             self.result = copy.deepcopy(payload)
+            self.changed()
 
     def enqueue(self, text, reply_to=None):
         if not isinstance(text, str) or not text.strip():
@@ -59,6 +63,7 @@ class Interaction:
                        'status': 'queued', 'time': time.time(), 'reply_to': reply_to}
             self.inbox.append(message)
             self.conversation.append(message)
+            self.changed()
             return copy.deepcopy(message)
 
     def drain(self):
@@ -77,6 +82,7 @@ class Interaction:
             deadline = time.monotonic() + timeout if timeout else None
             self.conversation.append({'role': 'model', 'text': question,
                                       'time': time.time(), 'question_id': prompt['id'], 'id': prompt['id'], 'kind': 'request'})
+            self.changed()
             try:
                 while 'answer' not in prompt:
                     if self.stopping.is_set():
@@ -91,6 +97,7 @@ class Interaction:
                 return result
             finally:
                 self.pending = None
+                self.changed()
 
     def answer(self, identifier, text=None, typing=False):
         with self.condition:
@@ -107,11 +114,13 @@ class Interaction:
                                           'time': time.time(), 'status': 'answered', 'id': self.pending['answer_id'],
                                           'reply_to': self.pending['id']})
             self.condition.notify_all()
+            self.changed()
 
     def stop(self):
         with self.condition:
             self.stopping.set()
             self.condition.notify_all()
+            self.changed()
 
     def snapshot(self, after=0):
         with self.condition:

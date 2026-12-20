@@ -4,6 +4,7 @@ from html import escape
 import json
 import os
 import secrets
+import socket
 import threading
 import time
 import tomllib
@@ -44,14 +45,24 @@ def graph_error_page(error):
 
 class Panel:
     def __init__(self, home, local):
+        self.changes = threading.Condition()
+        self.version = 0
+        self.running = False
         self.lock = threading.RLock()
         self.local = local
         self.home = absolute(home)
         self.homes = {str(self.home)}
         self.channels = {}
         self.thread = None
-        self.channel = self.channels.setdefault(str(self.home), Interaction())
+        self.channel = self.channels.setdefault(str(self.home), Interaction(self.changed))
         self.exit_code = None
+
+    def changed(self):
+        # Never acquire the panel lock here: notifications can originate inside
+        # the interaction lock. Network writers run independently of the Host.
+        with self.changes:
+            self.version += 1
+            self.changes.notify_all()
 
     def idle(self):
         if self.thread is not None and self.thread.is_alive():
@@ -64,8 +75,9 @@ class Panel:
             self.idle()
             self.home = absolute(path)
             self.homes.add(str(self.home))
-            self.channel = self.channels.setdefault(str(self.home), Interaction())
+            self.channel = self.channels.setdefault(str(self.home), Interaction(self.changed))
             self.exit_code = None
+            self.changed()
 
     def arguments(self, command):
         return [command, '--home', str(self.home), *(['--local'] if self.local else [])]
@@ -183,6 +195,8 @@ class Panel:
             channel.stopping.clear()
             channel.result = None
             self.exit_code = None
+            self.running = True
+            self.changed()
             def execute():
                 try:
                     self.exit_code = main(args, interface=channel)
@@ -190,12 +204,16 @@ class Panel:
                     # Provider exception bodies can contain request data. Keep diagnostics safe.
                     channel.report('Host failed:', type(error).__name__)
                     self.exit_code = 1
+                finally:
+                    with self.lock:
+                        self.running = False
+                        self.changed()
             self.thread = threading.Thread(target=execute, name='bootstrap-host', daemon=True)
             self.thread.start()
 
     def snapshot(self, after=0):
         with self.lock:
-            active = self.thread is not None and self.thread.is_alive()
+            active = self.running
             snapshot = self.channel.snapshot(after)
             revision = None
             for event in reversed(self.channel.snapshot()['events']):
@@ -217,10 +235,26 @@ class PanelServer(ThreadingHTTPServer):
 
     def __init__(self, panel, port=0):
         self.panel = panel
+        self.closed = threading.Event()
+        self.heartbeat_interval = 15
+        self.stream_slots = threading.BoundedSemaphore(16)
+        self.stream_epoch = secrets.token_hex(8)
         self.token = secrets.token_urlsafe(32)
         super().__init__(('127.0.0.1', port), Handler)
         self.origin = f'http://127.0.0.1:{self.server_port}'
         self.prefix = '/' + self.token + '/'
+
+    def shutdown(self):
+        self.closed.set()
+        with self.panel.changes:
+            self.panel.changes.notify_all()
+        super().shutdown()
+
+    def server_close(self):
+        self.closed.set()
+        with self.panel.changes:
+            self.panel.changes.notify_all()
+        super().server_close()
 
     @property
     def url(self):
@@ -259,6 +293,46 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError('Open the control panel URL printed by the Host')
         return path.path[len(server.prefix):], parse_qs(path.query)
 
+    def stream(self):
+        server = self.server
+        if not server.stream_slots.acquire(blocking=False):
+            self.send({'error': 'Too many event connections'}, status=503)
+            return
+        try:
+            self.connection.settimeout(5)
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Referrer-Policy', 'no-referrer')
+            self.send_header('Connection', 'close')
+            self.end_headers()
+            observed = -1
+            while not server.closed.is_set():
+                with server.panel.changes:
+                    server.panel.changes.wait_for(
+                        lambda: server.closed.is_set() or server.panel.version != observed,
+                        timeout=server.heartbeat_interval)
+                    version = server.panel.version
+                if server.closed.is_set():
+                    break
+                if version != observed:
+                    # Every frame is a bounded, replaceable snapshot. Reconnects
+                    # recover retained state even when Last-Event-ID is too old.
+                    value = server.panel.snapshot()
+                    payload = json.dumps(value, ensure_ascii=True)
+                    frame = f'id: {server.stream_epoch}:{version}\nevent: snapshot\ndata: {payload}\n\n'
+                    observed = version
+                else:
+                    frame = ': heartbeat\n\n'
+                self.wfile.write(frame.encode('utf-8'))
+                self.wfile.flush()
+        except (OSError, socket.timeout):
+            pass  # A disconnected/slow viewer must not affect execution.
+        finally:
+            self.close_connection = True
+            server.stream_slots.release()
+
     def do_GET(self):
         try:
             route, query = self.route()
@@ -266,6 +340,8 @@ class Handler(BaseHTTPRequestHandler):
                 name = {'': 'index.html'}.get(route, route)
                 content_type = {'index.html': 'text/html', 'app.js': 'text/javascript', 'activity-table.js': 'text/javascript', 'style.css': 'text/css'}[name]
                 self.send(files('bootstrap_graph').joinpath('web_assets', name).read_bytes(), content_type+'; charset=utf-8')
+            elif route == 'api/stream':
+                self.stream()
             elif route == 'api/status':
                 self.send(self.server.panel.snapshot(int(query.get('after', ['0'])[0])))
             elif route == 'api/config':
@@ -310,6 +386,7 @@ class Handler(BaseHTTPRequestHandler):
                     panel.initialize(data.get('purpose'))
                 elif route == 'api/config':
                     panel.save_configuration(data.get('text'), data.get('digest'))
+                    panel.changed()
                     self.send({'ok': True, 'digest': digest(data['text'])})
                     return
                 elif route == 'api/start':
@@ -325,6 +402,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     self.send({'error': 'Not found'}, status=404)
                     return
+            panel.changed()
             self.send({'ok': True})
         except (ValueError, TypeError, OSError, RuntimeError, SyntaxError) as error:
             self.send({'error': str(error)}, status=400)
