@@ -233,7 +233,7 @@ expanded details during new events, browser reloads, and contained overflow in a
 narrow workspace. These checks used synthetic model responses, not paid calls.
 
 The Instance summary and footer sit outside `#instance-content`, so scrolling
-instance controls cannot hide identity/status or Start/Pause. Hide all three
+instance controls cannot hide identity/status or Start/Pause/Resume. Hide all three
 regions when collapsing that sidebar. At constrained widths, opening a sidebar
 prioritizes it over the other sidebar instead of immediately collapsing it again.
 The footer follow-up passed the 229-test suite and a synthetic browser check of
@@ -276,8 +276,9 @@ successive runs. An empty selector value follows the newest run; explicit paths
 remain selected across new runs. A removed archive stays visibly unavailable
 rather than silently returning to live activity. Guard asynchronous responses
 against changed selections and instance switches. Do not rebuild an unchanged
-selector during live updates. Resume visibility uses the existing paused checkpoint
-flag; full resume validation remains in the Host.
+selector during live updates. Footer Resume availability uses the newest record’s paused checkpoint
+flag, independently of Activity selection; recheck the latest record on click.
+Full resume validation remains in the Host.
 
 On 2026-12-20, all 246 Python tests passed in the checkout and a clean wheel
 installation, including the optional Node navigation checks. Package builds,
@@ -312,3 +313,9 @@ closing a viewer while the Host is waiting for human input. No paid calls were u
 SSE verification passed all 253 tests in the checkout and a clean wheel
 installation; wheel initialization, source archive rebuild, Twine validation, and documentation
 checks also passed.
+
+On 2026-12-20, consolidated footer controls passed the 253-test suite and Node
+navigation checks. Synthetic browser checks covered Start/Pause/Resume, latest-run
+resume independent of historical Activity selection, initialization enabling Start,
+button tooltips, and one-row fit at 240 px and 200 px sidebar widths. Builds and
+documentation checks passed. No paid API calls were used.

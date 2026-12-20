@@ -41,7 +41,7 @@ change filesystem permissions or configure account separation.
 The panel has three columns: the **Instance sidebar** on the left, the **main
 workspace** in the center, and the **Conversation sidebar** on the right. The
 Instance sidebar keeps the selected instance and status near the top, with
-Start/Pause controls anchored at the bottom. The controls stay visible while
+Start/Pause/Resume controls anchored at the bottom. The controls stay visible while
 you scroll the instance settings. Conversation stays visible while you switch between Graph, Configuration, and Activity.
 
 You can drag the dividers to change column widths, or focus a divider and use
@@ -71,10 +71,15 @@ an instance is running, its configuration and instance selection are locked.
 You can run one instance at a time from a panel; the existing instance lock also
 prevents simultaneous execution from another Host.
 
-**Start fresh cycle** starts a new invocation using the current saved graph and
-reviewed inputs. The configured cycle and call limits still apply. **Resume
-paused run** restores a selected paused invocation's conversation under the
-[resume checks](#completed-and-paused-cycles).
+The Instance footer keeps **Start**, **Pause**, and **Resume** together. Buttons
+are disabled when their actions are unavailable; their tooltips explain each action.
+**Start** starts a new invocation using the current saved graph and reviewed inputs
+with fresh context. The configured cycle and call limits still apply. **Pause**
+waits for the current request and tool calls to finish. **Resume** continues the
+most recent run when it has a resumable paused conversation, under the
+[resume checks](#completed-and-paused-cycles). Its target is independent of the
+run you are viewing in Activity. When Start and Resume are both available, a note
+beneath the buttons explains the distinction.
 
 ### Graph, conversation, and activity
 
@@ -117,10 +122,8 @@ recent run when the instance is idle. You can select an earlier run from the
 a new run starts; choose **Current run** to follow new activity again. Each saved
 run is listed with its local date, time, and status.
 
-You can expand a table row to inspect its fields. When the selected run is paused,
-**Resume this run** restores its saved conversation and completed tool results.
-The button is unavailable while another run is active. **Start fresh cycle**
-instead starts from the current saved graph with fresh context.
+You can expand a table row to inspect its fields. Selecting a run changes only
+what Activity displays; execution controls remain in the Instance footer.
 You can drag the right edge of any column header to resize it. With a resize
 handle focused, Left/Right adjusts its width and Home selects its minimum width.
 Double-click a handle to restore that column's default. Time starts at 120 px,

@@ -24,7 +24,7 @@ windows, an expanded sidebar overlays the workspace rather than squeezing it.
 | **Application title** | “Bootstrap Graph” and “Local control panel” at the top of the sidebar |
 | **Instance summary** | Selected instance name, path, and status near the top |
 | **Instance footer** | Anchored area at the bottom containing the run controls |
-| **Run controls** | Start fresh cycle and Pause buttons |
+| **Run controls** | Start, Pause, and Resume buttons with explanatory tooltips; Resume targets the latest run |
 | **Instance selector** | Previously opened instance directories |
 | **Directory controls** | Path field and Open directory button |
 | **Initialization section** | Starting purpose and Initialize button |
@@ -38,7 +38,7 @@ selected instance name also appears in the workspace and Conversation sidebar.
 | --- | --- |
 | **Graph panel** | Embedded **Graph explorer**, filling the available workspace |
 | **Configuration panel** | Configuration editor and Save/Reload controls |
-| **Activity panel** | Viewing heading, Run selector, left-aligned run status, contextual Resume action, and event table |
+| **Activity panel** | Viewing heading, Run selector, left-aligned run status, and event table |
 | **Activity column handles** | Resizable right edges of the Time, Cycle, Event, and Details headers |
 
 ### Graph explorer

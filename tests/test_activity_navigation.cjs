@@ -8,9 +8,9 @@ function setup(){
  const elements=new Map();
  const $=id=>{if(!elements.has(id))elements.set(id,{value:'',hidden:false,disabled:false,textContent:'',options:[],replaceChildren(...rows){this.options=rows;},append(row){this.options.push(row);}});return elements.get(id);};
  const context=vm.createContext({$,document:{createElement:()=>({})},Date,Number,JSON,encodeURIComponent,
-  generation:0,activityRequest:0,recordRows:[],activitySignature:null,eventRows:[],active:false,
+  generation:0,activityRequest:0,recordRows:[],activitySignature:null,eventRows:[],active:false,hasConfig:true,requests:[],
   renderEvents(){context.rendered=context.eventRows;},task:fn=>fn,
-  async api(route){if(route==='records')return context.rows;return context.events[decodeURIComponent(route.split('=')[1])];},rows:[],events:{}});
+  async api(route,data){if(route==='records')return context.rows;if(route==='start'){context.requests.push(data);return {};}return context.events[decodeURIComponent(route.split('=')[1])];},rows:[],events:{}});
  vm.runInContext(source.slice(source.indexOf('function selectedRecord()'),source.indexOf('async function select(home)')),context);
  return {context,$,refresh:()=>vm.runInContext('records()',context)};
 }
@@ -25,15 +25,19 @@ test('idle loads the most recent journal automatically and selection loads histo
  assert.equal($('records').value,'old');assert.equal(c.rendered[0].event,'old');
  $('records').value='';await refresh();assert.equal(c.rendered[0].event,'running');assert.equal($('activity-mode').textContent,'Watching current run');
 });
-test('resume appears only for paused selection and cannot run during another run',async()=>{
+test('footer controls follow instance state, independently of historical selection',async()=>{
  const {context:c,$,refresh}=setup();c.rows=[run('pause','paused',true),run('done')];c.events={pause:[],done:[]};
- await refresh();assert.equal($('resume').hidden,false);assert.equal($('resume').disabled,false);
- c.active=true;await refresh();assert.equal($('resume').disabled,true);
- $('records').value='done';await refresh();assert.equal($('resume').hidden,true);assert.equal($('resume-help').hidden,true);
+ await refresh();assert.equal($('resume').disabled,false);assert.equal($('start').disabled,false);assert.equal($('resume-help').hidden,false);
+ $('records').value='done';await refresh();assert.equal($('resume').disabled,false);
+ await vm.runInContext('resumeLatest()',c);assert.equal(c.requests[0].resume,'pause');
+ c.active=true;await refresh();assert.equal($('resume').disabled,true);assert.equal($('start').disabled,true);assert.equal($('resume-help').hidden,true);
+ c.active=false;c.rows=[run('done'),run('pause','paused',true)];$('records').value='pause';await refresh();assert.equal($('resume').disabled,true);
+ await assert.rejects(vm.runInContext('resumeLatest()',c),/most recent run/);
+ c.hasConfig=false;await refresh();assert.equal($('start').disabled,true);
 });
 test('no journals is empty; removed historical selection stays explicit',async()=>{
  const {context:c,$,refresh}=setup();await refresh();assert.equal($('activity-mode').textContent,'No runs yet');assert.equal(c.rendered.length,0);
- $('records').value='removed';await refresh();assert.equal($('records').value,'removed');assert.match($('records').options[1].textContent,/no longer available/);assert.equal($('resume').hidden,true);
+ $('records').value='removed';await refresh();assert.equal($('records').value,'removed');assert.match($('records').options[1].textContent,/no longer available/);assert.equal($('resume').disabled,true);
 });
 test('a slow historical response cannot overwrite a newer selection or another instance',async()=>{
  const {context:c,$,refresh}=setup();c.rows=[run('a'),run('b')];c.events={a:[{event:'a'}],b:[{event:'b'}]};

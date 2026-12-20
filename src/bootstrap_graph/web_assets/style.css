@@ -38,3 +38,5 @@ h1{font-size:18px;margin:0}h2{font-size:16px;margin:0 0 12px}p{margin:0 0 12px}l
 #request-context{border-left:3px solid #3159ba;background:#f0f4ff;padding:10px;margin-top:12px;font-size:12px}#request-context p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0}.reply-reference{display:block;font-size:11px;padding:3px 5px;margin-bottom:7px;color:#3159ba;background:transparent}
 
 .brand #connection-status{display:block}
+
+.instance-footer .actions{flex-wrap:nowrap;gap:6px}.instance-footer .actions button{flex:1 1 auto;padding:7px 4px}.instance-footer #resume-help{margin:10px 0 0}

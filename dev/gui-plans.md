@@ -6,7 +6,7 @@ Use [GUI terminology](gui-terminology.md) when discussing interface areas.
 ## Roadmap
 
 1. **Activity table — complete:** resizing, roomier spacing, and browser preferences.
-2. **Instance footer — complete:** Start/Pause are anchored at the bottom;
+2. **Instance footer — complete:** Start/Pause/Resume are anchored at the bottom;
    instance identity and status remain near the top.
 3. **Human communication tools — complete:** implemented and verified;
    see the agreed continuation and identity rules below.
@@ -16,7 +16,7 @@ Use [GUI terminology](gui-terminology.md) when discussing interface areas.
 
 ## Instance footer
 
-Status: implemented and verified. Start fresh cycle and Pause are
+Status: implemented and verified. Start, Pause, and Resume are
 anchored at the bottom of the Instance sidebar, balancing the Conversation composer. Keep the
 selected instance and status near the top. The buttons remain visible while
 instance controls scroll.
@@ -120,8 +120,7 @@ Status: implemented and verified.
 Activity follows the current run by default and shows the latest run when idle.
 A single Run selector loads historical events directly; historical selections
 remain fixed as new runs start. Labels show local timestamps and run status.
-Resume this run appears only for a paused selection and remains disabled while
-another run is active. Logging, checkpoint validation, and the fresh-cycle
+Execution controls now follow the consolidated footer design below. Logging, checkpoint validation, and the fresh-cycle
 boundary are unchanged. Column resizing and expandable details remain in place.
 
 Check initial idle state, live arrival, history selection, new runs, removed
@@ -148,9 +147,22 @@ reconnection. Closing a viewer must not stop the Host.
 ## Activity header
 
 Use the current viewing label as the panel heading above the Run selector.
-Left-align the run status beneath the selector, beside the contextual Resume
-button. Keep its explanation below. Avoid a second Activity title that repeats
+Left-align the run status beneath the selector. Execution controls and their
+explanation live in the Instance footer. Avoid a second Activity title that repeats
 the workspace tab, and avoid margins on status text that misalign adjacent controls.
 
 Browser checks confirmed heading/status alignment at 1440, 800, and 500 px,
 with run selection, live updates, pause/resume, and table resizing preserved.
+
+## Plan: Consolidate Run Controls
+
+Status: implemented and verified.
+
+Keep Start, Pause, and Resume visible together in the Instance footer. Disable
+unavailable actions; Start requires prepared configuration and no active run.
+Pause remains enabled until pausing is requested. Resume targets only the latest
+run, independently of the Activity selector, and rechecks that target on click.
+Full resume validation stays in the Host. Tooltips explain the fresh-context,
+request-boundary, and conversation-resume behavior. When Start and Resume are
+both available, show the distinction beneath the controls. Activity contains no
+execution button. Keep all three buttons on one row at minimum sidebar width.

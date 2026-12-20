@@ -27,14 +27,15 @@ function refreshGraph() {
   $('graph-frame').removeAttribute('srcdoc');
   $('graph-frame').src = new URL('api/graph?t=' + Date.now(),base);
 }
-async function loadConfig() { const value = await api('config'); $('config-text').value = value.text; savedConfig=value.text; hasConfig=Boolean(value.text); configDigest=value.digest; }
+async function loadConfig() { const value = await api('config'); $('config-text').value = value.text; savedConfig=value.text; hasConfig=Boolean(value.text); configDigest=value.digest; updateResume(); }
 function selectedRecord() {
   return recordRows.find(row=>row.path===$('records').value) || (!$('records').value?recordRows[0]:null);
 }
 function updateResume() {
-  const row=selectedRecord();
-  $('resume').hidden=!row?.resumable;$('resume').disabled=active || !row?.resumable;
-  $('resume-help').hidden=!row?.resumable;
+  const row=recordRows[0];
+  $('start').disabled=active || !hasConfig;
+  $('resume').disabled=active || !hasConfig || !row?.resumable;
+  $('resume-help').hidden=$('start').disabled || $('resume').disabled;
 }
 async function records() {
   const version=generation, request=++activityRequest, choice=$('records').value;
@@ -65,6 +66,12 @@ async function records() {
   const signature=JSON.stringify([row?.path,events]);
   if(signature!==activitySignature){activitySignature=signature;eventRows=events;renderEvents();}
 }
+async function resumeLatest() {
+  if(active)return;
+  const rows=await api('records'), latest=rows[0];
+  if(!latest?.resumable)throw Error('The most recent run is not available to resume.');
+  await api('start',{resume:latest.path});
+}
 $('records').onchange=task(records);
 async function select(home) {
   if ($('config-text').value !== savedConfig && !window.confirm('Discard unsaved configuration edits?')) return;
@@ -77,7 +84,7 @@ $('initialize').onclick=task(async()=>{await api('init',{purpose:$('purpose').va
 $('save-config').onclick=task(async()=>{const text=$('config-text').value;const saved=await api('config',{text,digest:configDigest});configDigest=saved.digest;savedConfig=text;notice('Configuration saved.');});
 $('reload-config').onclick=task(async()=>{if($('config-text').value===savedConfig || window.confirm('Discard unsaved configuration edits?')) await loadConfig();});
 $('start').onclick=task(async()=>{if($('config-text').value!==savedConfig) throw Error('Save or reload your configuration edits before starting.');await api('start',{});});
-$('resume').onclick=task(async()=>{const row=selectedRecord();if(row?.resumable)await api('start',{resume:row.path});});
+$('resume').onclick=task(resumeLatest);
 $('stop').onclick=task(async()=>{await api('stop',{});notice('Pause requested. Waiting for the current request and its tools to finish.');});
 $('message-form').onsubmit=task(async()=>{
   const text=$('message').value, pending=(await api('status')).pending;
@@ -147,7 +154,8 @@ async function applySnapshot(value) {
     $('conversation-target').textContent=$('instance-title').textContent;
     if(JSON.stringify([...$('instances').options].map(o=>o.value))!==JSON.stringify(value.homes)){$('instances').replaceChildren(...value.homes.map(home=>{const option=document.createElement('option');option.value=home;option.textContent=home;return option;}));}
     $('instances').value=selected;
-    for(const id of ['start','initialize','save-config','reload-config','instances']) $(id).disabled=active;
+    for(const id of ['initialize','save-config','reload-config','instances']) $(id).disabled=active;
+    updateResume();
     $('config-text').readOnly=active;$('stop').disabled=!active||value.stopping;$('open-form').querySelector('button').disabled=active;
     $('mode').textContent=value.local?'Local mode · tools use your account.':'Separate-user mode · tools use the configured worker.';
     if(value.revision && value.revision!==currentRevision){currentRevision=value.revision;refreshGraph();}
