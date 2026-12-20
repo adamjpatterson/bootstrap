@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from bootstrap_graph.cli import main
 from bootstrap_graph.executor import Executor
+from bootstrap_graph.endpoints import resolve_base_url
 from bootstrap_graph.runtime import Journal, Limits, Runtime, load_resume
 from graph_fixture import process_graph
 from test_runtime import MemoryExecutor, ScriptedModel, finish, response, tool
@@ -23,7 +24,7 @@ class ResumeTests(unittest.TestCase):
         self.executor.state_dir = self.root/'state'
         self.executor.worker_user = None
         self.journal = Journal(self.root/'paused')
-        self.journal.event('configuration', model='test-model', local=True,
+        self.journal.event('configuration', model='test-model', base_url=resolve_base_url(), local=True,
                            worker_user=None, state_dir=str(self.executor.state_dir))
         runtime = Runtime(ScriptedModel([response(tool('shell', {'command': 'one'}))]),
                           self.executor, 'original fixed instructions', self.journal,
@@ -100,7 +101,7 @@ class ResumeTests(unittest.TestCase):
         executor = Executor(work, work/'state', local=True)
         executor.call('initialize', graph_path=str(graph))
         old = Journal(self.root/'old-real-run')
-        old.event('configuration', model='test-model', local=True,
+        old.event('configuration', model='test-model', base_url=resolve_base_url(), local=True,
                   worker_user=None, state_dir=str(executor.state_dir))
         runtime = Runtime(ScriptedModel([response(tool('shell', {'command': 'printf once >> marker'}))]),
                           executor, 'original instructions', old,

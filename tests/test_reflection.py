@@ -9,6 +9,7 @@ from unittest.mock import patch
 from bootstrap_graph.cli import main
 from bootstrap_graph.progress import Progress
 from bootstrap_graph.reflection import tools_for_roles, validate_reflection_roles
+from bootstrap_graph.endpoints import resolve_base_url
 from bootstrap_graph.runtime import Journal, Limits, Runtime, load_resume
 from bootstrap_graph.tools import TOOLS
 from test_runtime import MemoryExecutor, ScriptedModel, finish, response, tool
@@ -24,7 +25,7 @@ class ReflectionTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         executor = MemoryExecutor()
         journal = Journal(Path(temp.name)/'records')
-        journal.event('configuration', model='test-model', local=True, worker_user=None)
+        journal.event('configuration', model='test-model', base_url=resolve_base_url(), local=True, worker_user=None)
         model = ScriptedModel(responses)
         options.setdefault('limits', Limits(min_call_interval=0))
         runtime = Runtime(model, executor, 'fixed instructions', journal, emit=lambda text:None, **options)

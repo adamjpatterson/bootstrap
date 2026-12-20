@@ -10,6 +10,7 @@ import uuid
 from pathlib import Path
 from contextlib import contextmanager
 
+from .endpoints import resolve_base_url
 from .executor import Executor
 from .archives import archive_name, prune_records, validate_count
 from .defaults import template_path
@@ -263,11 +264,12 @@ def main(argv=None):
         if args.config and not config_path.exists():
             raise ValueError(f"Configuration does not exist: {config_path}")
         allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "workspace",
-                   "log_dir", "tool_timeout", "output_limit", "max_revisions", "max_records",
+                   "log_dir", "tool_timeout", "output_limit", "max_revisions", "max_records", "base_url",
                    "reflection_roles", "limits", "api_retries", "retry_initial_delay", "retry_max_delay"}
         unknown = config.keys() - allowed
         if unknown:
             raise ValueError("Unknown configuration fields: " + ", ".join(sorted(unknown)))
+        base_url = resolve_base_url(config.get("base_url"))
         max_records = validate_count(config.get("max_records", 0), "max_records")
         reflection_roles = validate_reflection_roles(config.get("reflection_roles", ["user"]))
         if args.workspace:
@@ -342,7 +344,7 @@ def main(argv=None):
             reject_pending_migration(home)
             resume = None
             if args.resume:
-                resume = load_resume(args.resume, executor, config["model"], args.local)
+                resume = load_resume(args.resume, executor, config["model"], args.local, base_url=base_url)
                 instructions = resume["instructions"]
             else:
                 instructions = instruction_text(home, args.instructions, args.system_graph, prepare=False)
@@ -351,7 +353,7 @@ def main(argv=None):
             journal = Journal(log_dir / archive_name(), observer=progress)
             journal.start(home, resume_source=resume["source"] if resume else None)
             executor.invocation_id = journal.directory.name
-            journal.event("configuration", model=config["model"], local=args.local, home=str(home),
+            journal.event("configuration", model=config["model"], base_url=base_url, local=args.local, home=str(home),
                           invocation_id=journal.directory.name,
                           resume_source=resume["source"] if resume else None,
                           worker_user=config.get("worker_user"), state_dir=str(state_dir),
@@ -363,7 +365,7 @@ def main(argv=None):
                     print(initialized["retention_warning"], file=sys.stderr)
                 executor.call("prepare_workspace")
             print(f"Records: {journal.directory}", file=sys.stderr, flush=True)
-            model = OpenAIModel(config["model"], key, config.get("reasoning_effort"))
+            model = OpenAIModel(config["model"], key, config.get("reasoning_effort"), base_url=base_url)
             emit = (lambda text: None) if args.json else (progress.line if progress is not None else print)
             human_options = {}
             if args.json:

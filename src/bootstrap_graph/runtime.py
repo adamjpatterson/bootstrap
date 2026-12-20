@@ -7,6 +7,7 @@ import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from .endpoints import normalize_base_url, resolve_base_url
 from .retries import RetryPolicy, classify, retry_after
 from .human import ask_human
 from .reflection import tools_for_roles, validate_reflection_roles
@@ -67,7 +68,7 @@ class Journal:
         atomic_json(self.directory / "checkpoint.json", {**data, "state_format": 2})
 
 
-def load_resume(directory, executor, model, local):
+def load_resume(directory, executor, model, local, base_url=None):
     """Load a graph-only pause, rejecting changed state and unresolved tool calls.
 
     Configuration and state snapshots are read from the event log. Runtime-owned
@@ -115,6 +116,10 @@ def load_resume(directory, executor, model, local):
                     saved = candidate
     if not configuration or configuration.get("model") != model:
         raise ValueError("Resume requires the same model as the paused run")
+    if configuration.get("base_url") is None:
+        raise ValueError("This pause has no recorded API endpoint; start a fresh run without --resume")
+    if normalize_base_url(configuration["base_url"]) != resolve_base_url(base_url):
+        raise ValueError("Resume requires the same API endpoint as the paused run")
     if configuration.get("local") != local:
         raise ValueError("Resume execution mode does not match the paused run")
     if configuration.get("worker_user") != getattr(executor, "worker_user", None):
@@ -126,10 +131,11 @@ def load_resume(directory, executor, model, local):
 
 
 class OpenAIModel:
-    def __init__(self, model, api_key, reasoning_effort=None):
+    def __init__(self, model, api_key, reasoning_effort=None, base_url=None):
         from openai import OpenAI
         # No hidden retries: every billable attempt passes through Runtime.
-        self.client = OpenAI(api_key=api_key, max_retries=0, timeout=120)
+        self.base_url = resolve_base_url(base_url)
+        self.client = OpenAI(api_key=api_key, base_url=self.base_url, max_retries=0, timeout=120)
         self.model = model
         self.reasoning_effort = reasoning_effort
 
