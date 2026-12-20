@@ -4,7 +4,9 @@ const token = base.pathname.split('/').filter(Boolean)[0];
 const $ = id => document.getElementById(id);
 let selected = '', currentRevision = '', configDigest = '', active = false;
 let recordRows = [], activityRequest = 0, activitySignature = null, eventRows = [], question = null, typedQuestion = null, lastConversation = '';
-let generation = 0, savedConfig = '', hasConfig = false, draftRequest = null;
+let generation = 0, savedConfig = '', hasConfig = false, draftRequest = null, configInfo = null, loadedConfigRevision = '';
+const configEditor=new ConfigurationEditor(api,configControls);
+function configDirty(){return configEditor.formDirty || $('config-text').value!==savedConfig || Boolean(configInfo?.purpose_available && $('purpose').value);}
 function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
 async function api(path, data) {
   const options = data === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json','X-Bootstrap-Token':token},body:JSON.stringify(data)};
@@ -27,7 +29,22 @@ function refreshGraph() {
   $('graph-frame').removeAttribute('srcdoc');
   $('graph-frame').src = new URL('api/graph?t=' + Date.now(),base);
 }
-async function loadConfig() { const value = await api('config'); $('config-text').value = value.text; savedConfig=value.text; hasConfig=Boolean(value.text); configDigest=value.digest; updateResume(); }
+function configControls(){
+  const locked=active||configEditor.busy;
+  configEditor.lock(locked);
+  $('initialize').hidden=Boolean(configInfo?.ready);$('initialize').disabled=locked||!configInfo;
+  $('save-config').hidden=!configInfo?.exists;$('save-config').disabled=locked;
+  $('reload-config').disabled=locked;$('purpose').disabled=locked||!configInfo?.purpose_available;
+}
+async function loadConfig() {
+  const version=generation,value=await api('config');if(version!==generation)return;
+  configInfo=value;loadedConfigRevision=value.revision;configDigest=value.digest;
+  savedConfig=value.draft_text;hasConfig=value.ready;configEditor.load(value);
+  $('setup-summary').textContent=value.ready?'Inputs are ready. Save configuration changes explicitly.':'Initialize creates missing inputs. Existing files and active graph state are preserved.';
+  $('input-files').replaceChildren(...value.inventory.map(item=>{const row=document.createElement('li');row.textContent=item.name+' · '+item.status;return row;}));
+  $('purpose-help').textContent=value.purpose_available?'Optional. Sets the purpose in the new starting graph.':'The starting graph or active state already exists. Configuration edits do not replace its purpose.';
+  configControls();updateResume();
+}
 function selectedRecord() {
   return recordRows.find(row=>row.path===$('records').value) || (!$('records').value?recordRows[0]:null);
 }
@@ -74,16 +91,22 @@ async function resumeLatest() {
 }
 $('records').onchange=task(records);
 async function select(home) {
-  if ($('config-text').value !== savedConfig && !window.confirm('Discard unsaved configuration edits?')) return;
+  if (configDirty() && !window.confirm('Discard unsaved configuration edits?')) return;
   await api('select',{home}); generation++;selected=home;currentRevision='';eventRows=[];recordRows=[];activitySignature=null;$('records').value='';lastConversation='';question=null;typedQuestion=null;
-  draftRequest=null;$('message').value='';renderEvents();await loadConfig();await records();refreshGraph();
+  draftRequest=null;$('message').value='';$('purpose').value='';renderEvents();await loadConfig();await records();refreshGraph();if(!hasConfig)tab('config');
 }
 $('open-form').onsubmit=task(()=>select($('home').value));
 $('instances').onchange=task(()=>select($('instances').value));
-$('initialize').onclick=task(async()=>{await api('init',{purpose:$('purpose').value || null});await loadConfig();refreshGraph();notice('Starting inputs are ready. Review Configuration before starting.');});
-$('save-config').onclick=task(async()=>{const text=$('config-text').value;const saved=await api('config',{text,digest:configDigest});configDigest=saved.digest;savedConfig=text;notice('Configuration saved.');});
-$('reload-config').onclick=task(async()=>{if($('config-text').value===savedConfig || window.confirm('Discard unsaved configuration edits?')) await loadConfig();});
-$('start').onclick=task(async()=>{if($('config-text').value!==savedConfig) throw Error('Save or reload your configuration edits before starting.');await api('start',{});});
+$('initialize').onclick=task(async()=>{
+  const text=await configEditor.text();await api('init',{text,digest:configDigest,purpose:$('purpose').disabled?null:$('purpose').value || null});
+  await loadConfig();refreshGraph();notice('Instance inputs are ready.');
+});
+$('save-config').onclick=task(async()=>{
+  const text=await configEditor.text();await api('config',{text,digest:configDigest});await loadConfig();notice('Configuration saved.');
+});
+$('reload-config').onclick=task(async()=>{if(!configDirty() || window.confirm('Discard unsaved configuration edits?')){$('purpose').value='';await loadConfig();}});
+for(const mode of ['form','toml'])$('config-'+mode).onclick=task(()=>configEditor.switch(mode));
+$('start').onclick=task(async()=>{if(configDirty())throw Error('Save or reload your configuration edits before starting.');await api('start',{});});
 $('resume').onclick=task(resumeLatest);
 $('stop').onclick=task(async()=>{await api('stop',{});notice('Pause requested. Waiting for the current request and its tools to finish.');});
 $('message-form').onsubmit=task(async()=>{
@@ -138,13 +161,18 @@ function conversation(rows) {
 }
 let applyingSnapshot = false;
 async function applySnapshot(value) {
+  active=value.active;configControls();
   if(value.home!==selected){
     generation++;selected=value.home;currentRevision='';lastConversation='';
     recordRows=[];eventRows=[];activitySignature=null;$('records').value='';
     // Selection in another tab must not silently discard this tab's draft.
     if($('message').value)notice('The selected instance changed. Your draft remains; review its destination before sending.');
     draftRequest=null;question=null;typedQuestion=null;
-    await loadConfig();refreshGraph();
+    $('purpose').value='';await loadConfig();refreshGraph();if(!hasConfig)tab('config');
+  } else if(value.configuration_revision!==loadedConfigRevision){
+    hasConfig=value.inputs_ready;
+    if(!configDirty())await loadConfig();
+    else notice('Instance inputs changed on disk. Your configuration draft is preserved; reload before saving.');
   }
     active=value.active;selected=value.home;
     $('status').textContent=active?(value.pending?'Waiting for you':value.stopping?'Pausing…':'Running'):value.result?`${value.result.status} · ${value.result.reason}`:value.exit_code?'Host stopped · see Activity':'Idle';$('status').dataset.active=active;
@@ -154,9 +182,9 @@ async function applySnapshot(value) {
     $('conversation-target').textContent=$('instance-title').textContent;
     if(JSON.stringify([...$('instances').options].map(o=>o.value))!==JSON.stringify(value.homes)){$('instances').replaceChildren(...value.homes.map(home=>{const option=document.createElement('option');option.value=home;option.textContent=home;return option;}));}
     $('instances').value=selected;
-    for(const id of ['initialize','save-config','reload-config','instances']) $(id).disabled=active;
+    for(const id of ['instances']) $(id).disabled=active;
     updateResume();
-    $('config-text').readOnly=active;$('stop').disabled=!active||value.stopping;$('open-form').querySelector('button').disabled=active;
+    configControls();$('stop').disabled=!active||value.stopping;$('open-form').querySelector('button').disabled=active;
     $('mode').textContent=value.local?'Local mode · tools use your account.':'Separate-user mode · tools use the configured worker.';
     if(value.revision && value.revision!==currentRevision){currentRevision=value.revision;refreshGraph();}
     conversation(value.conversation);

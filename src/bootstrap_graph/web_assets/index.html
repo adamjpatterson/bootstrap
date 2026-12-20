@@ -7,7 +7,7 @@
 <div id="instance-content" class="sidebar-content">
 <h2>Instances</h2><label for="instances">Open instances</label><select id="instances"></select>
 <form id="open-form"><label for="home">Instance directory</label><input id="home" placeholder=".instances/my-inquiry" required><button>Open directory</button></form>
-<details><summary>Initialize an instance</summary><p>Open a directory above, then initialize its starting inputs. Existing inputs are preserved.</p><label for="purpose">Starting purpose (optional)</label><textarea id="purpose" rows="4" placeholder="What would you like this instance to investigate?"></textarea><button id="initialize">Initialize</button></details>
+<p class="muted">Use Configuration to prepare or review this instance.</p>
 <p class="muted" id="mode"></p><p class="muted">Review Configuration before starting. API credentials stay in the Host’s environment.</p>
 
 </div>
@@ -17,7 +17,12 @@
 <div class="workspace-heading"><nav aria-label="Workspace views"><button data-tab="graph" aria-pressed="true">Graph</button><button data-tab="config" aria-pressed="false">Configuration</button><button data-tab="activity" aria-pressed="false">Activity</button></nav><span id="workspace-instance" class="muted"></span></div>
 <div id="notice" role="alert" hidden></div>
 <section id="graph" class="tab"><iframe id="graph-frame" title="Process graph explorer" sandbox="allow-scripts allow-downloads"></iframe></section>
-<section id="config" class="tab" hidden><h2>Runtime configuration</h2><p>These settings apply when you start a run. Configuration is read-only while the instance is running.</p><label for="config-text">runtime.toml</label><textarea id="config-text" rows="24" spellcheck="false"></textarea><div class="actions"><button id="save-config" class="primary">Save configuration</button><button id="reload-config">Reload from disk</button></div></section>
+<section id="config" class="tab" hidden><h2>Configuration</h2><p>Review settings before initializing or starting an instance. Settings are read-only during a run.</p>
+<div class="config-body"><p id="setup-summary"></p><details class="input-inventory"><summary>Instance files</summary><ul id="input-files"></ul></details>
+<label for="purpose">Starting purpose (initialization only)</label><textarea id="purpose" aria-describedby="purpose-help" rows="3" placeholder="What would you like this instance to investigate?"></textarea><p id="purpose-help" class="muted"></p>
+<div class="sectionbar" role="group" aria-label="Configuration editor"><button id="config-form" aria-pressed="true">Form</button><button id="config-toml" aria-pressed="false">Edit TOML</button></div>
+<p id="config-error" role="alert" hidden></p><div id="config-fields"></div><div id="config-raw" hidden><label for="config-text">runtime.toml</label><textarea id="config-text" rows="24" spellcheck="false"></textarea></div></div>
+<div class="actions"><button id="initialize" class="primary" disabled>Initialize instance</button><button id="save-config" class="primary" hidden>Save configuration</button><button id="reload-config">Reload</button></div></section>
 <section id="activity" class="tab" hidden><h2 id="activity-mode">No runs yet</h2><div class="sectionbar"><label for="records">Run</label><select id="records"><option value="">Current run</option></select></div><div class="sectionbar"><span id="result"></span></div><div class="table-wrap"><table id="activity-table"><colgroup><col><col><col><col></colgroup><thead><tr><th scope="col">Time<span class="table-divider" role="separator" tabindex="0" aria-label="Resize Time column" aria-orientation="vertical" title="Resize Time; double-click to reset"></span></th><th scope="col">Cycle<span class="table-divider" role="separator" tabindex="0" aria-label="Resize Cycle column" aria-orientation="vertical" title="Resize Cycle; double-click to reset"></span></th><th scope="col">Event<span class="table-divider" role="separator" tabindex="0" aria-label="Resize Event column" aria-orientation="vertical" title="Resize Event; double-click to reset"></span></th><th scope="col">Details<span class="table-divider" role="separator" tabindex="0" aria-label="Resize Details column" aria-orientation="vertical" title="Resize Details; double-click to reset"></span></th></tr></thead><tbody id="events"></tbody></table></div></section>
 
 </main>
@@ -28,4 +33,4 @@
 <details class="delivery-help"><summary>About messages</summary><p>Messages are queued until the next API request. The model decides what to retain in its graph. Queued messages remain in the Host’s memory and are not saved across a Host restart.</p></details>
 <div id="messages" aria-live="polite"><p class="muted empty-conversation">Model messages and questions appear here. Tool calls appear in Activity.</p></div>
 <div class="composers"><div id="request-context" hidden><strong>Reply requested</strong><p id="question-label"></p></div><form id="message-form"><label for="message">Send input to the instance</label><textarea id="message" rows="3" required placeholder="Add information or a question…"></textarea><button id="send-input" class="primary">Queue message</button><span class="muted">Ctrl+Enter to send</span></form></div></div><span class="rail-label" aria-hidden="true">Conversation</span></aside>
-</div><script src="activity-table.js"></script><script src="app.js"></script></body></html>
+</div><script src="activity-table.js"></script><script src="config-editor.js"></script><script src="app.js"></script></body></html>

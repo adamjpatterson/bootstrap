@@ -40,3 +40,5 @@ h1{font-size:18px;margin:0}h2{font-size:16px;margin:0 0 12px}p{margin:0 0 12px}l
 .brand #connection-status{display:block}
 
 .instance-footer .actions{flex-wrap:nowrap;gap:6px}.instance-footer .actions button{flex:1 1 auto;padding:7px 4px}.instance-footer #resume-help{margin:10px 0 0}
+
+.config-body{flex:1;min-height:0;overflow:auto;padding-right:10px}.config-body>textarea{width:100%}.config-body .sectionbar{margin-top:18px}.config-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px 20px}.config-grid input{width:100%}.config-grid p{margin-top:5px}#config-fields fieldset{border:0;padding:0;margin:0 0 16px}#config-fields legend{font-weight:600}#config-fields details{margin:12px 0}#config-raw #config-text{width:100%;min-height:380px;resize:vertical}#config .actions{padding-top:6px}.input-inventory{margin-bottom:14px}#input-files{padding-left:20px}#setup-summary{font-weight:600}#config [aria-pressed="true"]{background:#e9efff;border-color:#254fb8}
