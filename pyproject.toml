@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bootstrap-graph"
-version = "0.2.0"
+dynamic = ["version"]
 description = "Fresh-context execution of a mutable Turtle process graph"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -28,6 +28,9 @@ dev = ["hatchling>=1.27", "twine>=6"]
 
 [project.scripts]
 bootstrap-graph = "bootstrap_graph.cli:main"
+
+[tool.hatch.version]
+path = "src/bootstrap_graph/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bootstrap_graph"]

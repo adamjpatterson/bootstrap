@@ -230,7 +230,7 @@ def main(argv=None):
                 if not config_path.exists() and not config_path.is_symlink():
                     template = template_path("runtime.example.toml")
                     atomic_write(config_path, template.read_bytes())
-        config = tomllib.loads(config_path.read_text()) if config_path.exists() else {}
+        config = tomllib.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() or config_path.is_symlink() else {}
         if args.config and not config_path.exists():
             raise ValueError(f"Configuration does not exist: {config_path}")
         allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "workspace",

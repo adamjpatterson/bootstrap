@@ -26,6 +26,20 @@ class DefaultTemplateTests(unittest.TestCase):
             code=main(['init','--local','--home',str(root/'entity'),*options])
         return code,output.getvalue()
 
+    def test_broken_entity_configuration_is_not_treated_as_missing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            home = root / 'entity'
+            home.mkdir()
+            config = home / 'runtime.toml'
+            config.symlink_to(root / 'missing-config.toml')
+            code, output = self.invoke(root)
+            self.assertEqual(code, 1, output)
+            self.assertIn('runtime.toml', output)
+            self.assertTrue(config.is_symlink())
+            self.assertFalse((home / 'system.ttl').exists())
+            self.assertFalse((home / 'initial-graph.ttl').exists())
+
     def test_init_from_empty_directory_creates_complete_entity_without_key(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
@@ -78,3 +92,17 @@ class DefaultTemplateTests(unittest.TestCase):
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(Path(json.loads(result.stdout)['home']),root/'entity')
             self.assertTrue((root/'entity/runtime.toml').is_file())
+
+
+class PackageVersionTests(unittest.TestCase):
+    def test_public_version_matches_distribution_metadata(self):
+        from importlib.metadata import version
+        from bootstrap_graph import __version__
+
+        project = ROOT / 'pyproject.toml'
+        if project.exists():
+            from hatchling.builders.wheel import WheelBuilder
+            expected = WheelBuilder(str(ROOT)).metadata.version
+        else:
+            expected = version('bootstrap-graph')
+        self.assertEqual(__version__, expected)
