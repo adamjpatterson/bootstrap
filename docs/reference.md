@@ -413,61 +413,15 @@ Examples below are JSON arguments supplied to the named tool, not shell commands
 Every listed argument is required by the API schema. Nullable arguments use `null`
 when no change is requested. Additional arguments are not accepted by the schema.
 
-### Results and errors
+- [`read_state`](#read_state): read the current graph and revision.
+- [`update_state`](#update_state): save graph changes.
+- [`shell`](#shell): execute a command in the worker workspace.
+- [`ask_human`](#ask_human): request human input.
+- [`reflect`](#reflect): submit a self-authored prompt.
+- [`finish_cycle`](#finish_cycle): end the cycle and choose whether to continue.
 
-Each tool result is returned as JSON with one of these envelopes:
-
-```json
-{"ok": true, "result": {}}
-```
-
-```json
-{"ok": false, "error": "Description of the failure"}
-```
-
-| Field | Type | When present | Meaning |
-| --- | --- | --- | --- |
-| `ok` | boolean | Always | Whether the tool invocation succeeded |
-| `result` | object | When `ok` is `true` | The tool-specific fields documented below |
-| `error` | string | When `ok` is `false` | Description of the failure |
-
-An error is returned to the model so it can decide what to do next. A tool failure
-alone does not end the cycle. Arguments, results, and errors are recorded in the
-invocation's `events.jsonl`.
-
-### Shared state result
-
-`read_state` and `update_state` return this object inside the success envelope’s
-`result` field. `update_state` returns the newly saved revision.
-
-| Field | Type | When present | Meaning |
-| --- | --- | --- | --- |
-| `revision` | string | Always | Identifier of this saved revision; use as `expected_revision` for the next update |
-| `parent` | string or null | Always | Previous revision’s identifier; `null` for the initial import |
-| `reason` | string | Always | Reason recorded when the revision was saved |
-| `base_iri` | string or null | Always | Base IRI for relative RDF links; initially the original graph file’s IRI; may be `null` when state was created without a base |
-| `format_version` | integer | Always | Saved-state format; currently `2` for graph-only state |
-| `graph` | string | Always | Complete Turtle text for this revision |
-| `locations` | object | Always | Current file locations described below; supplied as metadata, not stored in the graph |
-| `migration_id` | string | Only on the revision created by migration | Identifies the migration transaction for Host recovery; subsequent ordinary updates omit it |
-| `invocation_id` | string | When a revision is created during a Host run | Name of the invocation-record directory that created the revision; not changed by later runs that only read it |
-| `retention_warning` | string | Only in a save result when cleanup fails after commit | The revision was saved successfully, but older snapshots could not be fully pruned; transient and not stored in revision metadata |
-
-#### Locations
-
-These fields are supplied during a CLI run:
-
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `graph_path` | string | Absolute path to the exact saved revision file matching `graph` |
-| `workspace` | string | Absolute path to the directory where shell commands start |
-| `instance_home` | string or null | Absolute path to the instance’s home; `null` when embedding the Host without supplying an instance home |
-| `records_directory` | string | Absolute path to the current invocation’s event and checkpoint directory |
-
-Use `graph_path` to inspect this snapshot rather than searching for it or reading
-a starting template. Later updates create different files; the returned path still
-identifies the original snapshot. Locations are recomputed after moving an instance
-and for each invocation. Worker access permissions still apply to these paths.
+Shared definitions follow the tools: [state results](#shared-state-result) and
+[result envelopes and errors](#results-and-errors).
 
 ### `read_state`
 
@@ -752,6 +706,62 @@ graph if the operator's limits permit. With `false`, it stops. Tools
 following an accepted `finish_cycle` in the same model response are not executed.
 A normal text response without this tool pauses the run instead of completing a
 cycle. See [completed and paused cycles](#completed-and-paused-cycles).
+
+### Shared state result
+
+`read_state` and `update_state` return this object inside the success envelope’s
+`result` field. `update_state` returns the newly saved revision.
+
+| Field | Type | When present | Meaning |
+| --- | --- | --- | --- |
+| `revision` | string | Always | Identifier of this saved revision; use as `expected_revision` for the next update |
+| `parent` | string or null | Always | Previous revision’s identifier; `null` for the initial import |
+| `reason` | string | Always | Reason recorded when the revision was saved |
+| `base_iri` | string or null | Always | Base IRI for relative RDF links; initially the original graph file’s IRI; may be `null` when state was created without a base |
+| `format_version` | integer | Always | Saved-state format; currently `2` for graph-only state |
+| `graph` | string | Always | Complete Turtle text for this revision |
+| `locations` | object | Always | Current file locations described below; supplied as metadata, not stored in the graph |
+| `migration_id` | string | Only on the revision created by migration | Identifies the migration transaction for Host recovery; subsequent ordinary updates omit it |
+| `invocation_id` | string | When a revision is created during a Host run | Name of the invocation-record directory that created the revision; not changed by later runs that only read it |
+| `retention_warning` | string | Only in a save result when cleanup fails after commit | The revision was saved successfully, but older snapshots could not be fully pruned; transient and not stored in revision metadata |
+
+#### Locations
+
+These fields are supplied during a CLI run:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `graph_path` | string | Absolute path to the exact saved revision file matching `graph` |
+| `workspace` | string | Absolute path to the directory where shell commands start |
+| `instance_home` | string or null | Absolute path to the instance’s home; `null` when embedding the Host without supplying an instance home |
+| `records_directory` | string | Absolute path to the current invocation’s event and checkpoint directory |
+
+Use `graph_path` to inspect this snapshot rather than searching for it or reading
+a starting template. Later updates create different files; the returned path still
+identifies the original snapshot. Locations are recomputed after moving an instance
+and for each invocation. Worker access permissions still apply to these paths.
+
+### Results and errors
+
+Each tool result is returned as JSON with one of these envelopes:
+
+```json
+{"ok": true, "result": {}}
+```
+
+```json
+{"ok": false, "error": "Description of the failure"}
+```
+
+| Field | Type | When present | Meaning |
+| --- | --- | --- | --- |
+| `ok` | boolean | Always | Whether the tool invocation succeeded |
+| `result` | object | When `ok` is `true` | The tool-specific fields documented in each tool section |
+| `error` | string | When `ok` is `false` | Description of the failure |
+
+An error is returned to the model so it can decide what to do next. A tool failure
+alone does not end the cycle. Arguments, results, and errors are recorded in the
+invocation's `events.jsonl`.
 
 ## Execution behavior
 
