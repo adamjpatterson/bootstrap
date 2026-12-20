@@ -1,6 +1,6 @@
 # Bootstrap Graph
 
-Represent process and state as a mutable graph in an LLM’s context window.
+An autonomous agentic architecture that represents both **process** and **state** as a mutable graph in the LLM’s context window.
 
 ## Table of contents
 
