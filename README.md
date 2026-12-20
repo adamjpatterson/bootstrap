@@ -91,11 +91,17 @@ permit; it is not a relationship in the graph.
 
 ### What the model can change
 
-| Part                                                                                                                                                                                                                                      | Who controls it? | Purpose                                                         |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
-| **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**                                                                                                                  | Model            | Procedures, relationships, retained knowledge, and pending work |
-| **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#system-and-process-instructions)** and [tools](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools) | **Operator**     | Explain the execution framework and available actions           |
-| [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml)                                                                                                           | **Operator**     | Model selection, execution identity, and call limits            |
+| Part | Who controls it? | Purpose |
+| --- | --- | --- |
+| **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** | Model | Procedures, relationships, retained knowledge, and pending work |
+| **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)** | **Operator** | Direct the model to enter the **System graph** at `host:Bootstrap` |
+| **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** | **Operator** | Define operating conditions and connect to the **Process graph**’s entry point |
+| [Tool definitions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools) | **Operator** | Specify available actions and their arguments |
+| [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml) | **Operator** | Model selection, execution identity, and call limits |
+
+These controls depend on deployment security. The **Host**’s files, configuration,
+and credentials must be protected from changes made through the model’s tools.
+**Local mode** (i.e., the `--local` argument) **does not provide that isolation.**
 
 ### System instructions
 
