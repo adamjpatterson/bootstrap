@@ -35,11 +35,18 @@ aside{min-width:0}
 #searchMatches summary{cursor:pointer;font-weight:600;font-size:14px}
 .tool-group{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 @media(max-width:800px){body{height:auto;display:block;overflow:auto}main{display:block;min-height:0;height:auto}.resize-handle{display:none}aside{overflow:visible}}
+/* Bootstrap Graph embeds the explorer in a viewport-sized center workspace. */
+body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}header{padding:10px 14px;gap:10px}h1{font-size:17px}header #summary,header .legend{font-size:12px}header .legend{gap:8px;margin-top:5px}.tools{gap:6px}.tools button,.tools select{padding:6px 8px;font-size:12px}
+main{position:relative;display:grid;grid-template-columns:var(--sidebar-width,220px) 6px minmax(0,1fr);flex:1;min-height:0;height:auto;overflow:hidden}
+main>aside{grid-column:1;grid-row:1;border:0;border-right:1px solid #dbe2ea;overflow:auto;padding:14px}
+main>.resize-handle{display:block;grid-column:2;grid-row:1}main>.stage{grid-column:3;grid-row:1;height:auto;min-height:0}
+main.details-collapsed{grid-template-columns:0 0 minmax(0,1fr)}main.details-collapsed>aside,main.details-collapsed>.resize-handle{display:none}
+#revision{font-size:11px;color:#64748b}.tools{margin-left:auto}main.resizing{user-select:none}.hint{font-size:11px;left:10px;bottom:10px}
 </style>
 </head><body>
-<header><div><h1 id="heading">Semantic knowledge graph</h1><p id="summary">Loading graph…</p><div id="legend" class="legend"></div></div>
-<div class="tools"><span class="tool-group"><button id="back" aria-label="Previous graph view" title="Previous graph view" disabled>← Back</button><button id="forward" aria-label="Next graph view" title="Next graph view" disabled>Forward →</button></span><span class="tool-group"><button id="fit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></span><span class="tool-group"><select id="mode" aria-label="Graph view"><option value="overview">Overview</option><option value="neighbors">Selected neighborhood</option><option value="resources">Resources only</option><option value="all">Complete RDF</option></select><button id="export">Export view as SVG</button></span></div></header>
-<main><section class="stage" aria-label="Interactive graph"><svg id="graph" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Semantic graph. Search the entity list to inspect nodes with a keyboard."><defs><marker id="arrow" viewBox="0 0 10 10" refX="17" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#94a3b8"/></marker></defs><g id="viewport"></g></svg><div class="hint">Scroll to zoom · Drag to pan · Click a node to explore its relationships</div></section><div id="resizeHandle" class="resize-handle" role="separator" aria-label="Resize details panel" aria-controls="sidebar" aria-orientation="vertical" aria-valuemin="280" aria-valuemax="700" aria-valuenow="360" tabindex="0"></div>
+<header><div><h1 id="heading">Semantic knowledge graph</h1><p id="summary">Loading graph…</p><span id="revision"></span><div id="legend" class="legend"></div></div>
+<div class="tools"><button id="toggleDetails" aria-controls="sidebar" aria-expanded="true">Hide details</button><button id="refreshGraph">Refresh</button><span class="tool-group"><button id="back" aria-label="Previous graph view" title="Previous graph view" disabled>← Back</button><button id="forward" aria-label="Next graph view" title="Next graph view" disabled>Forward →</button></span><span class="tool-group"><button id="fit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></span><span class="tool-group"><select id="mode" aria-label="Graph view"><option value="overview">Overview</option><option value="neighbors">Selected neighborhood</option><option value="resources">Resources only</option><option value="all">Complete RDF</option></select><button id="export">Export view as SVG</button></span></div></header>
+<main><section class="stage" aria-label="Interactive graph"><svg id="graph" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Semantic graph. Search the entity list to inspect nodes with a keyboard."><defs><marker id="arrow" viewBox="0 0 10 10" refX="17" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#94a3b8"/></marker></defs><g id="viewport"></g></svg><div class="hint">Scroll to zoom · Drag to pan · Click a node to explore its relationships</div></section><div id="resizeHandle" class="resize-handle" role="separator" aria-label="Resize details panel" aria-controls="sidebar" aria-orientation="vertical" aria-valuemin="160" aria-valuemax="500" aria-valuenow="220" tabindex="0"></div>
 <aside id="sidebar"><div id="status" role="status"></div><details id="help" class="help">
 <summary>Help</summary>
 <h3>Explore</h3>
@@ -158,13 +165,13 @@ $('search').addEventListener('input',search);$('mode').addEventListener('change'
 $('back').addEventListener('click',()=>history.back());$('forward').addEventListener('click',()=>history.forward());
 window.addEventListener('popstate',event=>{if(!event.state||!event.state.ttlExplorer)return;historyIndex=event.state.index;showView(event.state)});
 const main=document.querySelector('main'),resizeHandle=$('resizeHandle');
-function sidebarLimit(){return Math.min(700,Math.max(280,main.clientWidth-320))}
-function setSidebarWidth(width){const max=sidebarLimit(),value=Math.round(Math.min(max,Math.max(280,width)));main.style.setProperty('--sidebar-width',value+'px');resizeHandle.setAttribute('aria-valuemax',max);resizeHandle.setAttribute('aria-valuenow',value);fit()}
+function sidebarLimit(){return Math.min(500,Math.max(160,main.clientWidth-200))}
+function setSidebarWidth(width){const max=sidebarLimit(),value=Math.round(Math.min(max,Math.max(160,width)));main.style.setProperty('--sidebar-width',value+'px');resizeHandle.setAttribute('aria-valuemax',max);resizeHandle.setAttribute('aria-valuenow',value);fit()}
 let resizing=false;
 resizeHandle.addEventListener('pointerdown',event=>{resizing=true;resizeHandle.setPointerCapture(event.pointerId);event.preventDefault()});
-resizeHandle.addEventListener('pointermove',event=>{if(resizing)setSidebarWidth(main.getBoundingClientRect().right-event.clientX)});
+resizeHandle.addEventListener('pointermove',event=>{if(resizing)setSidebarWidth(event.clientX-main.getBoundingClientRect().left)});
 resizeHandle.addEventListener('pointerup',()=>resizing=false);resizeHandle.addEventListener('pointercancel',()=>resizing=false);
-resizeHandle.addEventListener('keydown',event=>{const width=$('sidebar').getBoundingClientRect().width;if(event.key==='ArrowLeft')setSidebarWidth(width+20);else if(event.key==='ArrowRight')setSidebarWidth(width-20);else if(event.key==='Home')setSidebarWidth(280);else if(event.key==='End')setSidebarWidth(sidebarLimit());else return;event.preventDefault()});
+resizeHandle.addEventListener('keydown',event=>{const width=$('sidebar').getBoundingClientRect().width;if(event.key==='ArrowLeft')setSidebarWidth(width-20);else if(event.key==='ArrowRight')setSidebarWidth(width+20);else if(event.key==='Home')setSidebarWidth(160);else if(event.key==='End')setSidebarWidth(sidebarLimit());else return;event.preventDefault()});
 function zoomScale(current,factor){return Math.min(30,Math.max(0.0001,current*factor))}
 function zoom(f,x=svg.clientWidth/2,y=svg.clientHeight/2){const k=zoomScale(transform.k,f),ratio=k/transform.k;transform.x=x-(x-transform.x)*ratio;transform.y=y-(y-transform.y)*ratio;transform.k=k;updateTransform()}
 $('zoomIn').onclick=()=>zoom(1.5);$('zoomOut').onclick=()=>zoom(1/1.5);svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoom(Math.exp(-e.deltaY*0.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
@@ -181,7 +188,12 @@ document.title=data.title;$('heading').textContent=data.title;
 $('summary').textContent=`${nodes.length.toLocaleString()} nodes · ${edges.length.toLocaleString()} relationships`;
 const kinds=[...new Set(nodes.map(n=>n.kind))].filter(k=>k!=='Literal').slice(0,6);
 for(const kind of kinds){const span=document.createElement('span');span.textContent=kind;span.style.setProperty('--c',nodes.find(n=>n.kind===kind).color);$('legend').append(span)}
-window.addEventListener('resize',fit);
+let detailsPreference=null;
+function arrangeDetails(){const closed=detailsPreference===null?main.clientWidth<550:!detailsPreference;main.classList.toggle('details-collapsed',closed);$('toggleDetails').textContent=closed?'Show details':'Hide details';$('toggleDetails').setAttribute('aria-expanded',String(!closed));if(!closed)setSidebarWidth(Math.min(parseFloat(main.style.getPropertyValue('--sidebar-width'))||220,sidebarLimit()));else fit();}
+$('toggleDetails').addEventListener('click',()=>{detailsPreference=main.classList.contains('details-collapsed');arrangeDetails()});
+$('refreshGraph').addEventListener('click',()=>location.reload());
+$('revision').textContent=data.revision?'Revision '+data.revision.slice(0,22)+'…':'';$('revision').title=data.revision||'';
+window.addEventListener('resize',arrangeDetails);arrangeDetails();
 const params=new URLSearchParams(location.hash.slice(1));
 const initial={mode:['overview','neighbors','resources','all'].includes(params.get('view'))?params.get('view'):'overview',nodeText:['both','name','label'].includes(params.get('text'))?params.get('text'):'both',selected:null,ttlExplorer:true};
 const nodeId=Number(params.get('node'));if(params.has('node')&&Number.isInteger(nodeId)&&nodeId>=0&&nodeId<nodes.length)initial.selected=nodeId;

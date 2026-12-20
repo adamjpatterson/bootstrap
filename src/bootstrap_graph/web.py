@@ -267,7 +267,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     with self.server.panel.lock:
                         state = self.server.panel.state()
-                    html = render(state['graph'], 'Process graph · '+state['revision'], state.get('base_iri'))
+                    html = render(state['graph'], 'Process graph', state.get('base_iri'), revision=state['revision'])
                 except (ValueError, TypeError, OSError, RuntimeError, SyntaxError) as error:
                     self.send(graph_error_page(error), 'text/html; charset=utf-8', status=400)
                     return

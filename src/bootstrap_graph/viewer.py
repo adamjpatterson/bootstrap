@@ -45,9 +45,11 @@ def graph_data(graph, title):
     return {'title': title, 'nodes': nodes, 'edges': edges}
 
 
-def render(text, title, base_iri=None):
+def render(text, title, base_iri=None, revision=None):
     graph = Graph().parse(data=text, format="turtle", publicID=base_iri)
-    payload = json.dumps(graph_data(graph, title), ensure_ascii=True, separators=(',', ':'))
+    data = graph_data(graph, title)
+    data['revision'] = revision
+    payload = json.dumps(data, ensure_ascii=True, separators=(',', ':'))
     payload = payload.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     template = files('bootstrap_graph').joinpath('web_assets/viewer.html').read_text(encoding='utf-8')
     return template.replace('__GRAPH_DATA__', payload)
