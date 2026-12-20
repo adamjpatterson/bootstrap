@@ -1,9 +1,14 @@
 # Operator reference
 
-This reference explains the commands, arguments, configuration, tools, and execution behavior.
-The [README](../README.md#try-it) provides the short installation and first-run
-workflow. The command examples assume Bootstrap Graph is installed in your
-selected Python environment. The application targets Linux and uses Bash for shell tools.
+You can use this reference to look up commands, settings, tool behavior, and what
+happens during a run. For installation and a first run, start with the
+[README](../README.md#try-it). The examples assume you have installed Bootstrap
+Graph in your chosen Python environment on Linux. Shell tools use Bash.
+
+An **invocation** is one execution of `bootstrap-graph run`, from startup until
+it stops or pauses. It can include several cycles. A **revision** is a saved
+version of the **Process graph**. Execution records belong to an invocation;
+graph revisions are saved whenever the model updates its graph.
 
 ## Contents
 
@@ -28,8 +33,8 @@ model requests and do not require an API key or configured model.
 
 | Command | Purpose |
 | --- | --- |
-| `init` | Create **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** inputs for review and editing; do not create active state |
-| `run` | Initialize missing Process state and start model execution, or explicitly resume a supported pause |
+| `init` | Prepare **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** input files for you to review before running the instance |
+| `run` | Start from the saved graph, create it from the starting graph on the first run, or resume a supported pause |
 | `inspect` | Print the current saved **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** and revision metadata as JSON |
 | `migrate` | Explicitly convert legacy state with an editable bootstrap command to graph-only state |
 | `adopt-system-graph` | Install graph-form **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** for an existing graph-only instance |
@@ -40,11 +45,15 @@ model requests and do not require an API key or configured model.
 bootstrap-graph init --local --home .bootstrap
 ```
 
-The `init` command creates missing **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** inputs: `bootstrap.md`, `system.ttl`,
-`initial-graph.ttl`, and `runtime.toml`. Existing files are preserved. An explicit
-`--config` is read directly instead of copying a configuration into the home.
-This command does not create active Process state, call the model, or require an
-API key. The [instance files](#instance-files) section explains each input's role.
+The `init` command prepares four **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** input files: `bootstrap.md`,
+`system.ttl`, `initial-graph.ttl`, and `runtime.toml`. It creates missing files
+and leaves existing ones in place. If you supply `--config`, that configuration
+file is used directly rather than copied into the instance directory.
+
+You do not need an API key for this step. The command does not call the model or
+create the working **Process graph**. The first run creates that graph and begins
+calling the model. The [instance files](#instance-files) section explains each
+file's role.
 
 Before the first `run`, you should review the inputs. You can select the model
 and limits in `runtime.toml` and set the initial purpose with `init --purpose`.
@@ -53,7 +62,7 @@ continued inquiry. You can provide alternative inputs with the `--graph` argumen
 for a worker-readable starting graph, `--system-graph` for a **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)**, or
 `--instructions` for legacy Markdown instructions. Existing starting copies are not overwritten.
 
-A different home creates independent inputs and later state:
+You can choose a different home directory to create an independent instance:
 
 ```bash
 bootstrap-graph init --local --home .instances/inquiry-01
@@ -68,25 +77,28 @@ After setting the environment variable named by `api_key_env`, normally
 bootstrap-graph run --local --home .bootstrap --verbose
 ```
 
-The `run` command loads **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and configuration, initializes missing
-Process state, and begins model requests. It expects you to have used `init` and
-reviewed the inputs first. Missing configuration or instructions produce errors
-rather than being recreated. Existing active state is preserved; later normal
-invocations start fresh context from the saved **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**. Editing `initial-graph.ttl` does not
-replace active state.
+After you have used `init` and reviewed the files, `run` loads the
+**[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and configuration and begins making model requests.
+On the first run, it creates the working **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** from `initial-graph.ttl`.
+Later normal runs start fresh context from the saved graph. Editing the starting
+file does not replace that saved graph.
+
+If required configuration or instruction files are missing, the command reports
+an error rather than recreating them. You can use `init` to prepare missing inputs.
 
 `--workspace` selects the shell working directory. `--state-dir` and `--log-dir`
-select storage locations. To continue a supported paused transcript instead of
-starting fresh, you can provide its records directory with `--resume`:
+select storage locations. To continue an unfinished cycle instead of starting
+fresh, you can provide the paused run’s records directory with `--resume`:
 
 ```bash
 bootstrap-graph run --local --home .bootstrap \
-  --resume .bootstrap/records/INVOCATION
+  --resume ".bootstrap/records/<invocation>"
 ```
 
-Resume retains the original instructions and completed tool results. See
-[completed and paused cycles](#completed-and-paused-cycles) for eligibility,
-limits, and outcomes. `--system-graph` cannot be combined with `--resume`.
+You need to replace the example records path with the path printed by the paused
+run. Resume restores the original instructions and completed tool results.
+The [completed and paused cycles](#completed-and-paused-cycles) section explains
+which pauses you can resume. You cannot combine `--system-graph` with `--resume`.
 
 ### `inspect`
 
@@ -94,10 +106,11 @@ limits, and outcomes. `--system-graph` cannot be combined with `--resume`.
 bootstrap-graph inspect --local --home .bootstrap
 ```
 
-The `inspect` command prints the current saved graph, revision metadata, and location metadata
-as JSON. Active state must already exist: `init` alone only creates inputs.
-This does not print execution logs or call the model. `--state-dir` selects an
-alternate state directory; `--workspace` affects its returned workspace metadata.
+You can use `inspect` to read the saved graph, its revision details, and its file
+locations as JSON. The working graph must already exist; `init` alone prepares
+only the input files. This command does not call the model or print execution logs.
+You can select a different state directory with `--state-dir`. If you supply
+`--workspace`, the returned workspace location reflects that choice.
 
 ### `migrate`
 
@@ -131,13 +144,19 @@ execution records; older snapshots and their bootstrap files are subject to
 migration restores the prior instructions once the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** confirms the old revision
 is still active.
 
-The **Host** records a pending migration in `.migration.json` before changing files.
-If interrupted or unable to confirm the outcome, it blocks `init` and `run`.
-You can rerun the same `migrate` command to reconcile the saved transaction: a committed
-migration keeps the new instructions; an uncommitted one restores the old
-instructions and asks you to retry. If the active state matches neither outcome,
-the **Host** leaves execution blocked for inspection. Do not delete the pending file
-to bypass recovery.
+Before changing files, the **Host** records the planned migration in
+`.migration.json`. If the operation is interrupted or its outcome cannot be
+confirmed, `init` and `run` stay blocked. You can rerun the same `migrate` command
+to check what happened:
+
+- If the graph revision was saved, the new instructions are kept.
+- If it was not saved, the previous instructions are restored and you are asked
+  to retry.
+- If the current state matches neither outcome, execution stays blocked so you
+  can inspect the instance.
+
+You need to keep `.migration.json` until recovery is resolved; deleting it would
+bypass the information the **Host** needs to recover safely.
 
 The old editable bootstrap files inside saved revisions are distinct from the
 **Operator**-owned `bootstrap.md` in the instance home. Migration makes no API calls.
@@ -172,9 +191,9 @@ and [instruction selection](#instruction-selection) for source precedence.
 
 ## Command-line arguments
 
-The parser accepts options globally. The table identifies where they have an
-effect; an irrelevant option may be accepted without affecting that command.
-The rejected combinations listed below are errors.
+The table below shows which commands use each argument. The command-line parser
+accepts some arguments even when the selected command does not use them; those
+arguments have no effect. The combinations listed after the table are rejected.
 
 | Argument | Default | Effect and relevant commands |
 | --- | --- | --- |
@@ -202,12 +221,14 @@ root **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README
 
 ### Paths and precedence
 
-Command-line paths resolve from the invocation's working directory. Configured
-`workspace` and `log_dir` paths resolve from the selected configuration file's
-directory. Thus `workspace = "work"` in `/tmp/settings.toml` selects `/tmp/work`,
-even if the instance home is elsewhere. CLI `--workspace` and `--log-dir` override
-their configured values. `--state-dir` overrides the normal home-relative state
-location and must be selected again on later invocations that use that state.
+Relative paths on the command line start from the directory where you run the
+command. Relative `workspace` and `log_dir` paths in `runtime.toml` start from
+that configuration file's directory. For example, `workspace = "work"` in
+`/tmp/settings.toml` selects `/tmp/work`, even if your instance lives elsewhere.
+
+You can override the configured workspace or records location with `--workspace`
+or `--log-dir`. If you choose a different state location with `--state-dir`, you
+need to supply that argument again on later commands that use the same state.
 
 For example:
 
@@ -219,16 +240,22 @@ bootstrap-graph run --local --home .instances/another --workspace /path/to/proje
 
 ### Starting graph selection
 
-For `init`, an existing `<home>/initial-graph.ttl` is preserved. Otherwise the
-source is `--graph`, then `graph.ttl` in the working directory, then the bundled
-default. The worker reads and validates external sources before the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** writes
-the starting copy. Its base declaration preserves the meaning of relative IRIs.
+If `<home>/initial-graph.ttl` already exists, `init` leaves it in place. Otherwise,
+it chooses a starting graph in this order:
 
-For `run`, existing active state always wins. If state is absent, the reviewed
-`<home>/initial-graph.ttl` is required. The **Host** passes its text to the worker for
-validation and initialization. There is no fallback to local or bundled templates.
-`--graph` is rejected by `run`; select it during `init` instead. A missing seed
-does not prevent running existing active state and is not recreated.
+1. The file you supply with `--graph`.
+2. A `graph.ttl` file in your current working directory.
+3. The default bundled with the package.
+
+The worker reads and validates an external graph before the
+**[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** saves the starting copy. A base declaration keeps relative RDF
+links pointing to the same locations as in the original file.
+
+The `run` command uses the existing working graph whenever one is available. On
+the first run, it needs the reviewed `<home>/initial-graph.ttl` instead; the worker
+validates that file before creating state. You choose external starting graphs
+during `init`, not with `run`. Once working state exists, a missing starting file
+does not prevent execution, and `run` does not recreate it.
 
 ### Initial purpose
 
@@ -250,30 +277,40 @@ After reviewing those inputs, you can start the instance with `run`:
 bootstrap-graph run --local --home .instances/research
 ```
 
-`--purpose` replaces the `rdfs:comment`
-on `urn:bootstrap:Purpose` in the starting graph, retaining its other properties.
-The text is stored as an RDF literal. Custom starting graphs must define that
-subject. The model can revise it afterward.
+The `--purpose` argument sets the `rdfs:comment` on `urn:bootstrap:Purpose` in the
+starting graph and leaves its other properties unchanged. Your text is stored as
+an RDF literal. If you supply a custom graph, it needs to contain that subject.
+The model can revise the purpose later.
 
-The option rejects empty text, an existing `initial-graph.ttl`, or existing active
-state, including state selected with `--state-dir`. It is available only with
-`init`. If you want to change the purpose afterward, you can edit the prepared
-graph before running the instance.
+You can use this argument only during `init`, before `initial-graph.ttl` or working
+state exists, including state selected with `--state-dir`. Empty text is rejected.
+If you want to change the initial purpose after preparing the files, you can edit
+`initial-graph.ttl` before the first run.
 
 ### Instruction selection
 
-An explicit `--system-graph` or `--instructions` selects that source for the
-invocation. During `init`, a missing instance copy is created; existing copies
-are preserved. During `run`, no input copies are created.
-Without an explicit source, an existing home `system.ttl` wins over legacy
-`instructions.md`. During `init`, new instances otherwise use a local `system.ttl`, then a local
-legacy `instructions.md`, then the bundled `system.ttl`.
+You can select an instruction source with `--system-graph` or `--instructions`.
+During `init`, that source is copied into the instance if its corresponding file
+is missing. Existing files are preserved. During `run`, the source is used for
+that invocation without copying it into the instance.
 
-Graph-form instructions use the home's `bootstrap.md`. `init` creates a missing
-copy from the package, without a working-directory override. `run` requires that
-copy and prepared **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)**; it does not select local or bundled defaults.
-Invalid or broken selected files produce errors. You can use `adopt-system-graph`
-to replace an existing **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)** persistently. See [System and Process instructions](#system-and-process-instructions).
+Without either argument, the application first looks for `system.ttl` in the
+instance home, then legacy `instructions.md` there. If neither exists, `init`
+tries the following sources in order:
+
+1. `system.ttl` in your current working directory.
+2. Legacy `instructions.md` in that directory.
+3. The bundled `system.ttl`.
+
+A System graph also needs `bootstrap.md` in the instance home. The `init` command
+creates that file from the package if it is missing; a `bootstrap.md` in your
+working directory does not override it. The `run` command requires prepared
+**[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and does not fall back to local or bundled files.
+An invalid file or broken link produces an error.
+
+If you want to replace the instance's **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)** for future runs, you can use
+`adopt-system-graph`. See [System and Process instructions](#system-and-process-instructions)
+for how these files enter the model's context.
 
 ## Configuration
 
@@ -283,11 +320,14 @@ default. An explicit `--config` is used directly and must
 exist. `run`, including resume, requires an existing configuration rather than
 creating one.
 
-You should review [runtime.example.toml](../src/bootstrap_graph/templates/runtime.example.toml)
-before execution. **The example selects values; it is not a list of built-in
-defaults.** It selects two cycles instead of one, ten calls per cycle instead of
-twelve, and a two-second interval instead of one second. It also selects a model
-and reasoning effort. Defaults in the tables apply when a setting is omitted.
+Before running an instance, you should review its `runtime.toml`. The bundled
+[runtime.example.toml](../src/bootstrap_graph/templates/runtime.example.toml)
+provides starting settings, including a model and reasoning effort.
+
+**The example's settings differ from some built-in defaults.** It selects two
+cycles instead of one, ten calls per cycle instead of twelve, and a two-second
+interval instead of one second. The defaults in the tables below apply only when
+you leave a setting out of your configuration.
 
 ### Host settings
 
@@ -315,10 +355,11 @@ remaining processes in the command's process group; deliberately detached
 processes are not contained. `output_limit` applies separately to stdout and
 stderr and limits returned bytes, not writes to temporary capture files.
 
-Reflection uses ordinary model requests and the same limits. Allowing `system`
-or `developer` lets model-authored prompts enter those roles and may change
-instruction interpretation; provider/model support applies. See
-[`reflect`](#reflect) for ordering and authorship retention.
+Reflection uses ordinary model requests and the same limits. If you allow the
+`system` or `developer` role, the model can submit its own prompts under that role,
+which may affect how instructions are interpreted. The selected provider and model
+need to support the role. The [`reflect`](#reflect) section explains message order
+and how the model can recognize its own prompts.
 
 ### Revision retention
 
@@ -328,18 +369,25 @@ You can configure this setting in `runtime.toml`, before `[limits]`:
 max_revisions = 0  # Unlimited; use a positive count to prune.
 ```
 
-By default, all snapshots are retained. With a positive `max_revisions`, after
-each successful revision commit the worker keeps the active snapshot and its
-nearest predecessors up to that count, following parent links rather than file
-timestamps. It removes older generated snapshot directories under the state lock.
-`0` disables pruning. A changed setting takes effect on later saves, not on reads;
-increasing the limit cannot recover snapshots already removed.
+By default, every saved graph revision is kept. You can set `max_revisions` to a
+positive number to keep fewer revisions. For example, `20` keeps the current
+revision and up to 19 earlier revisions in its history.
 
-Pruned snapshots are unavailable for recovery, and old `graph_path` links may stop
-resolving. A retained revision’s `parent` identifier can refer to a deleted snapshot.
-The model can preserve important history deliberately in its graph or workspace.
-This policy does not prune graph content, workspace files, or **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** records, and
-limits snapshot count rather than total disk usage.
+After each successful save, the worker follows the revisions' parent links to
+choose which to keep, rather than relying on file timestamps. It removes older
+generated revision directories while holding the state lock, so cleanup cannot
+run alongside another state operation. Setting the value to `0` disables cleanup.
+A changed limit takes effect on the next save, not when you read the graph.
+Increasing the limit cannot restore revisions already deleted.
+
+Deleted revisions are no longer available for recovery, and their `graph_path`
+links will stop working. A retained revision's `parent` can still name a revision
+that has been deleted. The model can keep important history in its graph or
+workspace independently of these snapshots.
+
+This limit applies to the number of saved revisions, not their combined size.
+It does not remove content from the current graph, workspace files, or
+**[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** execution records.
 
 If cleanup fails after a commit, the graph save still succeeds. The save result
 includes `retention_warning`. For `update_state`, it appears in the tool result,
@@ -362,11 +410,14 @@ stops or pauses. It retains the current invocation, its direct resume source, an
 the most recent eligible records for the same instance, up to the configured count.
 Creation times in **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** metadata determine order, not filesystem modification times.
 
-Current and resume-source protection can exceed the count. Active invocations and
-their resume sources, records for other instances, and directories without valid
-**Host**-owned `record.json` metadata are left alone. Interrupted or unidentified records
-require manual review. This policy never removes graph snapshots or workspace files.
-A paused invocation that is removed can no longer be resumed from those records.
+Some records are protected even if keeping them exceeds the limit: the current
+invocation, its direct resume source, and active invocations with their resume
+sources. Records for other instances and directories without valid **Host**-owned
+`record.json` metadata are also left alone. You need to review interrupted or
+unidentified records yourself.
+
+Deleting a paused invocation's records removes the information needed to resume
+it. Record cleanup never removes graph revisions or workspace files.
 
 Cleanup failures are printed as warnings and recorded in the current invocation
 when possible. They do not change whether the run stopped or paused. Both retention
@@ -374,6 +425,10 @@ settings limit archive counts rather than disk usage, and neither changes explic
 values already stored in an instance’s configuration.
 
 ### `[limits]`
+
+These settings go under `[limits]` in `runtime.toml`. They control how much work
+one invocation can do, how large its requests can be, and how long human input
+waits before typing begins.
 
 | Setting | Type | Built-in default | Purpose and accepted values |
 | --- | --- | --- | --- |
@@ -385,13 +440,20 @@ values already stored in an instance’s configuration.
 | `max_input_bytes` | integer | `1000000` | Positive limit on the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)**’s UTF-8 JSON size calculation for instructions, conversation, and tool definitions before a model request |
 | `human_timeout` | number | `0.0` | Nonnegative, finite seconds to wait for typing to begin; `0` waits without a timer; once typing begins, the timer stops |
 
-A call is one model request, not one tool invocation. A cycle may contain several
-requests and tools. `max_cycles` is a ceiling, not a request to keep running:
-the model may stop sooner. Input size is measured in UTF-8 JSON bytes rather
-than tokens. Output tokens and provider billing also affect spending; the limits
-are not a dollar budget. Every API attempt, including a retry, counts toward
-`max_calls` and `max_calls_per_cycle`. SDK automatic retries are disabled; the
-**Host** manages retries so they remain visible and counted.
+A call means one API request to the model. That request can produce tool calls;
+the tools themselves do not each count as another API request. A cycle can include
+several requests and tools. `max_cycles` sets an upper limit, and the model may
+choose to stop sooner.
+
+Before each request, the **Host** measures the combined instructions, conversation,
+and tool definitions as UTF-8 JSON. If that size exceeds `max_input_bytes`, the
+run pauses. This byte limit is separate from the model's token-based context
+limit; increasing it does not increase the model's capacity.
+
+Every API attempt, including a retry, counts toward `max_calls` and
+`max_calls_per_cycle`. SDK automatic retries are disabled; the **Host** manages
+them so every attempt is visible and counted. These settings limit requests and
+tokens rather than dollars; provider pricing also affects your spending.
 
 Unknown settings, including unknown names under `[limits]`, are rejected. The
 **Host** validates numeric ranges and rejects booleans in numeric settings.
@@ -430,15 +492,16 @@ allowance and the original paused conversation is retained.
 
 ### When changes take effect
 
-Configuration and **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** are read for an invocation, not reloaded
-between calls or cycles. Editing instance files affects later fresh invocations.
-Editing installed defaults affects future copies, not existing inputs. Resume
-uses its original instruction string and conversation, while current configuration
-controls subsequent requests and tools.
+The application reads configuration and **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** when a run starts.
+It does not reload them between calls or cycles. Your edits to instance files
+apply to the next fresh run. Editing a package template affects future copies,
+not files already prepared for an instance.
 
-Call and cycle allowances reset per invocation, including `--resume`. The resumed
-cycle counts toward the new `max_cycles`; new requests count against the new call
-allowances, and the rate interval starts anew. Completed tools are not replayed.
+Resuming a pause restores the original instructions and conversation, but uses
+the current configuration for subsequent requests and tools. Each invocation,
+including a resume, has a new call and cycle allowance. The resumed cycle counts
+toward its new `max_cycles`, and the minimum call interval starts afresh.
+Completed tools are not run again.
 
 ## Tools
 
@@ -449,9 +512,11 @@ the **Host**-owned `system.ttl`. Instruction priority and ownership are describe
 [System and Process instructions](#system-and-process-instructions).
 The authoritative schemas are in [tools.py](../src/bootstrap_graph/tools.py).
 
-Examples below are JSON arguments supplied to the named tool, not shell commands.
-Every listed argument is required by the API schema. Nullable arguments use `null`
-when no change is requested. Additional arguments are not accepted by the schema.
+The examples below show the JSON arguments the model sends to each tool. They
+are not commands for you to enter in a terminal. The API schema requires every
+listed argument; an argument that allows `null` still needs to be included.
+For `update_state`, `null` means no change is requested through that argument.
+Additional arguments are not accepted.
 
 - [`read_state`](#read_state): read the current graph and revision.
 - [`update_state`](#update_state): save graph changes.
@@ -483,9 +548,9 @@ Returns the [shared state result](#shared-state-result).
 
 #### Errors and behavior
 
-Reading validates that the graph parses and satisfies the
-[entry convention](#graph-entry-convention). Missing, unreadable, or invalid
-state returns an error.
+A read checks that the saved graph is valid Turtle and meets the
+[entry convention](#graph-entry-convention). If the saved state is missing,
+unreadable, or invalid, the tool returns an error.
 
 ### `update_state`
 
@@ -523,10 +588,13 @@ The following example adds a retained finding:
 
 #### Errors and behavior
 
-Each Turtle snippet supplies its own prefixes. Relative IRIs resolve using the
-saved base IRI, initially the original graph file's location. Patches remove exact
-triples before adding triples. Adding an existing triple does not duplicate it.
-Removing an absent triple fails the update.
+An update can add and remove triples (a patch) or replace the complete graph.
+Each Turtle snippet needs its own prefix declarations. Relative RDF links use
+the saved base IRI, which initially points to the original graph file's location.
+
+For a patch, the tool removes the specified triples before adding new ones.
+Adding a triple already in the graph leaves one copy. Trying to remove a triple
+that is not there causes the update to fail.
 
 You can provide `graph_turtle` for a complete replacement; in that case,
 `add_turtle` and `remove_turtle` must be null. Blank nodes are supported in replacements but rejected in
@@ -539,10 +607,12 @@ To change the entry operation, retarget `q:Process q:entryPoint` and declare the
 new operation and its procedure in the same update. Its name is not fixed.
 The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** does not impose a path through the remaining operations.
 
-The graph and metadata are saved as a revision
-and activated by one atomic pointer switch. Older snapshots are kept according
-to [revision retention](#revision-retention).
-Saving does not end the cycle or replace its existing conversation. The next fresh
+The tool saves the graph and its metadata in a new revision directory, then
+switches the `current` link to that revision in one step. The previous revision
+stays active until the new one is ready. Older revisions are kept according to
+the [retention setting](#revision-retention).
+
+Saving does not end the cycle or replace its current conversation. The next fresh
 cycle receives the latest saved graph.
 
 A revision conflict means another update changed the active revision. Read the
@@ -583,9 +653,10 @@ or times out. Empty output streams are returned as empty strings.
 
 #### Errors and behavior
 
-A nonzero command exit is a successful
-tool invocation reporting that exit code; inspect `returncode` rather than only
-`ok`. Launch failures return a tool error.
+The tool can successfully run a command that itself fails. In that case, `ok`
+is `true`, but `returncode` is nonzero. You can check `returncode` to distinguish
+a completed command from a successful command. If the command cannot be launched,
+the tool returns an error instead.
 
 `tool_timeout` limits the shell command's running time. On completion or timeout,
 the worker kills remaining processes in that command's process group. Processes
@@ -662,8 +733,8 @@ that the question came from its own earlier response.
 | `source_call_id` | string | Identifier of the originating `reflect` call |
 | `authored_by` | string | `model`: records authorship rather than presenting it as a human question |
 
-All four fields are present on success. The return value acknowledges delivery
-preparation; it is not a model-generated reflection answer.
+All four fields are present on success. A `queued` result means the prompt is
+ready to be included in the next request. The model has not answered it yet.
 
 #### Example
 
@@ -679,12 +750,12 @@ all calls in the response, the **[Host](https://github.com/adamjpatterson/bootst
 with the selected role. Multiple queued prompts preserve call order. The prompt
 text is not rewritten or duplicated in the acknowledgement.
 
-The **Host** does not call another model inside the tool. The next ordinary request
-responds to the inserted prompt, using the normal call and rate limits. If a
-limit pauses execution first, the prompt and its origin remain in the checkpoint.
-Resume sends that saved conversation without rerunning `reflect`. A completed
-cycle discards the exchange unless the model retained relevant information in
-its graph or artifacts.
+The tool does not make a separate model call. The **Host** includes the prompt in
+the next ordinary request, which follows the same call and rate limits as other
+requests. If a limit pauses the run first, the saved checkpoint keeps the prompt
+and its originating call. Resuming sends that conversation without running
+`reflect` again. The exchange is not automatically carried into the next cycle.
+The model can save information from it in the graph or a workspace file.
 
 Missing/extra arguments, blank or non-string prompts, and roles outside the
 **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**'s allowlist return errors without inserting a message. Do not combine
@@ -736,10 +807,11 @@ not a returned field; the final run status is reported separately by the CLI.
 
 #### Errors and behavior
 
-The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** rereads and validates saved state before accepting completion. A failure
-to read or validate state returns a tool error and leaves the cycle unfinished. Save any graph
-changes with `update_state` first: the summary is logged but is not automatically
-added to the graph or supplied to the next cycle.
+The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** rereads and validates the saved graph before accepting completion.
+If that check fails, the tool returns an error and the cycle stays unfinished.
+The model needs to save any graph changes with `update_state` before finishing.
+The summary is recorded in the log, but is not added to the graph or supplied to
+the next cycle automatically.
 
 With `continue_running: true`, the **Host** starts another cycle from the latest saved
 graph if the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**'s limits permit. With `false`, it stops. Tools
@@ -749,8 +821,9 @@ cycle. See [completed and paused cycles](#completed-and-paused-cycles).
 
 ### Shared state result
 
-`read_state` and `update_state` return this object inside the success envelope’s
-`result` field. `update_state` returns the newly saved revision.
+Both `read_state` and `update_state` put the fields below inside their successful
+response's `result` object. For `read_state`, they describe the current revision;
+for `update_state`, they describe the revision just saved.
 
 | Field | Type | When present | Meaning |
 | --- | --- | --- | --- |
@@ -783,11 +856,14 @@ and for each invocation. Worker access permissions still apply to these paths.
 
 ### Results and errors
 
-Each tool result is returned as JSON with one of these envelopes:
+Each tool response uses one of these two JSON structures. A successful tool call
+returns `ok: true` with its results:
 
 ```json
 {"ok": true, "result": {}}
 ```
+
+A failed tool call returns `ok: false` with an error description:
 
 ```json
 {"ok": false, "error": "Description of the failure"}
@@ -807,8 +883,9 @@ invocation's `events.jsonl`.
 
 ### Instance files
 
-A home groups the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** inputs, model-owned state, workspace, and records.
-Separate homes represent separate instances.
+An instance's home directory brings together its **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** inputs, saved graph,
+workspace, and execution records. You can use separate home directories for
+independent instances.
 
 | Packaged default | **Operator** copy | Purpose |
 | --- | --- | --- |
@@ -818,12 +895,14 @@ Separate homes represent separate instances.
 | `runtime.example.toml` | `<home>/runtime.toml` | Model and execution settings |
 
 Existing legacy instruction files remain supported until explicit adoption.
-The live **Process graph** is `<state-dir>/current/graph.ttl`. `current` is a symlink
-to a saved revision directory containing graph and metadata. `update_state`
-creates a revision and atomically switches that pointer without ending the cycle.
-Patches are parsed and serialized by RDFLib, which may change layout and order;
-full replacements can retain the supplied Turtle layout. Relative IRIs retain
-the initial source base declaration.
+You can read the current **Process graph** at `<state-dir>/current/graph.ttl`.
+The `current` directory is a symbolic link to a saved revision containing the
+graph and its metadata. When `update_state` saves a new revision, it switches
+that link only after the new revision is ready; the cycle continues.
+
+RDFLib reads and writes patched graphs, so their formatting and triple order may
+change. A complete replacement can keep the supplied Turtle layout. The saved
+base declaration keeps relative RDF links anchored to the original source.
 
 ### Host execution cycle
 
@@ -868,9 +947,10 @@ The graphs connect through shared IRIs without being merged. Message placement
 supplies instruction priority; RDF types and namespaces do not. Statements using
 **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** IRIs in the **Process graph** remain user data.
 
-The **Host** validates its Bootstrap operation, one nonempty procedure, a single
-bridge to `q:Process`, one declared instruction set, and nonempty literal text on
-its instruction members. It preserves the supplied Turtle layout.
+The **Host** checks that the System graph declares its Bootstrap operation with
+exactly one nonempty procedure, one connection to `q:Process`, and one operating
+conditions instruction set. That set must be declared and contain instructions
+with nonempty literal text. The supplied Turtle layout is preserved.
 
 `update_state` edits only the **Process graph**. **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and tool definitions
 remain fixed for the invocation. The `reflect` tool can append model-authored
@@ -888,11 +968,16 @@ q:Process q:entryPoint q:Orient .
 q:Orient a q:Operation ; q:procedure "Read the purpose and choose work." .
 ```
 
-The **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** must have exactly one IRI entry-point target from
-`urn:bootstrap:Process`, declared an `urn:bootstrap:Operation` with exactly one
-nonempty literal `urn:bootstrap:procedure`. The model can replace or rename that
-operation by updating the target and definition together. Other operations and
-relationships remain editable. See [System and Process instructions](#system-and-process-instructions).
+The **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** needs one entry point. In full RDF names, the requirements are:
+
+- `urn:bootstrap:Process` has exactly one `urn:bootstrap:entryPoint` value, an IRI
+  identifying the operation to enter.
+- That operation is declared as an `urn:bootstrap:Operation`.
+- The operation has exactly one `urn:bootstrap:procedure`, a nonempty text literal.
+
+The model can rename or replace the entry operation by updating its definition
+and the entry-point target together. Other operations and relationships remain
+editable. See [System and Process instructions](#system-and-process-instructions).
 
 ### Tool execution and human input
 
@@ -924,23 +1009,37 @@ The six fractional-second digits keep names sortable within a second; the UUID
 suffix prevents collisions. Existing directory names and paths remain unchanged.
 Revision retention recognizes both dated names and existing UUID snapshot names.
 
-Each invocation has `record.json` containing `invocation_id`, `instance_home`,
-`created_at` (Unix timestamp), `status`, and `resume_source` (path or `null`).
-It starts with status `running`; a stop or pause records `stopped` or `paused` and
-adds a `finished_at` timestamp. Interrupted invocations remain marked `running`
-and are preserved for inspection. Revisions created during that invocation
-store its identifier as `invocation_id`; events identify the revision at cycle
-entry and after saves. One invocation can create several revisions or none, and
-later invocations can reuse the same revision. Initialization of active state is
-also recorded as `state_ready`. Saves outside a **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** run may omit `invocation_id`.
-These links remain metadata rather than **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** content.
+The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** identifies each invocation with a `record.json` file:
 
-Each invocation prints its records directory. `events.jsonl` saves responses and
-usage, tool arguments and results, reflection prompts, cycle boundaries, and
-stopping reasons. `checkpoint.json` retains the in-cycle conversation for
-diagnosis and supported resume. These records can contain task data and human
-answers; they are not part of the distributed package. API credentials are not
-intentionally logged.
+| Field | Meaning |
+| --- | --- |
+| `invocation_id` | Name of this invocation's records directory |
+| `instance_home` | Instance directory associated with the run |
+| `created_at` | Start time as a Unix timestamp |
+| `status` | `running` at startup, then `stopped` or `paused` when the run ends normally |
+| `resume_source` | Records path supplied with `--resume`, or `null` for a fresh run |
+| `finished_at` | End time as a Unix timestamp, added when the run stops or pauses |
+
+Interrupted invocations remain marked `running` and are kept for inspection.
+
+A single invocation can create several graph revisions or none. Revisions saved
+during a run record its `invocation_id`; later runs can read the same revision
+without changing that identifier. Saves made outside a **Host** run may omit it.
+Events also identify the graph revision at the start of a cycle and after saves,
+and `state_ready` records the initial preparation of working state. These details
+link records to revisions without adding execution bookkeeping to the
+**[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** itself.
+
+The terminal prints the invocation's records directory at startup and its final
+status when it ends, whether or not you use `--verbose`. In that directory:
+
+- `events.jsonl` records model responses and usage, tool arguments and results,
+  reflection prompts, cycle boundaries, and reasons for stopping or pausing.
+- `checkpoint.json` saves the current cycle's conversation so you can investigate
+  a problem or resume a supported pause.
+
+These files can contain task data and human answers. They belong to the instance,
+not the distributed package. API credentials are not intentionally logged.
 
 `--verbose` renders progress from those same events: cycle and API boundaries,
 tool requests, bounded shell output, revisions, reflection prompts, and stopping
@@ -959,18 +1058,25 @@ A **paused cycle** has unfinished work. A call limit, oversized input, API error
 incomplete response, or ordinary response without `finish_cycle` can cause a pause.
 A normal run starts fresh from saved graph state; it does not resume that transcript.
 
-To continue a supported pause explicitly, use the records path printed by that run:
+You can continue a supported pause by supplying that run's records path with
+`--resume`:
 
 ```bash
 bootstrap-graph run --local --home .bootstrap \
-  --resume .bootstrap/records/INVOCATION
+  --resume ".bootstrap/records/<invocation>"
 ```
 
-Resume retains the original instructions, conversation, and completed tool results.
-It does not rerun completed tools. The model, execution identity, and saved graph
-must match. Matching state can be resumed after relocating its home.
-Unfinished tool calls and interrupted or incomplete responses need inspection
-rather than automatic replay.
+You need to replace the example path with the records directory printed by the
+paused run. Resume restores the original instructions, conversation, and completed
+tool results without running those tools again. The model, execution mode, worker
+account, and saved graph must match the paused run. You can move an instance's
+home and still resume it if those checks pass.
+
+Each invocation has a new call and cycle allowance. If `max_input_bytes` caused
+the pause, you may need to increase it before resuming, within the model's context
+capacity. If the checkpoint contains unfinished tool calls, or the run was
+interrupted or returned an incomplete response, you need to inspect it first;
+those cases cannot be resumed automatically.
 
 | Final reason | Meaning |
 | --- | --- |
@@ -983,8 +1089,16 @@ rather than automatic replay.
 | `incomplete_response` | The API returned a response that did not complete |
 | `response_without_finish_cycle` | The model returned without a cycle-completion call |
 
-Exit status is 0 for a completed run, 2 for a pause, 1 for a configuration or startup
-error, and 130 for interruption. Reported calls and cycles belong to that invocation. The `cycles` count includes
-a cycle that started but paused before completion. Invalid command-line syntax
-also exits with status 2 before a run starts; stderr distinguishes it from a
-recorded pause.
+The command's exit status tells you how it ended:
+
+| Exit status | Meaning |
+| --- | --- |
+| `0` | The run completed |
+| `1` | A configuration or startup error prevented execution |
+| `2` | The run paused, or command-line arguments were invalid |
+| `130` | The run was interrupted |
+
+Invalid command-line arguments produce an error on stderr before a run starts;
+they do not create a recorded pause. The final JSON counts calls and cycles for
+this invocation only. Its `cycles` count includes a cycle that started but paused
+before completion.
