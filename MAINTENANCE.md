@@ -75,6 +75,12 @@ identity and distinguish absence from damaged or legacy state. Preserve source
 base IRIs when copying validated graph text. Do not reconstruct an original seed
 from developed state.
 
+Prune snapshots only after a durable revision commit, under the worker state lock.
+Keep the current revision and nearest available parents; never use timestamps to
+choose ancestry. `max_revisions` is Operator-controlled (20 by default, 0 unlimited).
+A cleanup failure returns `retention_warning` on a successful save, not a failed
+update. Do not prune model-authored graph content, workspace files, or Host records.
+
 State format 2 stores `graph.ttl` and `metadata.json`. Migration requires explicit
 entry and instruction choices. Write a durable Host-owned intent before changing
 instructions; correlate the worker commit through `migration_id` before recovery.

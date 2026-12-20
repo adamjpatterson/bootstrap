@@ -67,6 +67,8 @@ class Progress:
                 self.block('error:', payload.get('error', 'Unknown error'))
                 return
             result = payload.get('result') or {}
+            if result.get('retention_warning'):
+                self.block('warning:', result['retention_warning'])
             if name == 'shell':
                 timeout = ' · timed out' if result.get('timed_out') else ''
                 self.line(f'{prefix} shell completed · exit {result.get("returncode")}{elapsed}{timeout}')

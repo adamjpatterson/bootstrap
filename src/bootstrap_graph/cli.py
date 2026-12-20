@@ -260,7 +260,7 @@ def main(argv=None):
         if args.config and not config_path.exists():
             raise ValueError(f"Configuration does not exist: {config_path}")
         allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "workspace",
-                   "log_dir", "tool_timeout", "output_limit", "reflection_roles", "limits"}
+                   "log_dir", "tool_timeout", "output_limit", "max_revisions", "reflection_roles", "limits"}
         unknown = config.keys() - allowed
         if unknown:
             raise ValueError("Unknown configuration fields: " + ", ".join(sorted(unknown)))
@@ -275,7 +275,8 @@ def main(argv=None):
         if not args.state_dir and (home / "current").exists() and not (state_dir / "current").exists():
             raise ValueError("Existing state is directly under the home; move it into state/ or select --state-dir explicitly")
         executor = Executor(workspace, state_dir, config.get("worker_user"), args.local,
-                            config.get("tool_timeout", 60), config.get("output_limit", 32000))
+                            config.get("tool_timeout", 60), config.get("output_limit", 32000),
+                            max_revisions=config.get("max_revisions", 20))
         limits = Limits(**config.get("limits", {})).validate()
         if args.command == "inspect":
             print(json.dumps(executor.call("read_state"), ensure_ascii=False, indent=2))
@@ -315,6 +316,8 @@ def main(argv=None):
         if args.command == "migrate":
             with instance_lock(home):
                 state = migrate_instance(home, executor, args.instructions, args.entry_point)
+                if state.get("retention_warning"):
+                    print(state["retention_warning"], file=sys.stderr)
             print(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
             return 0
         reject_pending_migration(home)
@@ -336,7 +339,9 @@ def main(argv=None):
                 instructions = resume["instructions"]
             else:
                 instructions = instruction_text(home, args.instructions, args.system_graph, prepare=False)
-                initialize_state(home, executor, prepared=True)
+                initialized = initialize_state(home, executor, prepared=True)
+                if initialized.get("retention_warning"):
+                    print(initialized["retention_warning"], file=sys.stderr)
                 executor.call("prepare_workspace")
             progress = Progress(sys.stderr) if args.verbose else None
             journal = Journal(log_dir / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]),

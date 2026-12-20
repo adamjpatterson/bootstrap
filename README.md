@@ -115,6 +115,9 @@ bootstrap-graph init --local --home .bootstrap \
   --purpose "Investigate how graph revisions support continued inquiry."
 ```
 
+The [Command-line arguments reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#command-line-arguments)
+explains each command line argument.
+
 `init` creates the following Operator inputs in `.bootstrap/`:
 
 - `bootstrap.md` - Instructions for entering the System graph.
@@ -122,15 +125,14 @@ bootstrap-graph init --local --home .bootstrap \
 - `initial-graph.ttl` - Starting Process graph used to initialize the instance’s active state.
 - `runtime.toml` - Host configuration, including the model, worker account, and call limits.
 
-It preserves existing files and does not
-create active Process state or make API calls. No API key is needed for this step.
+`init` preserves existing files and does not change the Process graph or make API calls. No API key is needed for this step.
 
 Review and edit these files before running. Set the model and call limits in
-`runtime.toml`; the [configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#configuration)
+`runtime.toml`. The [configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#configuration)
 explains the settings.
 
 The optional `--purpose` argument sets the starting inquiry during `init`. See [initial purpose](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#initial-purpose)
-for examples. Existing starting graphs and active state are preserved.
+for examples.
 
 ### Run the instance
 
@@ -140,11 +142,11 @@ Set `OPENAI_API_KEY` in your terminal environment, then run:
 bootstrap-graph run --local --home .bootstrap
 ```
 
-`run` requires prepared inputs. It initializes missing Process state from the
-reviewed starting graph and begins making
-model requests. Later runs start from the saved Process graph rather than
-reloading `initial-graph.ttl`. System instructions and configuration are loaded for
-the invocation.
+After you have used `init` and reviewed the generated files, `run` loads the
+System instructions and settings from the instance directory and begins making
+model requests. On the first run, it creates the working Process graph from
+`initial-graph.ttl`. Later runs continue from the saved Process graph. Missing
+required input files produce an error directing you to run `init`.
 
 If the model asks a question, type your answer and press Enter. It may choose to
 continue into another cycle or stop. The terminal prints a records directory and
@@ -153,8 +155,7 @@ API, and tool activity.
 
 `--local` executes tools as your current Linux user. Use it for controlled tests;
 [separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md)
-keeps worker tools apart from Host credentials and call controls. The module form
-`python -m bootstrap_graph` is also available.
+keeps worker tools apart from Host credentials and call controls.
 
 ## Where everything lives
 
@@ -186,7 +187,9 @@ when starting a new invocation; paused runs retain their original instructions.
 
 For an existing instance, read `state/current/graph.ttl` to see its current process
 and knowledge. The model normally saves changes through `update_state`, which
-preserves prior revisions and activates each saved graph atomically.
+activates each saved graph atomically. By default, the latest 20 snapshots are
+retained; set `max_revisions = 0` for unlimited history. See
+[revision retention](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#revision-retention).
 
 ## Read more
 

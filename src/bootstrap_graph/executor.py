@@ -10,7 +10,7 @@ from pathlib import Path
 
 class Executor:
     def __init__(self, workspace, state_dir, worker_user=None, local=False,
-                 timeout=60, output_limit=32000):
+                 timeout=60, output_limit=32000, max_revisions=20):
         self.worker_user = worker_user
         self.workspace = Path(workspace).absolute()
         self.state_dir = Path(state_dir).absolute()
@@ -18,6 +18,9 @@ class Executor:
             raise ValueError("tool_timeout must be positive and finite")
         if type(output_limit) is not int or output_limit <= 0:
             raise ValueError("output_limit must be a positive integer")
+        if type(max_revisions) is not int or max_revisions < 0:
+            raise ValueError("max_revisions must be a nonnegative integer")
+        self.max_revisions = max_revisions
         self.timeout = timeout
         self.output_limit = output_limit
         if local:
@@ -48,7 +51,8 @@ class Executor:
     def call(self, action, arguments=None, **extra):
         request = {"action": action, "arguments": arguments or {},
                    "workspace": str(self.workspace), "state_dir": str(self.state_dir),
-                   "timeout": self.timeout, "output_limit": self.output_limit, **extra}
+                   "timeout": self.timeout, "output_limit": self.output_limit,
+                   "max_revisions": self.max_revisions, **extra}
         # Launch from a trusted directory, not a worker-selected cwd.
         result = subprocess.run(self.command, input=json.dumps(request), text=True,
                                 capture_output=True, env=self.environment, cwd="/",

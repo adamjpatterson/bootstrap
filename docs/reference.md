@@ -124,7 +124,8 @@ declared in that instance; new default graphs enter at `urn:bootstrap:Orient`.
 
 Migration replaces that home's fixed instructions with the selected file and
 creates a graph-only revision pointing to the selected operation. It preserves
-historical revisions, their bootstrap files, and execution records. A rejected
+execution records; older snapshots and their bootstrap files are subject to
+[revision retention](#revision-retention). A rejected
 migration restores the prior instructions once the Host confirms the old revision
 is still active.
 
@@ -299,6 +300,7 @@ Place these settings before `[limits]`.
 | `log_dir` | string | `<home>/records/` | Parent directory for invocation records; relative configured paths resolve from the configuration file’s directory |
 | `tool_timeout` | number | `60` | Positive, finite seconds allowed for a shell command before timeout handling |
 | `output_limit` | integer | `32000` | Positive byte limit read from each captured shell output stream for its returned result |
+| `max_revisions` | integer | `20` | Number of saved graph snapshots to retain, including the active revision; `0` keeps all; must be a nonnegative integer, not a boolean |
 
 `tool_timeout` governs shell commands. On completion or timeout, the worker kills
 remaining processes in the command's process group; deliberately detached
@@ -309,6 +311,33 @@ Reflection uses ordinary model requests and the same limits. Allowing `system`
 or `developer` lets model-authored prompts enter those roles and may change
 instruction interpretation; provider/model support applies. See
 [`reflect`](#reflect) for ordering and authorship retention.
+
+### Revision retention
+
+Configure this before `[limits]`:
+
+```toml
+max_revisions = 20
+```
+
+After each successful revision commit, the worker keeps the active snapshot and
+up to 19 nearest predecessors, following revision parent links rather than file
+timestamps. It removes older generated snapshot directories under the state lock.
+`0` disables pruning. A changed setting takes effect on later saves, not on reads;
+increasing the limit cannot recover snapshots already removed.
+
+Pruned snapshots are unavailable for recovery, and old `graph_path` links may stop
+resolving. A retained revision’s `parent` identifier can refer to a deleted snapshot.
+The model can preserve important history deliberately in its graph or workspace.
+This policy does not prune graph content, workspace files, or Host records, and
+limits snapshot count rather than total disk usage.
+
+If cleanup fails after a commit, the graph save still succeeds. The save result
+includes `retention_warning`. For `update_state`, it appears in the tool result,
+execution records, and verbose progress. Initialization and migration warnings
+are printed to stderr.
+Cleanup is retried after the next successful save. A warning can mean only some
+older snapshots were removed, so the configured count is not a hard storage quota.
 
 ### `[limits]`
 
@@ -394,6 +423,7 @@ invocation's `events.jsonl`.
 | `graph` | string | Always | Complete Turtle text for this revision |
 | `locations` | object | Always | Current file locations described below; supplied as metadata, not stored in the graph |
 | `migration_id` | string | Only on the revision created by migration | Identifies the migration transaction for Host recovery; subsequent ordinary updates omit it |
+| `retention_warning` | string | Only in a save result when cleanup fails after commit | The revision was saved successfully, but older snapshots could not be fully pruned; transient and not stored in revision metadata |
 
 #### Locations
 
@@ -488,7 +518,8 @@ new operation and its procedure in the same update. Its name is not fixed.
 The Host does not impose a path through the remaining operations.
 
 The graph and metadata are saved as a revision
-and activated by one atomic pointer switch. Earlier revisions remain on disk.
+and activated by one atomic pointer switch. Older snapshots are kept according
+to [revision retention](#revision-retention).
 Saving does not end the cycle or replace its existing conversation. The next fresh
 cycle receives the latest saved graph.
 

@@ -7,6 +7,7 @@ import fcntl
 import json
 import os
 import signal
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -71,7 +72,56 @@ def load_state(current):
                      "locations": {"graph_path": str(revision / "graph.ttl")}})
 
 
-def save_state(directory, graph, parent, reason, base_iri=None, migration_id=None):
+def prune_revisions(directory, revision, max_revisions):
+    """Keep the active revision and its nearest parents, never following archive links."""
+    if max_revisions == 0:
+        return
+    revisions = directory / "revisions"
+    if revisions.is_symlink():
+        raise ValueError("Retention will not follow a revisions directory symlink")
+    keep = set()
+    cursor = revision
+    for index in range(max_revisions):
+        if cursor is None:
+            break
+        if (not isinstance(cursor, str) or not cursor
+                or any(not c.isascii() or not (c.isalnum() or c in "-_") for c in cursor)):
+            raise ValueError("Invalid revision identifier in retention chain")
+        if cursor in keep:
+            raise ValueError("Cycle in revision parent chain")
+        path = revisions / cursor
+        if path.is_symlink():
+            raise ValueError("Retention will not follow a revision symlink")
+        if not path.exists():
+            if not keep:
+                raise ValueError("Active revision is missing")
+            break  # An older parent can already have been pruned.
+        if not path.is_dir():
+            raise ValueError("Revision is not a directory")
+        keep.add(cursor)
+        if index == max_revisions - 1:
+            break
+        metadata = json.loads((path / "metadata.json").read_text(encoding="utf-8"))
+        if metadata.get("revision") != cursor:
+            raise ValueError("Revision metadata does not match its directory")
+        cursor = metadata.get("parent")
+    if (directory / "current").resolve(strict=True) != (revisions / revision).resolve(strict=True):
+        raise ValueError("Active revision changed before retention cleanup")
+    for path in revisions.iterdir():
+        if path.name in keep:
+            continue
+        # Only generated snapshot directories belong to this policy.
+        if len(path.name) != 32 or any(c not in "0123456789abcdef" for c in path.name):
+            continue
+        if path.is_symlink():
+            raise ValueError("Retention will not remove a revision symlink")
+        if path.is_dir():
+            shutil.rmtree(path)
+
+
+def save_state(directory, graph, parent, reason, base_iri=None, migration_id=None, max_revisions=20):
+    if type(max_revisions) is not int or max_revisions < 0:
+        raise ValueError("max_revisions must be a nonnegative integer")
     state = validate({"format_version": 2, "revision": uuid.uuid4().hex, "parent": parent,
                       "graph": graph, "reason": reason, "base_iri": base_iri})
     if migration_id is not None:
@@ -103,7 +153,14 @@ def save_state(directory, graph, parent, reason, base_iri=None, migration_id=Non
     finally:
         if pending.is_symlink():
             pending.unlink()
-    return {**state, "locations": {"graph_path": str(revision.resolve(strict=True) / "graph.ttl")}}
+    result = {**state, "locations": {"graph_path": str(revision.resolve(strict=True) / "graph.ttl")}}
+    try:
+        prune_revisions(directory, state["revision"], max_revisions)
+    except Exception as error:
+        result["retention_warning"] = (
+            "Revision saved successfully, but retention cleanup failed: "
+            f"{type(error).__name__}: {error}")
+    return result
 
 
 def read_graph_input(request):
@@ -133,6 +190,9 @@ def read_graph_input(request):
 
 
 def state_action(request):
+    max_revisions = request.get("max_revisions", 20)
+    if type(max_revisions) is not int or max_revisions < 0:
+        raise ValueError("max_revisions must be a nonnegative integer")
     directory = Path(request["state_dir"])
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (directory / ".lock").open("a") as lock:
@@ -168,14 +228,15 @@ def state_action(request):
             graph.set((URIRef("urn:bootstrap:Process"), URIRef("urn:bootstrap:entryPoint"), URIRef(entry_text)))
             return save_state(directory, graph.serialize(format="turtle", base=metadata.get("base_iri")),
                               metadata["revision"], "Explicit migration to graph-defined entry", metadata.get("base_iri"),
-                              migration_id=request["migration_id"])
+                              migration_id=request["migration_id"], max_revisions=max_revisions)
         if action == "initialize":
             if current.is_symlink() and not current.exists():
                 raise ValueError("Active state link is broken; inspect and repair it before initializing")
             if current.exists():
                 return load_state(current)
             initial = read_graph_input(request)
-            return save_state(directory, initial["graph"], None, "initial import", initial["base_iri"])
+            return save_state(directory, initial["graph"], None, "initial import", initial["base_iri"],
+                              max_revisions=max_revisions)
         if not current.exists():
             raise ValueError("State has not been initialized")
         state = load_state(current)
@@ -215,7 +276,8 @@ def state_action(request):
             graph_text = graph.serialize(format="turtle", base=state.get("base_iri"))
         else:
             graph_text = state["graph"]
-        return save_state(directory, graph_text, state["revision"], args["reason"], state.get("base_iri"))
+        return save_state(directory, graph_text, state["revision"], args["reason"], state.get("base_iri"),
+                          max_revisions=max_revisions)
 
 
 def shell_action(request):
