@@ -136,6 +136,28 @@ python -m pip install bootstrap-graph
 The following examples assume you have activated that environment and opened
 a terminal in your chosen working directory.
 
+### Open the control panel
+
+You can initialize and run instances from a local web interface:
+
+```bash
+bootstrap-graph --serve
+```
+
+The command opens your browser and prints the localhost address. You can select
+an instance directory, initialize its starting inputs, and review its configuration
+before starting. The panel displays the graph, model messages, human questions,
+and execution events. Set your API key in the environment before launching the panel.
+
+You can send information while the model is working. The panel queues it for the
+next API request; the model chooses what to retain in its graph. The **Pause**
+button lets the current request and tool calls finish before saving a paused
+conversation. You can then resume it or start a fresh cycle from the saved graph.
+
+The [control panel reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#control-panel)
+explains instance selection, message delivery, and shutdown. If you prefer the
+terminal, you can use the commands below.
+
 ### Initialize an instance
 
 ```bash

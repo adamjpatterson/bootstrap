@@ -12,11 +12,94 @@ graph revisions are saved whenever the model updates its graph.
 
 ## Contents
 
+- [Control panel](#control-panel)
 - [Commands](#commands)
 - [Command-line arguments](#command-line-arguments)
 - [Configuration](#configuration)
 - [Tools](#tools)
 - [Execution behavior](#execution-behavior)
+
+## Control panel
+
+```bash
+bootstrap-graph --serve --home .bootstrap
+```
+
+The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** binds to `127.0.0.1` on an available port, prints the panel's
+address, and opens it in your browser. You can choose a fixed port with `--port`
+and omit automatic browser opening with `--no-open`. The printed address includes
+a random access token; use that full address to open another browser tab.
+
+When started under a non-root account, the panel uses local execution. When
+started as root, it uses each instance's configured `worker_user`, following the
+same identity rules as the CLI. `--local` explicitly selects local execution and
+still refuses root when worker operations are requested. The panel does not
+change filesystem permissions or configure account separation.
+
+### Instances and configuration
+
+You can open an instance by entering its directory, or open a new directory and
+select **Initialize**. Initialization exposes the same inputs as `init` and
+preserves existing files. The optional starting purpose applies to a new instance.
+Opening a directory alone does not create inputs or make API requests. The panel
+uses the instance-local inputs and `<home>/state`; CLI path overrides such as
+`--state-dir` are not applied.
+
+In **Configuration**, you can edit `runtime.toml` and save it before starting.
+The panel rejects invalid settings and refuses to overwrite a file that changed
+since you loaded it. You can reload the file to review external changes. While
+an instance is running, its configuration and instance selection are locked.
+You can run one instance at a time from a panel; the existing instance lock also
+prevents simultaneous execution from another Host.
+
+**Start fresh cycle** starts a new invocation using the current saved graph and
+reviewed inputs. The configured cycle and call limits still apply. **Resume
+paused run** restores a selected paused invocation's conversation under the
+[resume checks](#completed-and-paused-cycles).
+
+### Graph, conversation, and activity
+
+The **Graph** view embeds [Turtle Explorer](https://github.com/adamjpatterson/ttl-explorer)
+and refreshes when a new revision is saved. Before the first run, it displays the
+starting graph. Viewing the graph does not modify it. You can search, inspect
+relationships, and export the current view as SVG.
+
+The **Conversation** view shows model text and human messages. You can answer
+`ask_human` questions there. The configured `human_timeout` applies until typing
+begins; once you start typing, the panel waits for you to submit the answer.
+You can use Ctrl+Enter or Command+Enter to submit a message or answer.
+
+You can also queue unsolicited input, including before starting an invocation.
+The **Host** adds it as a user message before the next API request, after all
+outstanding tool results. A retry retains its original request; new messages
+wait until the retry sequence ends. **Delivered** means the message has been
+added to the conversation for an API request, not that the provider has confirmed
+receipt. Messages remain subject to input-size limits and API failures.
+
+Human messages do not automatically change the graph. The model chooses what
+to retain, and completed-cycle transcripts remain excluded from fresh context.
+Queued messages and the panel's conversation display remain in memory while
+the panel is open; they do not survive a Host restart. Delivered messages and
+human answers are recorded in the invocation's private execution records.
+
+The **Activity** view shows recent live events as a table. You can expand a row
+to inspect its fields, or select a saved invocation to view its latest events.
+The table displays up to 500 rows; the live buffer holds up to 1,000 events, and
+saved-event loading reads the last 2 MB of the chosen journal. These display
+limits do not truncate or remove the execution records on disk.
+
+### Pausing and shutdown
+
+**Pause** requests a pause at the next safe request boundary. It does not cancel
+an in-flight API request or shell command. The **Host** records returned tool
+results before pausing, so resuming does not repeat completed tools. A pending
+human question is released with an `unavailable` result. If the model finishes
+the run first, its normal completion takes precedence.
+
+Closing a browser tab does not stop the **Host**. To shut down the panel, press
+Ctrl+C in its terminal. The **Host** requests a pause, waits for current work to
+finish, and exits. Save configuration edits and wait for queued messages to be delivered before
+shutting down if you want to use them.
 
 ## Commands
 
@@ -198,7 +281,10 @@ arguments have no effect. The combinations listed after the table are rejected.
 | Argument | Default | Effect and relevant commands |
 | --- | --- | --- |
 | `-h`, `--help` | Not set | Show command usage and available options, then exit |
-| `--home PATH` | `.bootstrap` | Instance home; all commands |
+| `--serve` | Off | Start the localhost control panel instead of a CLI command |
+| `--port NUMBER` | `0` (available port) | Select the control panel port; requires `--serve` |
+| `--no-open` | Off | Print the panel URL without opening a browser; requires `--serve` |
+| `--home PATH` | `.bootstrap` | Instance home; all commands; initially selected directory with `--serve` |
 | `--config PATH` | `<home>/runtime.toml` | Select an **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** configuration file directly; all commands; explicit files must exist and are not copied |
 | `--local` | Not set | Run worker operations as the current user; refuses root and cannot be combined with configured `worker_user` |
 | `--purpose TEXT` | Starting graph’s purpose | Set the initial `q:Purpose` description with `init` only; requires no existing seed or active state |
@@ -212,6 +298,9 @@ arguments have no effect. The combinations listed after the table are rejected.
 | `--resume PATH` | Not set | Records directory for a supported pause; only `run` |
 | `--verbose` | Off | Live progress for `run`; readable text on stderr, or full JSON events on stdout with `--json` |
 | `--json` | Off | JSON output for `run`; only the final result unless `--verbose` also streams live events; separate model text is suppressed |
+
+`--serve` accepts `--home`, `--local`, `--port`, and `--no-open`; it cannot be
+combined with a command or other command-specific options.
 
 `--instructions` and `--system-graph` are mutually exclusive. `migrate` requires
 both `--entry-point` and `--instructions`. `--entry-point` is rejected outside
@@ -1127,6 +1216,9 @@ Closing a viewer stops console output; it does not stop the run or its saved
 logging. The run continues until it completes, pauses, or is interrupted.
 
 ### Completed and paused cycles
+
+A control-panel pause uses the reason `operator_stop` and supports explicit resume
+when the saved conversation and state pass the normal checks.
 
 A **completed cycle** ends with `finish_cycle`. If another cycle follows, its
 context contains the saved graph, without the preceding conversation or

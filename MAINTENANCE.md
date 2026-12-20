@@ -28,6 +28,7 @@ on the actual deployment; constructing privileged launch arguments is insufficie
 - `src/bootstrap_graph/cli.py`: commands, input selection, initialization, migration.
 - `runtime.py`: API requests, cycle boundaries, checkpoints, and event journal.
 - `retries.py`: retry classification, header parsing, and exponential backoff.
+- `web.py`, `interaction.py`, `viewer.py`, and `web_assets/`: localhost panel, human inbox, and embedded viewer.
 - `endpoints.py`: URL validation, normalization, and explicit endpoint selection.
 - `archives.py`: UTC archive naming and Host-owned record retention.
 - `executor.py` and `worker.py`: identity boundary and worker operations.
@@ -176,3 +177,33 @@ On 2026-12-20, the Operator reported a successful Bootstrap Graph 0.2.0 check
 through OpenRouter using `openai/gpt-4o-mini`: `read_state`, tool-result replay,
 and `finish_cycle` completed in two API calls with `model_requested_stop`.
 This check did not exercise graph mutation, reflection, or other models.
+
+## Control panel implementation
+
+The panel invokes the same CLI application entry point through an injected
+interaction interface; it does not parse console output or redirect global streams.
+Keep human input and progress out of the browser server's execution logic. New
+messages enter as user messages only at API boundaries after tool results; defer
+them during retries so a retry repeats the same request. An Operator pause waits
+for tool completion and checkpoints an eligible `operator_stop` transcript.
+
+Use one running instance per panel. Read model-owned state through Executor, even
+when the panel Host is root. Keep instance locks and optimistic configuration
+writes. Browser requests must retain loopback Host/Origin checks and the random
+capability path; mutations also require its token header. Graph data must remain
+escaped in the sandboxed viewer. Never interpolate it into the parent page as HTML.
+
+The embedded viewer and graph-data layout are adapted from ttl-explorer under MIT;
+retain `web_assets/TTL-EXPLORER-LICENSE.txt`. The copy is intentionally bundled,
+without depending on ttl-explorer's private CLI module. Review upstream changes
+explicitly rather than copying them automatically. Public docs describe operation;
+record test observations here.
+
+On 2026-12-20, control-panel verification used synthetic model responses only.
+The 226-test suite passed in the checkout and a clean wheel installation. A
+standalone installed-wheel launch served the panel assets outside the checkout.
+A headless Chrome check rendered the embedded graph, submitted a human answer,
+and observed normal completion without browser script errors. Tests also cover
+real worker graph mutation, pause/resume without tool replay, input delivery
+across retries and spacing, and optimistic configuration writes. Separate-user
+panel deployment and a paid end-to-end GUI run have not been exercised.
