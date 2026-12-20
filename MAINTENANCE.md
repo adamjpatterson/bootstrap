@@ -25,6 +25,9 @@ on the actual deployment; constructing privileged launch arguments is insufficie
 
 ## Code and documentation map
 
+Development notes and working plans belong in `dev/`; keep Operator documentation
+in `docs/`. See `dev/README.md` for the development workspace index.
+
 - `src/bootstrap_graph/cli.py`: commands, input selection, initialization, migration.
 - `runtime.py`: API requests, cycle boundaries, checkpoints, and event journal.
 - `retries.py`: retry classification, header parsing, and exponential backoff.
@@ -214,7 +217,7 @@ when collapsed. Column layout preferences are browser-owned UI state, not graph
 content. The embedded viewer is adapted with a left details pane and its own
 Refresh control. When changing layout, check desktop and narrow geometry, both
 drag and keyboard resizing, iframe boundaries, and absence of outer-page scroll.
-See `docs/dev/gui-terminology.md` for the shared layout names.
+See `dev/gui-terminology.md` for the shared layout names.
 
 Activity column geometry lives in `web_assets/activity-table.js`. The optional
 Node 18+ tests (`tests/test_activity_table.cjs`) run through the Python suite
