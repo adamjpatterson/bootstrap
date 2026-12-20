@@ -67,7 +67,7 @@ The **Process graph** is mutable. Changes to the graph allow the model to shape 
 
 ### Process instructions
 
-<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/diagrams/workflow-single-bootstrap-720x840.svg" alt="Initial graph workflow" align="right" width="360" height="420">
+<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/diagrams/workflow-transparent-gutter-760x840.svg" alt="Initial graph workflow" align="right" width="380" height="420">
 
 The model’s **[Process instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-instructions)** are encoded in the editable **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** and guide the model’s workflow. The diagram shows the system bootstrap leading into the _initial_ editable workflow. The optional `init --purpose` argument sets the initial goal on the `q:Purpose` node in the **Process graph**. The model may revise its goal.
 

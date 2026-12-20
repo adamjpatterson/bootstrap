@@ -90,10 +90,11 @@ def workflow():
     text(svg,210,427,'More work',size=18)
     text(svg,300,660,'Ready to finish',size=19,background='#ffffff')
     text(svg,645,388,['New cycle', 'fresh context'],size=20,color=BLUE)
-    svg.set('viewBox', '100 30 630 735')
-    svg.set('width', '720')
+    # Add a transparent left gutter without changing the scale of the artwork.
+    svg.set('viewBox', '65 30 665 735')
+    svg.set('width', '760')
     svg.set('height', '840')
-    save(svg,'workflow-single-bootstrap.svg')
+    save(svg,'workflow-transparent-gutter.svg')
 
 
 def runtime():
