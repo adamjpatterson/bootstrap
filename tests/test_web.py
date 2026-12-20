@@ -14,7 +14,7 @@ from unittest.mock import patch
 from bootstrap_graph.cli import main
 from bootstrap_graph.interaction import Interaction
 from bootstrap_graph.runtime import Journal, Limits, Runtime, load_resume
-from bootstrap_graph.web import Panel, PanelServer
+from bootstrap_graph.web import Panel, PanelServer, graph_error_page
 from bootstrap_graph.viewer import render
 from test_runtime import MemoryExecutor, ScriptedModel, response, tool, finish
 
@@ -259,6 +259,31 @@ class WebTests(unittest.TestCase):
         with self.assertRaises(HTTPError):
             self.request('api/events?record=/etc/passwd')
 
+    def test_legacy_graph_error_is_readable_and_does_not_migrate_state(self):
+        self.panel.initialize()
+        state=self.panel.home/'state'
+        revision=state/'revisions/old'
+        revision.mkdir(parents=True)
+        (revision/'metadata.json').write_text('{"revision":"old","parent":null}')
+        (revision/'graph.ttl').write_text((self.panel.home/'initial-graph.ttl').read_text())
+        (revision/'bootstrap.md').write_text('Historical bootstrap')
+        (state/'current').symlink_to('revisions/old')
+        before={p.name:p.read_bytes() for p in revision.iterdir()}
+        try:
+            urlopen(self.server.url+'api/graph',timeout=5)
+            self.fail('Legacy graph should report an error')
+        except HTTPError as error:
+            with error:
+                body=error.read().decode()
+                self.assertIn('text/html',error.headers['Content-Type'])
+                self.assertEqual(error.code,400)
+        self.assertIn('Graph unavailable',body)
+        self.assertIn('older state format',body)
+        self.assertIn('Open directory',body)
+        self.assertNotIn('{"error":',body)
+        self.assertEqual({p.name:p.read_bytes() for p in revision.iterdir()},before)
+        self.assertEqual((state/'current').resolve(),revision)
+
     def test_saved_graph_revision_is_available_to_the_panel(self):
         self.panel.initialize()
         self.panel.save_configuration('model="test"\n[limits]\nmin_call_interval=0\n',self.panel.configuration()['digest'])
@@ -295,6 +320,11 @@ class WebTests(unittest.TestCase):
 
 
 class ViewerTests(unittest.TestCase):
+    def test_graph_error_diagnostics_are_escaped(self):
+        html=graph_error_page(ValueError('<script>alert(1)</script>'))
+        self.assertNotIn('<script>',html)
+        self.assertIn('&lt;script&gt;',html)
+
     def test_embedded_graph_cannot_end_the_script_element(self):
         graph='<urn:s> <urn:p> "</script><script>alert(1)</script>" .'
         html=render(graph,'Synthetic graph')

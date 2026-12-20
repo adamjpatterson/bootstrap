@@ -1,5 +1,6 @@
 """Local control panel using the same Host entry point and worker boundary as the CLI."""
 import hashlib
+from html import escape
 import json
 import os
 import secrets
@@ -20,6 +21,25 @@ from .viewer import render
 
 def digest(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+def graph_error_page(error):
+    if 'Legacy instance:' in str(error):
+        explanation = ('This instance uses an older state format. To try the current workflow, '
+                       'enter a new directory under Instance directory, choose Open directory, '
+                       'then expand Initialize an instance. '
+                       'Reusing this older instance requires the explicit CLI migration command.')
+    else:
+        explanation = ('The graph could not be loaded. Check this instance’s inputs and '
+                       'Configuration, or open a new directory and initialize an instance.')
+    return ('<!doctype html><html lang="en"><meta charset="utf-8">'
+            '<title>Graph unavailable</title><style>body{font:16px/1.6 system-ui;'
+            'color:#203047;padding:28px;max-width:720px}h1{font-size:22px}'
+            'details{margin-top:24px}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>'
+            '<h1>Graph unavailable</h1><p>'+escape(explanation)+'</p>'
+            '<p>The saved graph has not been changed.</p>'
+            '<details><summary>Technical details</summary><pre>'+escape(str(error))+
+            '</pre></details></html>')
 
 
 class Panel:
@@ -244,9 +264,14 @@ class Handler(BaseHTTPRequestHandler):
             elif route == 'api/events':
                 self.send(self.server.panel.saved_events(query.get('record', [''])[0]))
             elif route == 'api/graph':
-                with self.server.panel.lock:
-                    state = self.server.panel.state()
-                self.send(render(state['graph'], 'Process graph · '+state['revision'], state.get('base_iri')), 'text/html; charset=utf-8')
+                try:
+                    with self.server.panel.lock:
+                        state = self.server.panel.state()
+                    html = render(state['graph'], 'Process graph · '+state['revision'], state.get('base_iri'))
+                except (ValueError, TypeError, OSError, RuntimeError, SyntaxError) as error:
+                    self.send(graph_error_page(error), 'text/html; charset=utf-8', status=400)
+                    return
+                self.send(html, 'text/html; charset=utf-8')
             else:
                 self.send({'error': 'Not found'}, status=404)
         except (ValueError, TypeError, OSError, RuntimeError, SyntaxError) as error:
