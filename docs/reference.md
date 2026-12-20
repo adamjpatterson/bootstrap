@@ -1,9 +1,9 @@
 # Operator reference
 
-Use this reference for commands, arguments, configuration, tools, and execution behavior.
+This reference explains the commands, arguments, configuration, tools, and execution behavior.
 The [README](../README.md#try-it) provides the short installation and first-run
-workflow. Run commands with Bootstrap Graph installed in your selected Python
-environment. The application targets Linux and uses Bash for shell tools.
+workflow. The command examples assume Bootstrap Graph is installed in your
+selected Python environment. The application targets Linux and uses Bash for shell tools.
 
 ## Contents
 
@@ -20,9 +20,10 @@ bootstrap-graph COMMAND [OPTIONS]
 python -m bootstrap_graph COMMAND [OPTIONS]
 ```
 
-The commands are equivalent through either entry point. Choose `--local` for
-same-user controlled tests, or configure `worker_user` and start the Host as root
-for [separate-user deployment](deployment.md). Commands other than `run` make no
+Both entry points accept the same commands. You can use the `--local` argument
+for controlled tests under your own account. For
+[separate-user deployment](deployment.md), you need to configure `worker_user`
+and start the Host as root. Commands other than `run` make no
 model requests and do not require an API key or configured model.
 
 | Command | Purpose |
@@ -39,18 +40,18 @@ model requests and do not require an API key or configured model.
 bootstrap-graph init --local --home .bootstrap
 ```
 
-Creates missing Operator inputs: `bootstrap.md`, `system.ttl`,
+The `init` command creates missing Operator inputs: `bootstrap.md`, `system.ttl`,
 `initial-graph.ttl`, and `runtime.toml`. Existing files are preserved. An explicit
 `--config` is read directly instead of copying a configuration into the home.
 This command does not create active Process state, call the model, or require an
-API key. See [instance files](#instance-files) for each input's role.
+API key. The [instance files](#instance-files) section explains each input's role.
 
-Edit the inputs before the first `run`. In particular, set the model and limits
-in `runtime.toml` and choose a purpose through `q:Purpose` in `initial-graph.ttl`.
+Before the first `run`, you should review the inputs. You can select the model
+and limits in `runtime.toml` and set the initial purpose with `init --purpose`.
 The default purpose asks the model to investigate how its graph can support
-continued inquiry. Use `--graph` for a worker-readable external starting graph,
-`--system-graph` for a System graph, or `--instructions` for legacy Markdown
-instructions. Existing starting copies are not overwritten.
+continued inquiry. You can provide alternative inputs with the `--graph` argument
+for a worker-readable starting graph, `--system-graph` for a System graph, or
+`--instructions` for legacy Markdown instructions. Existing starting copies are not overwritten.
 
 A different home creates independent inputs and later state:
 
@@ -60,22 +61,23 @@ bootstrap-graph init --local --home .instances/inquiry-01
 
 ### `run`
 
-Set the environment variable named by `api_key_env`, normally `OPENAI_API_KEY`,
-then run:
+After setting the environment variable named by `api_key_env`, normally
+`OPENAI_API_KEY`, you can start the instance with:
 
 ```bash
 bootstrap-graph run --local --home .bootstrap --verbose
 ```
 
-Loads system instructions and configuration, initializes missing Process state,
-and begins model requests. Run `init` and review the inputs first; missing
-configuration or instructions are errors and are not recreated. Existing active state is preserved; later normal invocations start
-fresh context from the saved Process graph. Editing `initial-graph.ttl` does not
+The `run` command loads system instructions and configuration, initializes missing
+Process state, and begins model requests. It expects you to have used `init` and
+reviewed the inputs first. Missing configuration or instructions produce errors
+rather than being recreated. Existing active state is preserved; later normal
+invocations start fresh context from the saved Process graph. Editing `initial-graph.ttl` does not
 replace active state.
 
 `--workspace` selects the shell working directory. `--state-dir` and `--log-dir`
 select storage locations. To continue a supported paused transcript instead of
-starting fresh, supply its records directory:
+starting fresh, you can provide its records directory with `--resume`:
 
 ```bash
 bootstrap-graph run --local --home .bootstrap \
@@ -92,35 +94,35 @@ limits, and outcomes. `--system-graph` cannot be combined with `--resume`.
 bootstrap-graph inspect --local --home .bootstrap
 ```
 
-Prints the current saved graph, revision metadata, and available location metadata
+The `inspect` command prints the current saved graph, revision metadata, and location metadata
 as JSON. Active state must already exist: `init` alone only creates inputs.
 This does not print execution logs or call the model. `--state-dir` selects an
 alternate state directory; `--workspace` affects its returned workspace metadata.
 
 ### `migrate`
 
-Required options: `--entry-point` and `--instructions`. This command is for the
+The `migrate` command requires `--entry-point` and `--instructions`. It is for the
 older state format, not for a new instance or routine graph updates.
 
 Older instances used a separate editable bootstrap command. They require explicit
-migration; normal `init` or `run` commands do not convert them. Back up the instance
-home first, preserving symlinks, and review its current graph and old bootstrap
-command. Move any instructions that should survive from that command into graph
-procedures before migration. Choose an entry operation already declared in the
-graph with a nonempty procedure.
+migration; normal `init` or `run` commands do not convert them. Before migrating,
+you should back up the instance home with its symlinks intact and review the
+current graph and old bootstrap command. Any instructions you want to preserve from that command need to be
+represented as graph procedures before migration. The entry operation you choose
+must already be declared in the graph with a nonempty procedure.
 
-For this older state-format migration, prepare Markdown instructions for
-graph-only execution, incorporating any Operator-specific requirements. The
+This older state-format migration also needs Markdown instructions for graph-only
+execution, incorporating any Operator-specific requirements. The
 [legacy instruction fixture](../tests/fixtures/instructions.md) preserves the
-previous wording as a reference. Then run:
+previous wording as a reference. Once those inputs are ready, you can run:
 
 ```bash
 bootstrap-graph migrate --local --home .instances/inquiry-01 \
   --entry-point urn:bootstrap:Bootstrap --instructions instructions.md
 ```
 
-The example selects an operation from an older graph. Use the IRI actually
-declared in that instance; new default graphs enter at `urn:bootstrap:Orient`.
+The example selects an operation from an older graph. Your argument needs to
+identify an operation actually declared in that instance; new default graphs enter at `urn:bootstrap:Orient`.
 
 Migration replaces that home's fixed instructions with the selected file and
 creates a graph-only revision pointing to the selected operation. It preserves
@@ -131,7 +133,7 @@ is still active.
 
 The Host records a pending migration in `.migration.json` before changing files.
 If interrupted or unable to confirm the outcome, it blocks `init` and `run`.
-Rerun the same `migrate` command to reconcile the saved transaction: a committed
+You can rerun the same `migrate` command to reconcile the saved transaction: a committed
 migration keeps the new instructions; an uncommitted one restores the old
 instructions and asks you to retry. If the active state matches neither outcome,
 the Host leaves execution blocked for inspection. Do not delete the pending file
@@ -143,8 +145,8 @@ Resume of an older paused transcript is rejected;
 use the older Host version to finish it, or migrate and start fresh. Do not copy
 old tool-call history into a new graph-only cycle.
 
-After the state-format migration, use
-[explicit Host-graph adoption](#adopt-system-graph)
+After the state-format migration, you can use
+[explicit System graph adoption](#adopt-system-graph)
 if you want graph-form instructions. These are separate operations: adopting the
 System graph does not migrate the editable state format or revise its process.
 
@@ -155,12 +157,14 @@ bootstrap-graph adopt-system-graph --local --home .instances/inquiry-01 \
   --system-graph /path/to/system.ttl
 ```
 
-Requires existing graph-only state. It validates the chosen System graph and
+The `adopt-system-graph` command requires existing graph-only state. It validates
+the chosen System graph and
 atomically installs the home's `system.ttl`, creating `bootstrap.md` from the
 package if missing. It preserves an existing bootstrap, legacy `instructions.md`,
 the Process graph, revisions, and execution records. It makes no model requests.
 
-Omit `--system-graph` to use a local `system.ttl` or the bundled default. A pending
+If you omit the `--system-graph` argument, the command uses a local `system.ttl`
+or the bundled default. A pending
 legacy migration must be resolved first. Future fresh invocations use the adopted
 System graph; paused invocations retain their original instructions. See
 [System and Process instructions](#system-and-process-instructions) for their structure
@@ -233,14 +237,14 @@ Without `--purpose`, the starting graph’s purpose is retained. The bundled
 
 > Investigate how to make your graph a useful basis for continued inquiry. Choose a concrete question, investigate it using available tools, retain what you learn, and develop your process from the results.
 
-Set an initial purpose while preparing inputs:
+You can set an initial purpose when you prepare the inputs:
 
 ```bash
 bootstrap-graph init --local --home .instances/research \
   --purpose "Investigate how graph revisions support continued inquiry."
 ```
 
-Review the prepared inputs, then use `run` without `--purpose`:
+After reviewing those inputs, you can start the instance with `run`:
 
 ```bash
 bootstrap-graph run --local --home .instances/research
@@ -253,8 +257,8 @@ subject. The model can revise it afterward.
 
 The option rejects empty text, an existing `initial-graph.ttl`, or existing active
 state, including state selected with `--state-dir`. It is available only with
-`init`. Afterward, edit the prepared graph directly to change its purpose before
-running.
+`init`. If you want to change the purpose afterward, you can edit the prepared
+graph before running the instance.
 
 ### Instruction selection
 
@@ -268,8 +272,8 @@ legacy `instructions.md`, then the bundled `system.ttl`.
 Graph-form instructions use the home's `bootstrap.md`. `init` creates a missing
 copy from the package, without a working-directory override. `run` requires that
 copy and prepared system instructions; it does not select local or bundled defaults.
-Invalid or broken selected files are errors. Use `adopt-system-graph` for persistent replacement
-of an existing System graph. See [System and Process instructions](#system-and-process-instructions).
+Invalid or broken selected files produce errors. You can use `adopt-system-graph`
+to replace an existing System graph persistently. See [System and Process instructions](#system-and-process-instructions).
 
 ## Configuration
 
@@ -279,7 +283,7 @@ default. An explicit `--config` is used directly and must
 exist. `run`, including resume, requires an existing configuration rather than
 creating one.
 
-Review [runtime.example.toml](../src/bootstrap_graph/templates/runtime.example.toml)
+You should review [runtime.example.toml](../src/bootstrap_graph/templates/runtime.example.toml)
 before execution. **The example selects values; it is not a list of built-in
 defaults.** It selects two cycles instead of one, ten calls per cycle instead of
 twelve, and a two-second interval instead of one second. It also selects a model
@@ -287,7 +291,7 @@ and reasoning effort. Defaults in the tables apply when a setting is omitted.
 
 ### Host settings
 
-Place these settings before `[limits]`.
+These settings belong at the top level of `runtime.toml`, before `[limits]`.
 
 | Setting | Type | Built-in default | Purpose and accepted values |
 | --- | --- | --- | --- |
@@ -315,7 +319,7 @@ instruction interpretation; provider/model support applies. See
 
 ### Revision retention
 
-Configure this before `[limits]`:
+You can configure this setting in `runtime.toml`, before `[limits]`:
 
 ```toml
 max_revisions = 0  # Unlimited; use a positive count to prune.
@@ -343,7 +347,7 @@ older snapshots were removed, so the configured count is not a hard storage quot
 
 ### Execution-record retention
 
-Configure this before `[limits]`:
+You can configure this setting in `runtime.toml`, before `[limits]`:
 
 ```toml
 max_records = 0  # Unlimited; use a positive count to prune.
@@ -425,7 +429,7 @@ Shared definitions follow the tools: [state results](#shared-state-result) and
 
 ### `read_state`
 
-Read the active saved graph and revision metadata.
+This tool reads the active saved graph and revision metadata.
 
 #### Arguments
 
@@ -449,7 +453,7 @@ state returns an error.
 
 ### `update_state`
 
-Save a new graph revision.
+This tool saves a new graph revision.
 
 #### Arguments
 
@@ -469,7 +473,7 @@ Returns the [shared state result](#shared-state-result) for the new revision.
 
 #### Example
 
-Add a retained finding:
+The following example adds a retained finding:
 
 ```json
 {
@@ -488,8 +492,8 @@ saved base IRI, initially the original graph file's location. Patches remove exa
 triples before adding triples. Adding an existing triple does not duplicate it.
 Removing an absent triple fails the update.
 
-Use `graph_turtle` for a complete replacement, leaving `add_turtle` and
-`remove_turtle` null. Blank nodes are supported in replacements but rejected in
+You can provide `graph_turtle` for a complete replacement; in that case,
+`add_turtle` and `remove_turtle` must be null. Blank nodes are supported in replacements but rejected in
 patches because their identifiers do not reliably identify nodes across parses.
 RDFLib serialization can reorder and reformat patched graphs. Replacement text
 retains its supplied layout, with a saved base declaration prepended where needed.
@@ -513,7 +517,7 @@ proposed revision.
 
 ### `shell`
 
-Run Bash as the worker in its configured workspace.
+This tool runs Bash as the worker in its configured workspace.
 
 #### Arguments
 
@@ -563,7 +567,7 @@ a filesystem sandbox. See [separate-user deployment](deployment.md).
 
 ### `ask_human`
 
-Ask a self-contained question in the operator's terminal.
+This tool displays a self-contained question in the Operator’s terminal.
 
 #### Arguments
 
@@ -602,7 +606,7 @@ enters the current conversation. It is not saved in the graph automatically.
 
 ### `reflect`
 
-Queue a model-authored prompt as a separate message for the next model request.
+This tool queues a model-authored prompt as a separate message for the next model request.
 The original tool call and acknowledgement stay in context: the model can see
 that the question came from its own earlier response.
 
@@ -666,7 +670,7 @@ assignment improves steering is a research question, not a tool guarantee.
 
 ### `finish_cycle`
 
-End the current cycle and request either fresh context or a stopped run.
+This tool ends the current cycle and requests either fresh context or a stopped run.
 
 #### Arguments
 
@@ -736,8 +740,8 @@ These fields are supplied during a CLI run:
 | `instance_home` | string or null | Absolute path to the instance’s home; `null` when embedding the Host without supplying an instance home |
 | `records_directory` | string | Absolute path to the current invocation’s event and checkpoint directory |
 
-Use `graph_path` to inspect this snapshot rather than searching for it or reading
-a starting template. Later updates create different files; the returned path still
+You can inspect the exact snapshot through `graph_path` without searching for
+its file or opening a starting template. Later updates create different files; the returned path still
 identifies the original snapshot. Locations are recomputed after moving an instance
 and for each invocation. Worker access permissions still apply to these paths.
 

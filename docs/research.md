@@ -205,6 +205,7 @@ tool, while the Host leaves that choice unenforced.
 ## Continuing the inquiry
 
 Practical runs can expose missing mechanisms before more formal comparisons are
-worthwhile. Keep the starting payload, model settings, revisions, actions, and
-outcomes identifiable. Distinguish software verification, individual observations,
-and claims about general capability.
+worthwhile. Recording the starting payload, model settings, revisions, actions,
+and outcomes makes those runs easier to interpret. Software verification,
+individual observations, and claims about general capability answer different
+questions and should be reported separately.

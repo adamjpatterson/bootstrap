@@ -99,14 +99,14 @@ procedures. The System instructions allow the model to revise its workflow; the 
 
 ### Install Bootstrap Graph
 
-Install into your chosen Python environment, such as conda or venv:
+You can install Bootstrap Graph into your preferred Python environment, such as conda or venv:
 
 ```bash
 python -m pip install bootstrap-graph
 ```
 
-Run the following commands from your chosen working directory with that
-environment active.
+The following examples assume you have activated that environment and opened
+a terminal in your chosen working directory.
 
 ### Initialize the inputs
 
@@ -127,16 +127,18 @@ explains each command line argument.
 
 `init` preserves existing files and does not change the Process graph or make API calls. No API key is needed for this step.
 
-Review and edit these files before running. Set the model and call limits in
-`runtime.toml`. The [configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#configuration)
+Before running the instance, you should review these files and adjust them for
+your task. You can select the model and call limits in `runtime.toml`. The
+[configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#configuration)
 explains the settings.
 
-The optional `--purpose` argument sets the starting inquiry during `init`. See [initial purpose](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#initial-purpose)
-for examples.
+The optional `--purpose` argument sets the starting inquiry during `init`. The [initial purpose](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#initial-purpose)
+section provides examples.
 
 ### Run the instance
 
-Set `OPENAI_API_KEY` in your terminal environment, then run:
+Once you have set `OPENAI_API_KEY` in your terminal environment, you can start
+the instance with:
 
 ```bash
 bootstrap-graph run --local --home .bootstrap
@@ -148,18 +150,22 @@ model requests. On the first run, it creates the working Process graph from
 `initial-graph.ttl`. Later runs continue from the saved Process graph. Missing
 required input files produce an error directing you to run `init`.
 
+#### Optional human interaction
+
 If the model asks a question, type your answer and press Enter. It may choose to
 continue into another cycle or stop. The terminal prints a records directory and
-final status so you can inspect what happened. Add `--verbose` to watch cycle,
-API, and tool activity.
+final status so you can inspect what happened. You can add the `--verbose` argument
+to see cycle, API, and tool activity as it happens.
 
-`--local` executes tools as your current Linux user. Use it for controlled tests;
+The `--local` argument executes tools as your current Linux user and is intended
+for controlled tests;
 [separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md)
 keeps worker tools apart from Host credentials and call controls.
 
 ## Where everything lives
 
-The default instance home is `.bootstrap/`. Choose another with `--home`.
+The default instance home is `.bootstrap/`. You can choose a different directory
+with the `--home` argument.
 
 `init` creates the four input files. The remaining directories are created when
 the instance runs. State, workspace, and record locations can be overridden.
@@ -185,12 +191,13 @@ input. Editing `initial-graph.ttl` does not replace active state; the
 current Process graph is `state/current/graph.ttl`. System instruction edits apply
 when starting a new invocation; paused runs retain their original instructions.
 
-For an existing instance, read `state/current/graph.ttl` to see its current process
-and knowledge. The model normally saves changes through `update_state`, which
+You can see an existing instance’s current process and knowledge in
+`state/current/graph.ttl`. The model normally saves changes through `update_state`, which
 activates each saved graph atomically. New revision and record directories use
 UTC date-time names with unique suffixes. Both histories are retained without
-limit by default. Set `max_revisions` and `max_records` in `runtime.toml` to limit
-them independently. See [retention settings](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#revision-retention).
+limit by default. You can set `max_revisions` and `max_records` in `runtime.toml`
+to limit them independently. The [retention settings](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#revision-retention)
+section explains both policies.
 
 ## Read more
 
@@ -200,9 +207,9 @@ them independently. See [retention settings](https://github.com/adamjpatterson/b
 
 ## Explore the graph
 
-Use [Turtle Explorer](https://github.com/adamjpatterson/ttl-explorer) to visualize
-and explore an instance’s `state/current/graph.ttl` file. See its README for
-installation and usage.
+You can use [Turtle Explorer](https://github.com/adamjpatterson/ttl-explorer) to
+visualize and explore an instance’s `state/current/graph.ttl` file. Its README
+explains installation and usage.
 
 ## Security
 

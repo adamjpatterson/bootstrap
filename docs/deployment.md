@@ -5,7 +5,7 @@ setup, the Host runs as root and uses `/usr/bin/runuser` to launch model-control
 operations under an unprivileged worker. They share a protected Python installation;
 no separate worker service is required.
 
-Use a disposable instance first. User separation does not restrict network access
+A disposable instance is a useful starting point for checking this setup. User separation does not restrict network access
 or other files readable by the worker. A container can enclose the application to
 limit access to personal files; it is not an application dependency.
 
@@ -21,15 +21,15 @@ limit access to personal files; it is not an application dependency.
 | `work/` or configured workspace | Worker | Read/write |
 | API credential source | Operator | No access |
 
-Keep these Operator inputs in a directory the worker cannot modify. A prepared
+These Operator inputs need to be stored in a directory the worker cannot modify. A prepared
 `initial-graph.ttl` may be private to the Host: the Host passes its text to the
 worker for validation and state creation. External `--graph` sources are read by
 the worker, never through privileged Host file reads.
 
-Set `worker_user` in the instance's configuration to the unprivileged account.
-Precreate its state and workspace directories with worker ownership, and give the
-worker traversal access through the parent directories. Keep runtime code and its
-interpreter environment outside worker-writable locations; an editable installation
+The `worker_user` setting identifies the unprivileged account. Its state and
+workspace directories need worker ownership, with traversal access through the
+parent directories. The runtime code and interpreter environment need to remain
+outside worker-writable locations; an editable installation
 from the worker's source tree would not provide that boundary.
 
 The worker environment is allowlisted rather than inherited from the API process.
@@ -39,11 +39,12 @@ worker-controlled code in the Host itself.
 
 ## 1. Create the worker account
 
-Use a Linux machine with Python 3.11+, Bash, `runuser`, and sudo access. The paths
+This setup requires a Linux machine with Python 3.11+, Bash, `runuser`, and sudo access. The paths
 below use one worker account, `bootstrap-worker`, and one instance, `boundary-test`.
-Choose unused names and paths; inspect existing installations before changing them.
+You can substitute your own account name and paths. If they already exist, you
+should inspect them before applying these commands.
 
-Create an unprivileged account with its own group and home directory:
+The following command creates an unprivileged account with its own group and home directory:
 
 ```bash
 sudo useradd --system --user-group --create-home \
@@ -55,57 +56,58 @@ The worker needs no password, interactive login, or sudo membership.
 
 ## 2. Install the application
 
-Create a root-owned installation directory that the worker can traverse but cannot
-modify:
+The following command creates a root-owned installation directory. The worker
+can traverse it but cannot modify it:
 
 ```bash
 sudo install -d -o root -g root -m 755 /opt/bootstrap-graph
 ```
 
-Create a protected Python environment:
+You can create the protected Python environment with:
 
 ```bash
 sudo /usr/bin/python3 -m venv /opt/bootstrap-graph/venv
 ```
 
-Install the application and dependencies into that environment:
+The following command installs the application and its dependencies into that environment:
 
 ```bash
 sudo /opt/bootstrap-graph/venv/bin/python -m pip install 'bootstrap-graph==0.2.0'
 ```
 
-Use the version you intend to deploy. Keep the installation and interpreter outside
-worker-writable locations; do not use an editable installation of worker-owned code.
+You can replace the version number with the version you intend to deploy. The
+installation and interpreter need to remain outside worker-writable locations; do not use an editable installation of worker-owned code.
 
 ## 3. Create the instance directories
 
-Create the root-owned parent directory:
+The following command creates the root-owned parent directory:
 
 ```bash
 sudo install -d -o root -g root -m 755 /srv/bootstrap-graph
 ```
 
-Create the instance home. The worker can traverse it but cannot change its inputs:
+The next command creates the instance home. The worker can traverse it but
+cannot change its inputs:
 
 ```bash
 sudo install -d -o root -g root -m 755 /srv/bootstrap-graph/boundary-test
 ```
 
-Create the worker-owned state directory:
+The state directory belongs to the worker. You can create it with:
 
 ```bash
 sudo install -d -o bootstrap-worker -g bootstrap-worker -m 700 \
   /srv/bootstrap-graph/boundary-test/state
 ```
 
-Create the worker-owned shell workspace:
+The shell workspace also belongs to the worker:
 
 ```bash
 sudo install -d -o bootstrap-worker -g bootstrap-worker -m 700 \
   /srv/bootstrap-graph/boundary-test/work
 ```
 
-Create a private parent directory for Host records:
+The Host needs a private directory for execution records:
 
 ```bash
 sudo install -d -o root -g root -m 700 /var/log/bootstrap-graph
@@ -113,16 +115,16 @@ sudo install -d -o root -g root -m 700 /var/log/bootstrap-graph
 
 ## 4. Configure the Host
 
-Create a private configuration file. Run this only for the new instance; it
-replaces any existing file at that path:
+The following command creates a private configuration file for the new instance.
+It replaces any existing file at that path:
 
 ```bash
 sudo install -o root -g root -m 600 /dev/null \
   /srv/bootstrap-graph/boundary-test/runtime.toml
 ```
 
-Write the initial configuration. Choose a model available to your API account and
-review the call limits before running:
+The following command writes the initial configuration. You should select a model
+available to your API account and review the call limits before running:
 
 ```bash
 sudo tee /srv/bootstrap-graph/boundary-test/runtime.toml >/dev/null <<'EOF'
@@ -153,13 +155,13 @@ Call limits apply per invocation. See the
 
 ## 5. Initialize and review the inputs
 
-Switch to the protected installation directory:
+You can continue the setup from the protected installation directory:
 
 ```bash
 cd /opt/bootstrap-graph
 ```
 
-Initialize the instance using the configuration you created:
+The `init` command uses the configuration you created to prepare the instance:
 
 ```bash
 sudo /opt/bootstrap-graph/venv/bin/python -I -m bootstrap_graph \
@@ -167,10 +169,10 @@ sudo /opt/bootstrap-graph/venv/bin/python -I -m bootstrap_graph \
 ```
 
 `init` prepares the Operator inputs without creating active state or making API
-calls. To set a specific inquiry, add `--purpose "Your question or task"` to this
-command when creating the starting graph.
+calls. You can add the `--purpose "Your question or task"` argument to this
+command to set a specific inquiry when creating the starting graph.
 
-Review the four inputs before execution:
+Before execution, you should review the four inputs. You can open them with:
 
 ```bash
 sudoedit /srv/bootstrap-graph/boundary-test/runtime.toml \
@@ -181,13 +183,13 @@ sudoedit /srv/bootstrap-graph/boundary-test/runtime.toml \
 
 ## 6. Verify the worker boundary
 
-Inspect the worker's groups:
+You can check the worker’s account and group membership with:
 
 ```bash
 id bootstrap-worker
 ```
 
-Run the permission check below before supplying real credentials. It uses a
+Before supplying real credentials, you should run the permission check below. It uses a
 dummy secret and the actual worker launcher to verify the worker account, filtered
 environment, private files, protected installation, writable state/workspace, and
 RDFLib access. It makes no API calls.
@@ -278,7 +280,8 @@ sudo --preserve-env=OPENAI_API_KEY \
 ```
 
 `-I` excludes the current directory and `PYTHONPATH` from Python module discovery.
-Start from the protected installation directory. Your sudo policy must permit
+The command should be started from the protected installation directory. Your
+sudo policy must permit
 preserving the credential variable. Do not put the key in
 command arguments or worker-readable files. The Host receives it; the worker's
 allowlisted environment excludes it. This command makes paid API calls.
