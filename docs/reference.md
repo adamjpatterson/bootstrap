@@ -36,6 +36,24 @@ same identity rules as the CLI. `--local` explicitly selects local execution and
 still refuses root when worker operations are requested. The panel does not
 change filesystem permissions or configure account separation.
 
+### Layout and resizing
+
+The panel has three columns: the **Instance sidebar** on the left, the **main
+workspace** in the center, and the **Conversation sidebar** on the right. The
+Instance sidebar contains the run status and Start/Pause controls. Conversation
+stays visible while you switch between Graph, Configuration, and Activity.
+
+You can drag the dividers to change column widths, or focus a divider and use
+arrow keys. Home and End select its minimum and maximum usable widths. Each
+sidebar has a collapse button; a collapsed Conversation sidebar still indicates
+when a question is waiting. On narrow windows, sidebars collapse automatically
+and open over the workspace when needed. Layout preferences are stored in your
+browser, separate from instance configuration and model context.
+
+The outer page stays within the window. Message history, instance controls,
+configuration, and the activity table scroll inside their own areas. The
+Conversation composer remains at the bottom of its sidebar.
+
 ### Instances and configuration
 
 You can open an instance by entering its directory, or open a new directory and
@@ -59,12 +77,14 @@ paused run** restores a selected paused invocation's conversation under the
 
 ### Graph, conversation, and activity
 
-The **Graph** view embeds [Turtle Explorer](https://github.com/adamjpatterson/ttl-explorer)
+The **Graph panel** embeds [Turtle Explorer](https://github.com/adamjpatterson/ttl-explorer)
 and refreshes when a new revision is saved. Before the first run, it displays the
-starting graph. Viewing the graph does not modify it. You can search, inspect
-relationships, and export the current view as SVG.
+starting graph. Viewing the graph does not modify it. The explorer toolbar
+contains Refresh and Show/Hide details controls. Search and selected-node facts
+appear in its collapsible left details pane. You can inspect relationships and
+export the current view as SVG.
 
-The **Conversation** view shows model text and human messages. You can answer
+The **Conversation sidebar** shows model text and human messages. You can answer
 `ask_human` questions there. The configured `human_timeout` applies until typing
 begins; once you start typing, the panel waits for you to submit the answer.
 You can use Ctrl+Enter or Command+Enter to submit a message or answer.

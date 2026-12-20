@@ -1,0 +1,64 @@
+# GUI terminology
+
+Use these names when discussing the control panel's layout and behavior.
+
+## Main layout
+
+| Name | Location and contents |
+| --- | --- |
+| **Instance sidebar** | Left column containing the application title, instance controls, and run controls |
+| **Main workspace** | Center column containing the Graph, Configuration, and Activity views |
+| **Conversation sidebar** | Right column spanning the app height, independent of workspace tabs |
+| **Column dividers** | Draggable separators that resize the three columns; keyboard arrows also adjust them |
+| **View tabs** | Graph, Configuration, and Activity buttons at the top of the main workspace |
+| **Notification banner** | Notices and errors below the view tabs |
+
+The outer application fits the viewport. Scrolling belongs to individual areas,
+not the page as a whole. Both sidebars can collapse to narrow rails. On narrow
+windows, an expanded sidebar overlays the workspace rather than squeezing it.
+
+## Instance sidebar
+
+| Name | Contents |
+| --- | --- |
+| **Application title** | “Bootstrap Graph” and “Local control panel” at the top of the sidebar |
+| **Run controls** | Selected instance name and path, run status, Start fresh cycle, and Pause |
+| **Instance selector** | Previously opened instance directories |
+| **Directory controls** | Path field and Open directory button |
+| **Initialization section** | Starting purpose and Initialize button |
+
+There is no separate app-wide Header or center Run bar in this layout. The
+selected instance name also appears in the workspace and Conversation sidebar.
+
+## Main workspace
+
+| Name | Contents |
+| --- | --- |
+| **Graph panel** | Embedded **Graph explorer**, filling the available workspace |
+| **Configuration panel** | Configuration editor and Save/Reload controls |
+| **Activity panel** | Invocation selector, View/Resume controls, run summary, and event table |
+
+### Graph explorer
+
+| Name | Contents |
+| --- | --- |
+| **Explorer header** | Graph title, counts, compact revision, and legend |
+| **Explorer toolbar** | Show/Hide details, Refresh, navigation, zoom, view selection, and SVG export |
+| **Explorer details pane** | Collapsible search, display settings, and selected-node facts on the explorer's left side |
+| **Graph canvas** | Interactive nodes and relationships to the right of the details pane |
+| **Explorer divider** | Resizes the details pane within the explorer |
+
+The Explorer details pane belongs to the center workspace, not to the Instance
+sidebar. Its controls and scrolling are separate from the app's column controls.
+
+## Conversation sidebar
+
+| Name | Contents |
+| --- | --- |
+| **Conversation heading** | Conversation title, selected instance, collapse control, and waiting-question indicator |
+| **Message history** | Independently scrolling model and human messages |
+| **Question response form** | Waiting question and answer field, shown when the model calls `ask_human` |
+| **Message composer** | Input field and Queue message button, anchored at the bottom |
+
+Conversation is not a workspace tab. Its waiting-question indicator remains
+visible on the collapsed rail so a question does not disappear when it is hidden.

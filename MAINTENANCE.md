@@ -207,3 +207,11 @@ and observed normal completion without browser script errors. Tests also cover
 real worker graph mutation, pause/resume without tool replay, input delivery
 across retries and spacing, and optimistic configuration writes. Separate-user
 panel deployment and a paid end-to-end GUI run have not been exercised.
+
+The panel uses three viewport-height columns. Conversation is independent of
+workspace tabs; keep its composer anchored and its waiting indicator available
+when collapsed. Column layout preferences are browser-owned UI state, not graph
+content. The embedded viewer is adapted with a left details pane and its own
+Refresh control. When changing layout, check desktop and narrow geometry, both
+drag and keyboard resizing, iframe boundaries, and absence of outer-page scroll.
+See `docs/dev/gui-terminology.md` for the shared layout names.
