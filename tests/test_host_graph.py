@@ -182,6 +182,40 @@ class HostGraphCLITests(unittest.TestCase):
         (self.home/'.migration.json').write_text('{}')
         self.assertEqual(self.invoke('adopt-system-graph')[0], 1)
 
+    def test_new_default_entry_can_be_retargeted_across_a_fresh_cycle(self):
+        self.assertEqual(self.invoke('init')[0], 0)
+        initialize_instance(self.home)
+        (self.home/'runtime.toml').write_text('model="test-model"\n[limits]\nmax_cycles=2\nmin_call_interval=0\n')
+        executor = Executor(self.home/'work', self.home/'state', local=True)
+        initial = executor.call('read_state')
+        q = 'urn:bootstrap:'
+        graph = Graph().parse(data=initial['graph'], format='turtle')
+        self.assertEqual(graph.value(URIRef(q+'Process'), URIRef(q+'entryPoint')), URIRef(q+'Orient'))
+        captured = []
+
+        class Model(ScriptedModel):
+            def respond(self, instructions, messages, *args):
+                captured.append(instructions)
+                return super().respond(instructions, messages, *args)
+
+        model = Model([
+            response(tool('update_state', {
+                'expected_revision': initial['revision'],
+                'remove_turtle': '<urn:bootstrap:Process> <urn:bootstrap:entryPoint> <urn:bootstrap:Orient> .',
+                'add_turtle': '@prefix q: <urn:bootstrap:> . q:Process q:entryPoint q:Reconsider . '
+                              'q:Reconsider a q:Operation ; q:procedure "Reconsider the current direction." ; q:next q:Orient .',
+                'graph_turtle': None, 'reason': 'Choose another process entry'})),
+            response(finish(True)), response(finish(False)),
+        ])
+        code, output = self.invoke('run', model=model)
+        self.assertEqual(code, 0, output)
+        fresh = model.requests[-1]
+        self.assertEqual(len(fresh), 1)
+        graph = Graph().parse(data=fresh[0]['content'], format='turtle')
+        self.assertEqual(graph.value(URIRef(q+'Process'), URIRef(q+'entryPoint')), URIRef(q+'Reconsider'))
+        self.assertTrue(all(text == captured[0] for text in captured))
+        self.assertIn('urn:bootstrap:host:Bootstrap', captured[0])
+
     def test_edited_host_iris_remain_in_user_data_and_do_not_change_api_instructions(self):
         self.assertEqual(self.invoke('init')[0], 0)
         initialize_instance(self.home)

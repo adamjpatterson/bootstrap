@@ -119,6 +119,9 @@ bootstrap-graph migrate --local --home .instances/inquiry-01 \
   --entry-point urn:bootstrap:Bootstrap --instructions instructions.md
 ```
 
+The example selects an operation from an older graph. Use the IRI actually
+declared in that instance; new default graphs enter at `urn:bootstrap:Orient`.
+
 Migration replaces that home's fixed instructions with the selected file and
 creates a graph-only revision pointing to the selected operation. It preserves
 historical revisions, their bootstrap files, and execution records. A rejected
