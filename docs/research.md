@@ -56,14 +56,14 @@ Distinguish two kinds of history:
   and any other history the model chooses to retain. The model may organize it in
   the graph or in files linked from the graph and read those files as needed.
   This proposal places no restriction on its ability to create or retain history.
-- **Host-authored history:** automatic transcripts, checkpoints, and execution
-  logs. These should remain available to the Operator but outside the model's
+- **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)-authored history:** automatic transcripts, checkpoints, and execution
+  logs. These should remain available to the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** but outside the model's
   reach, so they do not become an implicit continuation mechanism.
 
 Preserving history does not require loading all of it on every cycle. Selective
 retrieval and consolidation are possible model choices, not mandatory deletion
 rules. The aim is organized continuation, not historical amnesia. This is a design
-intention: local same-user mode cannot enforce separation from Host records.
+intention: local same-user mode cannot enforce separation from **Host** records.
 
 **Hypothesis:** an organized representation of what matters now may support
 continuation better than an increasingly long account of what happened.
@@ -80,13 +80,13 @@ continuation better than an increasingly long account of what happened.
 
 The model could have one tool: submit a graph revision. To request an external
 action, it would add a request node describing the action and its intended result
-location. The Host would execute the request, record its outcome in the graph,
+location. The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** would execute the request, record its outcome in the graph,
 and supply that graph to a fresh model context. The model would then interpret
 the outcome and choose its next revision.
 
 The graph would carry procedures, knowledge, pending actions, and results. Its
 procedures and relationships would remain editable: reducing the model's tool
-interface would not require fixing its process. The Host would retain control of
+interface would not require fixing its process. The **Host** would retain control of
 credentials, permitted actions, call rates, and execution limits.
 
 **Hypothesis:** expressing interaction through the same structure used for process
@@ -97,7 +97,7 @@ would make graph requests drive external execution as well.
 ### Open questions
 
 - Does this organization help continuation compared with direct tool calls?
-- What minimal request/result vocabulary does the Host need while leaving other
+- What minimal request/result vocabulary does the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** need while leaving other
   relationships emergent?
 - How should pending, completed, failed, and uncertain actions be represented so
   a restart does not blindly repeat an action? Request identifiers alone cannot
@@ -146,18 +146,18 @@ exploration, consolidation, or recovery from an unproductive direction.
 
 The graph could also request how its content is assigned to message roles, such
 as system, user, or assistant where the API permits. Currently the graph is a user
-message and fixed system instructions are supplied separately. Role assignment
+message and fixed **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** are supplied separately. Role assignment
 would be a distinct change from editing the graph's procedural content.
 
-The intended direction is broad model discretion under Operator-defined controls.
-The Operator could restrict or override settings, particularly model selection,
+The intended direction is broad model discretion under **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**-defined controls.
+The **Operator** could restrict or override settings, particularly model selection,
 spending limits, and call rates. Requests must fit the selected provider's role
 protocol and supported parameter combinations.
 
 The model needs to know the effective configuration, not just what it requested.
-The Host could supply that information as graph data or in a separate contextual
+The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** could supply that information as graph data or in a separate contextual
 message, including settings that were rejected, overridden, or left at provider
-defaults. Host-reported configuration should remain distinguishable from requests
+defaults. **Host**-reported configuration should remain distinguishable from requests
 written by the model.
 
 ### Open questions
@@ -166,22 +166,22 @@ written by the model.
   with a fixed configuration?
 - Which settings should apply only at fresh-cycle boundaries, and could any
   usefully change between calls within a cycle?
-- How should the Host expose effective settings without treating an unspecified
+- How should the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** expose effective settings without treating an unspecified
   provider default as a known numeric value?
-- How should the Host handle unsupported requests or a switch to a model with
+- How should the **Host** handle unsupported requests or a switch to a model with
   different parameter and tool capabilities?
 - What does changing message-role assignment contribute beyond changing the
   instructions themselves?
 - Could reflection retained as graph content or supplied through a selected message
   role help steer the next action? How does that compare with reflection in an
   ordinary assistant response?
-- How can broad model control coexist with explicit Operator overrides and a
+- How can broad model control coexist with explicit **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** overrides and a
   dependable budget boundary?
 
 ## Recursive self-prompting
 
 The `reflect` tool makes a model-authored prompt available as a new message under
-an Operator-allowed role. Its originating call and matching acknowledgement stay
+an **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**-allowed role. Its originating call and matching acknowledgement stay
 in context. Preserving that origin matters: the model sees that it selected the
 question rather than receiving an unexplained external instruction.
 
@@ -190,7 +190,7 @@ may help the model steer subsequent work. Possible contributions include role
 assignment, repetition, the prompt's content, and recognition of self-authorship.
 The implementation retains all of these; it does not establish which
 contributes to any observed effect. The editable graph guides when to use the
-tool, while the Host leaves that choice unenforced.
+tool, while the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** leaves that choice unenforced.
 
 ### Open questions
 

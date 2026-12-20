@@ -1,7 +1,7 @@
 # Separate-user deployment
 
 Local mode runs tools under the account starting the application. In this Linux
-setup, the Host runs as root and uses `/usr/bin/runuser` to launch model-controlled
+setup, the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** runs as root and uses `/usr/bin/runuser` to launch model-controlled
 operations under an unprivileged worker. They share a protected Python installation;
 no separate worker service is required.
 
@@ -13,18 +13,18 @@ limit access to personal files; it is not an application dependency.
 
 | Location | Owner | Worker access |
 | --- | --- | --- |
-| Installed runtime and Python environment | Operator | Read/execute as needed; no writes |
-| Instance home directory | Operator | Traverse; no writes |
-| `runtime.toml`, `bootstrap.md`, `system.ttl`, `initial-graph.ttl` (or legacy `instructions.md`) | Operator | No writes |
-| `records/`, `.runtime.lock`, and `.migration.json` | Operator | No writes; records should be private |
+| Installed runtime and Python environment | **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** | Read/execute as needed; no writes |
+| Instance home directory | **Operator** | Traverse; no writes |
+| `runtime.toml`, `bootstrap.md`, `system.ttl`, `initial-graph.ttl` (or legacy `instructions.md`) | **Operator** | No writes |
+| `records/`, `.runtime.lock`, and `.migration.json` | **Operator** | No writes; records should be private |
 | `state/` | Worker | Read/write |
 | `work/` or configured workspace | Worker | Read/write |
-| API credential source | Operator | No access |
+| API credential source | **Operator** | No access |
 
-These Operator inputs need to be stored in a directory the worker cannot modify. A prepared
-`initial-graph.ttl` may be private to the Host: the Host passes its text to the
+These **Operator** inputs need to be stored in a directory the worker cannot modify. A prepared
+`initial-graph.ttl` may be private to the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)**: the **Host** passes its text to the
 worker for validation and state creation. External `--graph` sources are read by
-the worker, never through privileged Host file reads.
+the worker, never through privileged **Host** file reads.
 
 The `worker_user` setting identifies the unprivileged account. Its state and
 workspace directories need worker ownership, with traversal access through the
@@ -35,7 +35,7 @@ from the worker's source tree would not provide that boundary.
 The worker environment is allowlisted rather than inherited from the API process.
 Do not grant the worker sudo, container-management access, or capabilities that
 bypass the intended user separation. Avoid privileged imports or execution of
-worker-controlled code in the Host itself.
+worker-controlled code in the **Host** itself.
 
 ## 1. Create the worker account
 
@@ -107,7 +107,7 @@ sudo install -d -o bootstrap-worker -g bootstrap-worker -m 700 \
   /srv/bootstrap-graph/boundary-test/work
 ```
 
-The Host needs a private directory for execution records:
+The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** needs a private directory for execution records:
 
 ```bash
 sudo install -d -o root -g root -m 700 /var/log/bootstrap-graph
@@ -168,7 +168,7 @@ sudo /opt/bootstrap-graph/venv/bin/python -I -m bootstrap_graph \
   init --home /srv/bootstrap-graph/boundary-test
 ```
 
-`init` prepares the Operator inputs without creating active state or making API
+`init` prepares the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** inputs without creating active state or making API
 calls. You can add the `--purpose "Your question or task"` argument to this
 command to set a specific inquiry when creating the starting graph.
 
@@ -271,7 +271,7 @@ repair an incorrect mode.
 
 ## 7. Run the instance
 
-With `OPENAI_API_KEY` exported in your operator shell:
+With `OPENAI_API_KEY` exported in your **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** shell:
 
 ```bash
 sudo --preserve-env=OPENAI_API_KEY \
@@ -283,9 +283,9 @@ sudo --preserve-env=OPENAI_API_KEY \
 The command should be started from the protected installation directory. Your
 sudo policy must permit
 preserving the credential variable. Do not put the key in
-command arguments or worker-readable files. The Host receives it; the worker's
+command arguments or worker-readable files. The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** receives it; the worker's
 allowlisted environment excludes it. This command makes paid API calls.
 
 The current graph is under the instance's `state/current/`. Records go to the
-Host-only log directory. Inspect protected artifacts using sudo rather than
+**Host**-only log directory. Inspect protected artifacts using sudo rather than
 loosening permissions. Tool results remain available within the current cycle.

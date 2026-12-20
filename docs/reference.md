@@ -23,16 +23,16 @@ python -m bootstrap_graph COMMAND [OPTIONS]
 Both entry points accept the same commands. You can use the `--local` argument
 for controlled tests under your own account. For
 [separate-user deployment](deployment.md), you need to configure `worker_user`
-and start the Host as root. Commands other than `run` make no
+and start the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** as root. Commands other than `run` make no
 model requests and do not require an API key or configured model.
 
 | Command | Purpose |
 | --- | --- |
-| `init` | Create Operator inputs for review and editing; do not create active state |
+| `init` | Create **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** inputs for review and editing; do not create active state |
 | `run` | Initialize missing Process state and start model execution, or explicitly resume a supported pause |
-| `inspect` | Print the current saved Process graph and revision metadata as JSON |
+| `inspect` | Print the current saved **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** and revision metadata as JSON |
 | `migrate` | Explicitly convert legacy state with an editable bootstrap command to graph-only state |
-| `adopt-system-graph` | Install graph-form system instructions for an existing graph-only instance |
+| `adopt-system-graph` | Install graph-form **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** for an existing graph-only instance |
 
 ### `init`
 
@@ -40,7 +40,7 @@ model requests and do not require an API key or configured model.
 bootstrap-graph init --local --home .bootstrap
 ```
 
-The `init` command creates missing Operator inputs: `bootstrap.md`, `system.ttl`,
+The `init` command creates missing **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** inputs: `bootstrap.md`, `system.ttl`,
 `initial-graph.ttl`, and `runtime.toml`. Existing files are preserved. An explicit
 `--config` is read directly instead of copying a configuration into the home.
 This command does not create active Process state, call the model, or require an
@@ -50,7 +50,7 @@ Before the first `run`, you should review the inputs. You can select the model
 and limits in `runtime.toml` and set the initial purpose with `init --purpose`.
 The default purpose asks the model to investigate how its graph can support
 continued inquiry. You can provide alternative inputs with the `--graph` argument
-for a worker-readable starting graph, `--system-graph` for a System graph, or
+for a worker-readable starting graph, `--system-graph` for a **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)**, or
 `--instructions` for legacy Markdown instructions. Existing starting copies are not overwritten.
 
 A different home creates independent inputs and later state:
@@ -68,11 +68,11 @@ After setting the environment variable named by `api_key_env`, normally
 bootstrap-graph run --local --home .bootstrap --verbose
 ```
 
-The `run` command loads system instructions and configuration, initializes missing
+The `run` command loads **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and configuration, initializes missing
 Process state, and begins model requests. It expects you to have used `init` and
 reviewed the inputs first. Missing configuration or instructions produce errors
 rather than being recreated. Existing active state is preserved; later normal
-invocations start fresh context from the saved Process graph. Editing `initial-graph.ttl` does not
+invocations start fresh context from the saved **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**. Editing `initial-graph.ttl` does not
 replace active state.
 
 `--workspace` selects the shell working directory. `--state-dir` and `--log-dir`
@@ -112,7 +112,7 @@ represented as graph procedures before migration. The entry operation you choose
 must already be declared in the graph with a nonempty procedure.
 
 This older state-format migration also needs Markdown instructions for graph-only
-execution, incorporating any Operator-specific requirements. The
+execution, incorporating any **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**-specific requirements. The
 [legacy instruction fixture](../tests/fixtures/instructions.md) preserves the
 previous wording as a reference. Once those inputs are ready, you can run:
 
@@ -128,27 +128,27 @@ Migration replaces that home's fixed instructions with the selected file and
 creates a graph-only revision pointing to the selected operation. It preserves
 execution records; older snapshots and their bootstrap files are subject to
 [revision retention](#revision-retention). A rejected
-migration restores the prior instructions once the Host confirms the old revision
+migration restores the prior instructions once the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** confirms the old revision
 is still active.
 
-The Host records a pending migration in `.migration.json` before changing files.
+The **Host** records a pending migration in `.migration.json` before changing files.
 If interrupted or unable to confirm the outcome, it blocks `init` and `run`.
 You can rerun the same `migrate` command to reconcile the saved transaction: a committed
 migration keeps the new instructions; an uncommitted one restores the old
 instructions and asks you to retry. If the active state matches neither outcome,
-the Host leaves execution blocked for inspection. Do not delete the pending file
+the **Host** leaves execution blocked for inspection. Do not delete the pending file
 to bypass recovery.
 
 The old editable bootstrap files inside saved revisions are distinct from the
-Operator-owned `bootstrap.md` in the instance home. Migration makes no API calls.
+**Operator**-owned `bootstrap.md` in the instance home. Migration makes no API calls.
 Resume of an older paused transcript is rejected;
-use the older Host version to finish it, or migrate and start fresh. Do not copy
+use the older **Host** version to finish it, or migrate and start fresh. Do not copy
 old tool-call history into a new graph-only cycle.
 
 After the state-format migration, you can use
 [explicit System graph adoption](#adopt-system-graph)
 if you want graph-form instructions. These are separate operations: adopting the
-System graph does not migrate the editable state format or revise its process.
+**[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)** does not migrate the editable state format or revise its process.
 
 ### `adopt-system-graph`
 
@@ -158,15 +158,15 @@ bootstrap-graph adopt-system-graph --local --home .instances/inquiry-01 \
 ```
 
 The `adopt-system-graph` command requires existing graph-only state. It validates
-the chosen System graph and
+the chosen **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)** and
 atomically installs the home's `system.ttl`, creating `bootstrap.md` from the
 package if missing. It preserves an existing bootstrap, legacy `instructions.md`,
-the Process graph, revisions, and execution records. It makes no model requests.
+the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**, revisions, and execution records. It makes no model requests.
 
 If you omit the `--system-graph` argument, the command uses a local `system.ttl`
 or the bundled default. A pending
 legacy migration must be resolved first. Future fresh invocations use the adopted
-System graph; paused invocations retain their original instructions. See
+**System graph**; paused invocations retain their original instructions. See
 [System and Process instructions](#system-and-process-instructions) for their structure
 and [instruction selection](#instruction-selection) for source precedence.
 
@@ -180,11 +180,11 @@ The rejected combinations listed below are errors.
 | --- | --- | --- |
 | `-h`, `--help` | Not set | Show command usage and available options, then exit |
 | `--home PATH` | `.bootstrap` | Instance home; all commands |
-| `--config PATH` | `<home>/runtime.toml` | Select an Operator configuration file directly; all commands; explicit files must exist and are not copied |
+| `--config PATH` | `<home>/runtime.toml` | Select an **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** configuration file directly; all commands; explicit files must exist and are not copied |
 | `--local` | Not set | Run worker operations as the current user; refuses root and cannot be combined with configured `worker_user` |
 | `--purpose TEXT` | Starting graph’s purpose | Set the initial `q:Purpose` description with `init` only; requires no existing seed or active state |
-| `--graph PATH` | See [starting graph selection](#starting-graph-selection) | External initial Process graph for `init` only, used when the starting copy is missing; read as the worker |
-| `--system-graph PATH` | See [instruction selection](#instruction-selection) | Explicit System graph for `init`, `run`, or `adopt-system-graph` |
+| `--graph PATH` | See [starting graph selection](#starting-graph-selection) | External initial **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** for `init` only, used when the starting copy is missing; read as the worker |
+| `--system-graph PATH` | See [instruction selection](#instruction-selection) | Explicit **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)** for `init`, `run`, or `adopt-system-graph` |
 | `--instructions PATH` | Existing legacy file when selected | Explicit legacy Markdown instructions for `init`, `run`, or `migrate` |
 | `--entry-point IRI` | Required for `migrate` | Absolute IRI of the existing operation to use after legacy migration; only `migrate` |
 | `--workspace PATH` | Configured `workspace`, otherwise `<home>/work` | Shell working directory for `run`; workspace location metadata for `inspect` |
@@ -198,7 +198,7 @@ both `--entry-point` and `--instructions`. `--entry-point` is rejected outside
 `migrate`. `--system-graph` is rejected outside `init`, `run`, and
 `adopt-system-graph`, and with `--resume`. `adopt-system-graph` rejects
 `--instructions`. Without `--local`, a configured non-root `worker_user` and a
-root Host are required.
+root **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** are required.
 
 ### Paths and precedence
 
@@ -221,11 +221,11 @@ bootstrap-graph run --local --home .instances/another --workspace /path/to/proje
 
 For `init`, an existing `<home>/initial-graph.ttl` is preserved. Otherwise the
 source is `--graph`, then `graph.ttl` in the working directory, then the bundled
-default. The worker reads and validates external sources before the Host writes
+default. The worker reads and validates external sources before the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** writes
 the starting copy. Its base declaration preserves the meaning of relative IRIs.
 
 For `run`, existing active state always wins. If state is absent, the reviewed
-`<home>/initial-graph.ttl` is required. The Host passes its text to the worker for
+`<home>/initial-graph.ttl` is required. The **Host** passes its text to the worker for
 validation and initialization. There is no fallback to local or bundled templates.
 `--graph` is rejected by `run`; select it during `init` instead. A missing seed
 does not prevent running existing active state and is not recreated.
@@ -233,7 +233,7 @@ does not prevent running existing active state and is not recreated.
 ### Initial purpose
 
 Without `--purpose`, the starting graph’s purpose is retained. The bundled
-[Process graph](../src/bootstrap_graph/templates/graph.ttl) defines it as:
+**[Process graph](../src/bootstrap_graph/templates/graph.ttl)** defines it as:
 
 > Investigate how to make your graph a useful basis for continued inquiry. Choose a concrete question, investigate it using available tools, retain what you learn, and develop your process from the results.
 
@@ -271,9 +271,9 @@ legacy `instructions.md`, then the bundled `system.ttl`.
 
 Graph-form instructions use the home's `bootstrap.md`. `init` creates a missing
 copy from the package, without a working-directory override. `run` requires that
-copy and prepared system instructions; it does not select local or bundled defaults.
+copy and prepared **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)**; it does not select local or bundled defaults.
 Invalid or broken selected files produce errors. You can use `adopt-system-graph`
-to replace an existing System graph persistently. See [System and Process instructions](#system-and-process-instructions).
+to replace an existing **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)** persistently. See [System and Process instructions](#system-and-process-instructions).
 
 ## Configuration
 
@@ -335,7 +335,7 @@ increasing the limit cannot recover snapshots already removed.
 Pruned snapshots are unavailable for recovery, and old `graph_path` links may stop
 resolving. A retained revision’s `parent` identifier can refer to a deleted snapshot.
 The model can preserve important history deliberately in its graph or workspace.
-This policy does not prune graph content, workspace files, or Host records, and
+This policy does not prune graph content, workspace files, or **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** records, and
 limits snapshot count rather than total disk usage.
 
 If cleanup fails after a commit, the graph save still succeeds. The save result
@@ -357,11 +357,11 @@ One records directory belongs to one `run` invocation, which can contain multipl
 cycles and graph revisions. With a positive limit, cleanup runs after the invocation
 stops or pauses. It retains the current invocation, its direct resume source, and
 the most recent eligible records for the same instance, up to the configured count.
-Creation times in Host metadata determine order, not filesystem modification times.
+Creation times in **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** metadata determine order, not filesystem modification times.
 
 Current and resume-source protection can exceed the count. Active invocations and
 their resume sources, records for other instances, and directories without valid
-Host-owned `record.json` metadata are left alone. Interrupted or unidentified records
+**Host**-owned `record.json` metadata are left alone. Interrupted or unidentified records
 require manual review. This policy never removes graph snapshots or workspace files.
 A paused invocation that is removed can no longer be resumed from those records.
 
@@ -379,7 +379,7 @@ values already stored in an instance’s configuration.
 | `max_calls_per_cycle` | integer | `12` | Positive maximum number of model requests within one cycle before pausing |
 | `min_call_interval` | number | `1.0` | Nonnegative, finite seconds between the starts of model requests within an invocation |
 | `max_output_tokens` | integer | `4096` | Positive output-token limit supplied to the API for each model request |
-| `max_input_bytes` | integer | `1000000` | Positive limit on the Host’s UTF-8 JSON size calculation for instructions, conversation, and tool definitions before a model request |
+| `max_input_bytes` | integer | `1000000` | Positive limit on the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)**’s UTF-8 JSON size calculation for instructions, conversation, and tool definitions before a model request |
 | `human_timeout` | number | `0.0` | Nonnegative, finite seconds to wait for typing to begin; `0` waits without a timer; once typing begins, the timer stops |
 
 A call is one model request, not one tool invocation. A cycle may contain several
@@ -389,12 +389,12 @@ than tokens. Output tokens and provider billing also affect spending; the limits
 are not a dollar budget. SDK automatic retries are disabled.
 
 Unknown settings, including unknown names under `[limits]`, are rejected. The
-Host validates numeric ranges and rejects booleans in numeric settings.
+**Host** validates numeric ranges and rejects booleans in numeric settings.
 Model-specific API options remain subject to provider validation.
 
 ### When changes take effect
 
-Configuration and system instructions are read for an invocation, not reloaded
+Configuration and **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** are read for an invocation, not reloaded
 between calls or cycles. Editing instance files affects later fresh invocations.
 Editing installed defaults affects future copies, not existing inputs. Resume
 uses its original instruction string and conversation, while current configuration
@@ -406,10 +406,10 @@ allowances, and the rate interval starts anew. Completed tools are not replayed.
 
 ## Tools
 
-The Host supplies these six tools through the OpenAI function-calling interface.
+The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** supplies these six tools through the OpenAI function-calling interface.
 The graphs guide their use; they do not define or replace their implementations.
-`update_state` and `read_state` operate only on the editable process graph, not
-the Host-owned `system.ttl`. Instruction priority and ownership are described in
+`update_state` and `read_state` operate only on the editable **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**, not
+the **Host**-owned `system.ttl`. Instruction priority and ownership are described in
 [System and Process instructions](#system-and-process-instructions).
 The authoritative schemas are in [tools.py](../src/bootstrap_graph/tools.py).
 
@@ -501,7 +501,7 @@ retains its supplied layout, with a saved base declaration prepended where neede
 Every resulting graph must preserve the [entry convention](#graph-entry-convention).
 To change the entry operation, retarget `q:Process q:entryPoint` and declare the
 new operation and its procedure in the same update. Its name is not fixed.
-The Host does not impose a path through the remaining operations.
+The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** does not impose a path through the remaining operations.
 
 The graph and metadata are saved as a revision
 and activated by one atomic pointer switch. Older snapshots are kept according
@@ -558,8 +558,8 @@ limits the bytes returned from each output stream; it does not limit how much
 output the command writes to its temporary capture files.
 
 Commands receive no interactive stdin. The environment is fixed to `PATH`,
-`HOME`, `USER`, `LOGNAME`, and `LANG`, rather than inheriting the Host's environment.
-`PATH` searches the Host interpreter's directory first. Shell `python` therefore
+`HOME`, `USER`, `LOGNAME`, and `LANG`, rather than inheriting the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)**'s environment.
+`PATH` searches the **Host** interpreter's directory first. Shell `python` therefore
 uses that environment, including its installed RDFLib. Additional
 task tools must be installed where the worker can use them. File and network access follow the
 worker's permissions and deployment; the workspace is a starting directory, not
@@ -567,7 +567,7 @@ a filesystem sandbox. See [separate-user deployment](deployment.md).
 
 ### `ask_human`
 
-This tool displays a self-contained question in the Operator’s terminal.
+This tool displays a self-contained question in the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**’s terminal.
 
 #### Arguments
 
@@ -615,7 +615,7 @@ that the question came from its own earlier response.
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `prompt` | string | Nonempty self-authored prompt, preserved exactly |
-| `role` | string | Message role chosen from the Operator's `reflection_roles`; default allowed list is `["user"]` |
+| `role` | string | Message role chosen from the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**'s `reflection_roles`; default allowed list is `["user"]` |
 
 #### Returned fields
 
@@ -639,11 +639,11 @@ preparation; it is not a model-generated reflection answer.
 
 The next request retains the preceding tool results, the model's original
 `reflect` call, and its matching `function_call_output`. After acknowledging
-all calls in the response, the Host appends the prompt as a separate message
+all calls in the response, the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** appends the prompt as a separate message
 with the selected role. Multiple queued prompts preserve call order. The prompt
 text is not rewritten or duplicated in the acknowledgement.
 
-The Host does not call another model inside the tool. The next ordinary request
+The **Host** does not call another model inside the tool. The next ordinary request
 responds to the inserted prompt, using the normal call and rate limits. If a
 limit pauses execution first, the prompt and its origin remain in the checkpoint.
 Resume sends that saved conversation without rerunning `reflect`. A completed
@@ -651,7 +651,7 @@ cycle discards the exchange unless the model retained relevant information in
 its graph or artifacts.
 
 Missing/extra arguments, blank or non-string prompts, and roles outside the
-Operator's allowlist return errors without inserting a message. Do not combine
+**[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**'s allowlist return errors without inserting a message. Do not combine
 `reflect` with `finish_cycle` in one response: that reflection is rejected rather
 than being silently discarded at the cycle boundary.
 
@@ -700,13 +700,13 @@ not a returned field; the final run status is reported separately by the CLI.
 
 #### Errors and behavior
 
-The Host rereads and validates saved state before accepting completion. A failure
+The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** rereads and validates saved state before accepting completion. A failure
 to read or validate state returns a tool error and leaves the cycle unfinished. Save any graph
 changes with `update_state` first: the summary is logged but is not automatically
 added to the graph or supplied to the next cycle.
 
-With `continue_running: true`, the Host starts another cycle from the latest saved
-graph if the operator's limits permit. With `false`, it stops. Tools
+With `continue_running: true`, the **Host** starts another cycle from the latest saved
+graph if the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**'s limits permit. With `false`, it stops. Tools
 following an accepted `finish_cycle` in the same model response are not executed.
 A normal text response without this tool pauses the run instead of completing a
 cycle. See [completed and paused cycles](#completed-and-paused-cycles).
@@ -725,8 +725,8 @@ cycle. See [completed and paused cycles](#completed-and-paused-cycles).
 | `format_version` | integer | Always | Saved-state format; currently `2` for graph-only state |
 | `graph` | string | Always | Complete Turtle text for this revision |
 | `locations` | object | Always | Current file locations described below; supplied as metadata, not stored in the graph |
-| `migration_id` | string | Only on the revision created by migration | Identifies the migration transaction for Host recovery; subsequent ordinary updates omit it |
-| `invocation_id` | string | When a revision is created during a Host run | Name of the invocation-record directory that created the revision; not changed by later runs that only read it |
+| `migration_id` | string | Only on the revision created by migration | Identifies the migration transaction for **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** recovery; subsequent ordinary updates omit it |
+| `invocation_id` | string | When a revision is created during a **Host** run | Name of the invocation-record directory that created the revision; not changed by later runs that only read it |
 | `retention_warning` | string | Only in a save result when cleanup fails after commit | The revision was saved successfully, but older snapshots could not be fully pruned; transient and not stored in revision metadata |
 
 #### Locations
@@ -737,7 +737,7 @@ These fields are supplied during a CLI run:
 | --- | --- | --- |
 | `graph_path` | string | Absolute path to the exact saved revision file matching `graph` |
 | `workspace` | string | Absolute path to the directory where shell commands start |
-| `instance_home` | string or null | Absolute path to the instance’s home; `null` when embedding the Host without supplying an instance home |
+| `instance_home` | string or null | Absolute path to the instance’s home; `null` when embedding the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** without supplying an instance home |
 | `records_directory` | string | Absolute path to the current invocation’s event and checkpoint directory |
 
 You can inspect the exact snapshot through `graph_path` without searching for
@@ -771,18 +771,18 @@ invocation's `events.jsonl`.
 
 ### Instance files
 
-A home groups the Operator inputs, model-owned state, workspace, and records.
+A home groups the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** inputs, model-owned state, workspace, and records.
 Separate homes represent separate instances.
 
-| Packaged default | Operator copy | Purpose |
+| Packaged default | **Operator** copy | Purpose |
 | --- | --- | --- |
-| `bootstrap.md` | `<home>/bootstrap.md` | Initial instruction prepended to the System graph |
-| `system.ttl` | `<home>/system.ttl` | Host operating instructions |
-| `graph.ttl` | `<home>/initial-graph.ttl` | Starting Process graph; not the live saved state |
+| `bootstrap.md` | `<home>/bootstrap.md` | Initial instruction prepended to the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)** |
+| `system.ttl` | `<home>/system.ttl` | **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** operating instructions |
+| `graph.ttl` | `<home>/initial-graph.ttl` | Starting **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**; not the live saved state |
 | `runtime.example.toml` | `<home>/runtime.toml` | Model and execution settings |
 
 Existing legacy instruction files remain supported until explicit adoption.
-The live Process graph is `<state-dir>/current/graph.ttl`. `current` is a symlink
+The live **Process graph** is `<state-dir>/current/graph.ttl`. `current` is a symlink
 to a saved revision directory containing graph and metadata. `update_state`
 creates a revision and atomically switches that pointer without ending the cycle.
 Patches are parsed and serialized by RDFLib, which may change layout and order;
@@ -791,7 +791,7 @@ the initial source base declaration.
 
 ### Host execution cycle
 
-The Host supplies instructions, native tool schemas, and the current Process
+The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** supplies instructions, native tool schemas, and the current Process
 graph. Within the cycle, model responses, tool calls, and results accumulate.
 A reflection request adds its self-authored role message to that conversation.
 When `finish_cycle` requests continuation and limits permit, the next cycle
@@ -799,8 +799,8 @@ receives fresh context containing the saved graph rather than the old transcript
 
 ![Execution cycle](diagrams/runtime-graph-entry-780x800.svg)
 
-The dashed arrow is a Host restart, not an edge in the Process graph. The model
-interprets the graph's procedures; the Host does not enforce their traversal.
+The dashed arrow is a **Host** restart, not an edge in the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**. The model
+interprets the graph's procedures; the **Host** does not enforce their traversal.
 The starting `Act → Reflect` loop can lead to another action or preservation;
 Preserve can continue work or finish. Saved instances retain their own procedures
 when application defaults change.
@@ -811,14 +811,14 @@ The two Turtle graphs have different ownership and positions in context:
 
 | Graph | Owner | How it enters context |
 | --- | --- | --- |
-| `system.ttl` | Operator | Preceded by `bootstrap.md` in the API `instructions` field |
+| `system.ttl` | **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** | Preceded by `bootstrap.md` in the API `instructions` field |
 | `state/current/graph.ttl` | Model | User message at the start of each fresh cycle |
 
 Native tool definitions are supplied separately as API schemas.
 
-The [bootstrap instructions](../src/bootstrap_graph/templates/bootstrap.md) direct
-entry at `host:Bootstrap`. The [System graph](../src/bootstrap_graph/templates/system.ttl)
-links that operation to its operating conditions and the editable Process graph:
+The **[Bootstrap instructions](../src/bootstrap_graph/templates/bootstrap.md)** direct
+entry at `host:Bootstrap`. The **[System graph](../src/bootstrap_graph/templates/system.ttl)**
+links that operation to its operating conditions and the editable **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**:
 
 ```turtle
 @prefix host: <urn:bootstrap:host:> .
@@ -830,21 +830,21 @@ host:Bootstrap host:conditions host:OperatingConditions ;
 
 The graphs connect through shared IRIs without being merged. Message placement
 supplies instruction priority; RDF types and namespaces do not. Statements using
-Host IRIs in the Process graph remain user data.
+**[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** IRIs in the **Process graph** remain user data.
 
-The Host validates its Bootstrap operation, one nonempty procedure, a single
+The **Host** validates its Bootstrap operation, one nonempty procedure, a single
 bridge to `q:Process`, one declared instruction set, and nonempty literal text on
 its instruction members. It preserves the supplied Turtle layout.
 
-`update_state` edits only the Process graph. System instructions and tool definitions
+`update_state` edits only the **Process graph**. **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and tool definitions
 remain fixed for the invocation. The `reflect` tool can append model-authored
 messages under [Operator-allowed roles](#host-settings), but does not replace the
-system instructions. In separate-user deployment, protect Operator inputs from
+**System instructions**. In separate-user deployment, protect **Operator** inputs from
 worker shell writes; local mode does not enforce that filesystem boundary.
 
 ### Graph entry convention
 
-The System graph enters at `host:Bootstrap` and connects to the editable process:
+The **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)** enters at `host:Bootstrap` and connects to the editable process:
 
 ```turtle
 @prefix q: <urn:bootstrap:> .
@@ -852,7 +852,7 @@ q:Process q:entryPoint q:Orient .
 q:Orient a q:Operation ; q:procedure "Read the purpose and choose work." .
 ```
 
-The Process graph must have exactly one IRI entry-point target from
+The **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** must have exactly one IRI entry-point target from
 `urn:bootstrap:Process`, declared an `urn:bootstrap:Operation` with exactly one
 nonempty literal `urn:bootstrap:procedure`. The model can replace or rename that
 operation by updating the target and definition together. Other operations and
@@ -862,10 +862,10 @@ relationships remain editable. See [System and Process instructions](#system-and
 
 The six tools are `read_state`, `update_state`, `shell`, `ask_human`, `reflect`,
 and `finish_cycle`. Their arguments and returned fields are defined in the
-[tool reference](#tools). The Host and worker share the selected Python
+[tool reference](#tools). The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** and worker share the selected Python
 environment; shell `PATH` searches its interpreter directory first, including
 access to installed RDFLib. The worker receives only `PATH`, `HOME`, `USER`,
-`LOGNAME`, and `LANG`, excluding Host credentials.
+`LOGNAME`, and `LANG`, excluding **Host** credentials.
 
 Additional tools must be installed where the worker can use them. Shell scripts
 can use browser automation, but no persistent browser tool is bundled. The
@@ -896,8 +896,8 @@ and are preserved for inspection. Revisions created during that invocation
 store its identifier as `invocation_id`; events identify the revision at cycle
 entry and after saves. One invocation can create several revisions or none, and
 later invocations can reuse the same revision. Initialization of active state is
-also recorded as `state_ready`. Saves outside a Host run may omit `invocation_id`.
-These links remain metadata rather than Process graph content.
+also recorded as `state_ready`. Saves outside a **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** run may omit `invocation_id`.
+These links remain metadata rather than **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** content.
 
 Each invocation prints its records directory. `events.jsonl` saves responses and
 usage, tool arguments and results, reflection prompts, cycle boundaries, and
@@ -939,7 +939,7 @@ rather than automatic replay.
 | Final reason | Meaning |
 | --- | --- |
 | `model_requested_stop` | The model called `finish_cycle` and chose to stop |
-| `cycle_limit` | A cycle finished, but the operator's cycle ceiling prevents another |
+| `cycle_limit` | A cycle finished, but the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**'s cycle ceiling prevents another |
 | `cycle_call_limit` | The current cycle reached its model-call allowance |
 | `run_call_limit` | This invocation reached its total model-call allowance |
 | `input_size_limit` | The next request would exceed the configured input-size limit |
