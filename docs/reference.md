@@ -397,8 +397,6 @@ alone is not sufficient, and support for reasoning settings and message roles
 can vary by model.
 
 OpenRouter [documents a stateless Responses API](https://openrouter.ai/docs/api_reference/responses/overview).
-The example above follows that documentation; a live OpenRouter run has not yet
-been verified for this release.
 
 Each run records the resolved `base_url` in its configuration event. A paused
 conversation can be resumed only with the same endpoint and model. You can
