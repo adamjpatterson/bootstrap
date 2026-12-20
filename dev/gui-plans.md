@@ -144,3 +144,13 @@ Limit connected streams and time out slow writes outside execution locks. Browse
 rendering coalesces pending snapshots. Keep connection status separate from run
 status, preserve drafts and historical selection, and never replay commands on
 reconnection. Closing a viewer must not stop the Host.
+
+## Activity header
+
+Use the current viewing label as the panel heading above the Run selector.
+Left-align the run status beneath the selector, beside the contextual Resume
+button. Keep its explanation below. Avoid a second Activity title that repeats
+the workspace tab, and avoid margins on status text that misalign adjacent controls.
+
+Browser checks confirmed heading/status alignment at 1440, 800, and 500 px,
+with run selection, live updates, pause/resume, and table resizing preserved.

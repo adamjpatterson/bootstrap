@@ -38,7 +38,7 @@ selected instance name also appears in the workspace and Conversation sidebar.
 | --- | --- |
 | **Graph panel** | Embedded **Graph explorer**, filling the available workspace |
 | **Configuration panel** | Configuration editor and Save/Reload controls |
-| **Activity panel** | Run selector, viewing status, contextual Resume action, and event table |
+| **Activity panel** | Viewing heading, Run selector, left-aligned run status, contextual Resume action, and event table |
 | **Activity column handles** | Resizable right edges of the Time, Cycle, Event, and Details headers |
 
 ### Graph explorer
