@@ -1,13 +1,15 @@
 # Separate-user deployment
 
-Local mode runs tools under the account starting the application. In this Linux
-setup, the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** runs as root and uses `/usr/bin/runuser` to launch model-controlled
-operations under an unprivileged worker. They share a protected Python installation;
-no separate worker service is required.
+In local mode, tools run under your own account. This guide sets up a separate
+worker account for model-controlled operations. The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** runs as root and
+uses `/usr/bin/runuser` to start those operations as the unprivileged worker.
+Both use a protected Python installation; you do not need a separate worker service.
 
-A disposable instance is a useful starting point for checking this setup. User separation does not restrict network access
-or other files readable by the worker. A container can enclose the application to
-limit access to personal files; it is not an application dependency.
+You can start with a disposable instance to check the setup before using it for
+ongoing work. Separate accounts do not restrict the worker's network access or
+prevent it from reading files that its permissions allow. You can also run the
+application inside a container to limit access to personal files, but a container
+is not required by the application.
 
 ## Ownership
 
@@ -26,16 +28,17 @@ These **Operator** inputs need to be stored in a directory the worker cannot mod
 worker for validation and state creation. External `--graph` sources are read by
 the worker, never through privileged **Host** file reads.
 
-The `worker_user` setting identifies the unprivileged account. Its state and
-workspace directories need worker ownership, with traversal access through the
-parent directories. The runtime code and interpreter environment need to remain
-outside worker-writable locations; an editable installation
-from the worker's source tree would not provide that boundary.
+The `worker_user` setting identifies the unprivileged account. That account needs
+to own its state and workspace directories and be able to enter their parent
+directories. The application code and Python environment must stay in locations
+the worker cannot change. An editable installation from worker-owned source code
+would not provide that separation.
 
-The worker environment is allowlisted rather than inherited from the API process.
-Do not grant the worker sudo, container-management access, or capabilities that
-bypass the intended user separation. Avoid privileged imports or execution of
-worker-controlled code in the **Host** itself.
+The worker receives only a selected set of environment variables, rather than
+inheriting the **Host**'s environment and API credential. The worker must not have
+sudo, container-management access, or other privileges that let it bypass this
+separation. The **Host** must not import or execute worker-controlled code with
+its own privileges.
 
 ## 1. Create the worker account
 
@@ -147,11 +150,13 @@ human_timeout = 0.0
 EOF
 ```
 
-`worker_user` selects the account for tool execution. `log_dir` keeps automatic
-records outside the worker's reach. `max_revisions` limits saved graph snapshots;
-`max_records` limits invocation records. Both default to `0`, keeping all archives.
-Call limits apply per invocation. See the
-[configuration reference](reference.md#configuration) for every setting.
+`worker_user` selects the account that executes tools. `log_dir` keeps automatic
+execution records outside the worker's reach. You can use `max_revisions` to limit
+the number of saved graph revisions and `max_records` to limit the number of run
+records. Both default to `0`, which keeps them all.
+
+Call limits reset each time you start `run`, including when you resume a pause.
+The [configuration reference](reference.md#configuration) explains every setting.
 
 ## 5. Initialize and review the inputs
 
@@ -168,8 +173,8 @@ sudo /opt/bootstrap-graph/venv/bin/python -I -m bootstrap_graph \
   init --home /srv/bootstrap-graph/boundary-test
 ```
 
-`init` prepares the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** inputs without creating active state or making API
-calls. You can add the `--purpose "Your question or task"` argument to this
+`init` prepares the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** input files without creating the working graph or
+making API calls. You can add the `--purpose "Your question or task"` argument to this
 command to set a specific inquiry when creating the starting graph.
 
 Before execution, you should review the four inputs. You can open them with:
@@ -279,12 +284,12 @@ sudo --preserve-env=OPENAI_API_KEY \
   run --home /srv/bootstrap-graph/boundary-test --verbose
 ```
 
-`-I` excludes the current directory and `PYTHONPATH` from Python module discovery.
-The command should be started from the protected installation directory. Your
-sudo policy must permit
-preserving the credential variable. Do not put the key in
-command arguments or worker-readable files. The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** receives it; the worker's
-allowlisted environment excludes it. This command makes paid API calls.
+The `-I` option prevents Python from loading modules from the current directory
+or `PYTHONPATH`. You should still start this command from the protected
+installation directory. Your sudo policy needs to allow `--preserve-env` for
+`OPENAI_API_KEY`. The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** receives the key; the worker's environment
+excludes it. You must not put the key in command arguments or files the worker
+can read. This command makes paid API calls.
 
 The current graph is under the instance's `state/current/`. Records go to the
 **Host**-only log directory. Inspect protected artifacts using sudo rather than

@@ -5,16 +5,16 @@ revising the persistent structure that guides its work. That structure contains
 both procedures and knowledge, so a revision can change what a later cycle knows
 and how it approaches a task.
 
-The unit of study is the model operating with its runtime, fixed instructions,
-tools, and graph. The graph is an explicit artifact whose revisions can be inspected, compared, and restored.
-The fixed Development instruction supplies pressure to change; the model chooses
-the changes.
+We are studying the model together with its **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)**, fixed instructions,
+tools, and graph. Saved graph revisions let us inspect, compare, and restore
+what guided the model's work. The fixed Development instruction asks the model
+to revise its graph each cycle; the model chooses what to change.
 
 ## Cumulative capability
 
 Can successive revisions enable work that the earlier configuration could not
-reliably perform? A new convention is a candidate capability when it changes what
-later cycles can accomplish. Graph growth alone does not answer that question.
+reliably perform? A new convention may represent a capability if it changes what
+later cycles can accomplish. A larger graph alone does not show that improvement.
 
 Useful observations include later work that depends on an earlier revision,
 reuse on a different problem, and improvements that persist across fresh cycles.
@@ -84,10 +84,10 @@ location. The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/ma
 and supply that graph to a fresh model context. The model would then interpret
 the outcome and choose its next revision.
 
-The graph would carry procedures, knowledge, pending actions, and results. Its
-procedures and relationships would remain editable: reducing the model's tool
-interface would not require fixing its process. The **Host** would retain control of
-credentials, permitted actions, call rates, and execution limits.
+The graph would carry procedures, knowledge, pending actions, and results.
+Even with just one tool, the model could still revise its procedures and
+relationships. The **Host** would retain control of credentials, permitted actions,
+call rates, and execution limits.
 
 **Hypothesis:** expressing interaction through the same structure used for process
 and knowledge may help the model organize and revise its direction across cycles.
@@ -115,10 +115,11 @@ of the supplied graph, with frequently revised state and requests later. Older
 nodes might be candidates for the stable region, but age alone does not establish
 that their content will remain unchanged.
 
-**Hypothesis:** preserving an unchanged leading portion of the serialized input
-may permit more prompt-cache reuse while the graph develops. This concerns the
-actual text sent to the provider, including its preceding messages and tool
-configuration, rather than RDF triple order as a semantic property.
+**Hypothesis:** keeping the beginning of the input unchanged may allow more
+prompt-cache reuse as the graph develops. What matters here is the exact text
+sent to the provider, including preceding messages and tool configuration.
+Two Turtle files can describe the same graph but have different text, so the
+graph's meaning alone does not determine cache reuse.
 
 ### Open questions
 
@@ -132,9 +133,10 @@ configuration, rather than RDF triple order as a semantic property.
 
 ## Model-selected configuration
 
-A configuration node in the graph could let the model request the next cycle's
-model and provider-exposed inference settings, including temperature, reasoning
-effort, sampling controls, and output limits. A revision made in cycle 100 could
+A configuration node in the graph could let the model choose which model to
+request for the next cycle and which settings to use, where the provider supports
+them. These could include temperature, reasoning effort, sampling controls, and
+output limits. A revision made in cycle 100 could
 therefore change the configuration used for the first response in cycle 101,
 including the response that selects tool calls. It would not change settings
 retroactively for a response already generated.
@@ -154,11 +156,11 @@ The **Operator** could restrict or override settings, particularly model selecti
 spending limits, and call rates. Requests must fit the selected provider's role
 protocol and supported parameter combinations.
 
-The model needs to know the effective configuration, not just what it requested.
-The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** could supply that information as graph data or in a separate contextual
-message, including settings that were rejected, overridden, or left at provider
-defaults. **Host**-reported configuration should remain distinguishable from requests
-written by the model.
+The model needs to know which settings are actually in use, as well as which it
+requested. The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** could report them as graph data or in a separate message,
+including settings that were rejected, overridden, or left at provider defaults.
+It should be clear which information came from the **Host** and which settings
+were requests written by the model.
 
 ### Open questions
 
