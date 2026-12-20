@@ -196,7 +196,17 @@ continue into another cycle or stop.
 #### See what is happening
 
 You can add the `--verbose` argument to see live cycle, API, and tool activity as it
-happens.
+happens. If you want to send that activity to a log viewer or another application,
+you can also add `--json`:
+
+```bash
+bootstrap-graph run --local --home .bootstrap --verbose --json
+```
+
+With both arguments, each line on stdout is a JSON event, followed by a final
+`result` event. Human questions and diagnostics go to stderr, keeping the JSON
+stream separate. Using `--json` without `--verbose` prints only the final JSON
+result, with no live events or separate model text.
 
 You can open `.bootstrap/state/current/graph.ttl` to read the instance’s current
 **Process graph**, including its instructions and retained knowledge. When the

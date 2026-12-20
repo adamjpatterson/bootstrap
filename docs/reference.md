@@ -210,7 +210,8 @@ arguments have no effect. The combinations listed after the table are rejected.
 | `--state-dir PATH` | `<home>/state` | State location for `run`, `inspect`, `migrate`, and `adopt-system-graph`; there is no equivalent TOML setting |
 | `--log-dir PATH` | Configured `log_dir`, otherwise `<home>/records` | Records parent directory for `run` |
 | `--resume PATH` | Not set | Records directory for a supported pause; only `run` |
-| `--verbose` | Off | Live progress and public model text on stderr for `run`; final status JSON remains on stdout |
+| `--verbose` | Off | Live progress for `run`; readable text on stderr, or full JSON events on stdout with `--json` |
+| `--json` | Off | JSON output for `run`; only the final result unless `--verbose` also streams live events; separate model text is suppressed |
 
 `--instructions` and `--system-graph` are mutually exclusive. `migrate` requires
 both `--entry-point` and `--instructions`. `--entry-point` is rejected outside
@@ -1041,12 +1042,47 @@ status when it ends, whether or not you use `--verbose`. In that directory:
 These files can contain task data and human answers. They belong to the instance,
 not the distributed package. API credentials are not intentionally logged.
 
-`--verbose` renders progress from those same events: cycle and API boundaries,
-tool requests, bounded shell output, revisions, reflection prompts, and stopping
-reasons. Large graph and raw response dumps are omitted from the terminal, while
-the saved events retain full tool results even when previews are shortened.
-Public model text and progress go to stderr in verbose mode; final status JSON
-goes to stdout. Human questions remain interactive.
+You can choose how much console output to see and whether it is formatted for
+reading or for another application:
+
+| Arguments | Output on stdout | Output on stderr |
+| --- | --- | --- |
+| Neither flag | Public model text, when present, followed by the final JSON result | Records path and diagnostics |
+| `--verbose` | Final JSON result | Readable progress, public model text, records path, and diagnostics |
+| `--json` | Final JSON result only | Records path, diagnostics, and human questions |
+| `--verbose --json` | Live events as JSON Lines, followed by a `result` event | Records path, diagnostics, and human questions |
+
+Without `--json`, human questions use the normal interactive output. With
+`--json`, questions go to stderr and answers still come from terminal input.
+If no interactive input is available, `ask_human` returns `unavailable`.
+
+Readable verbose output summarizes cycle and API activity, tool requests, shell
+output, revisions, reflection prompts, and stopping reasons. Long previews are
+shortened, and full graphs and raw responses are left in the saved events.
+
+With `--verbose --json`, the **Host** writes each saved journal event to stdout as
+one complete JSON object on one line, in the same order as `events.jsonl`. Newlines
+inside text are escaped, so a multiline tool result still occupies one JSON line.
+The console events are not shortened: they include the same instructions, graph
+text, responses, tool results, and human answers as the saved records.
+
+The last console line has `event: "result"`, a `time` timestamp, and the final result
+fields: `status`, `reason`, `calls`, `cycles`, `home`, and `records`. If the run is
+interrupted, its JSON result uses `status: "interrupted"` and omits `cycles`.
+This final summary is console output only; it is not added to `events.jsonl`.
+Using `--json` alone returns the final result without the event label or timestamp.
+Configuration or startup errors are reported on stderr and may end the command
+before a final result is available.
+
+You can pipe the live JSON to another program. For example, `tee` saves a copy
+while leaving the events visible in the terminal:
+
+```bash
+bootstrap-graph run --local --home .bootstrap --verbose --json | tee live-events.jsonl
+```
+
+Closing a viewer stops console output; it does not stop the run or its saved
+logging. The run continues until it completes, pauses, or is interrupted.
 
 ### Completed and paused cycles
 

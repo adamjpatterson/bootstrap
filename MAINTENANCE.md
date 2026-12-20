@@ -124,8 +124,12 @@ remain disabled. Host retries must count every attempt toward both call limits,
 respect minimum spacing and Retry-After, preserve the request, and never replay
 completed tools. Log safe classifications and delays, not SDK exception text.
 Allowances reset per invocation. Persist journal events before
-notifying progress observers; bounded stderr progress must not change execution
-or resume behavior when its output stream closes.
+notifying progress observers; console output must not change execution or resume
+behavior when its output stream closes. `--verbose` selects live events; `--json`
+selects machine-readable stdout. JSON events must match saved events without
+truncation; the final console-only `result` event must not change journal format.
+Keep standalone model prose and human prompts out of JSON stdout. Plain `--json` prints only
+the final result. Preserve default output when neither flag is supplied.
 
 ## Packaging and publishing
 
