@@ -71,10 +71,13 @@ def frame(svg, bounds):
     svg.set('viewBox', f'{x} {y} {width} {height}')
     # Preserve proportions and use an even height for half-size README previews.
     svg.set('height', str(2*round(float(svg.get('width'))*height/width/2)))
+    background = element(svg, 'rect', x=x, y=y, width=width, height=height, fill='#ffffff')
+    svg.remove(background)
+    svg.insert(2, background)
     border = element(svg, 'rect', x=x+2, y=y+2, width=width-4, height=height-4,
                      rx=12, fill='none', stroke='#cbd5e1', stroke_width=2)
     svg.remove(border)
-    svg.insert(2, border)
+    svg.insert(3, border)
 
 
 def save(svg, name):
@@ -106,7 +109,7 @@ def workflow():
     text(svg,300,660,'Ready to finish',size=19,background='#ffffff')
     text(svg,645,388,['New cycle', 'fresh context'],size=20,color=BLUE)
     frame(svg, (100, 30, 630, 735))
-    save(svg,'workflow-framed.svg')
+    save(svg,'workflow-white-framed.svg')
 
 
 def system_instructions():
@@ -135,7 +138,7 @@ def system_instructions():
          size=26, color='#145e5c')
     text(svg, 280, 451, 'Model-editable', size=21, color=INK)
     frame(svg, (20, 0, 520, 470))
-    save(svg, 'system-instructions-compact-framed.svg')
+    save(svg, 'system-instructions-white-framed.svg')
 
 
 def runtime():

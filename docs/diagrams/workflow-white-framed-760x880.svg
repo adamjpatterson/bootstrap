@@ -2,6 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="80 10 670 775" width="760" height="880" role="img" aria-labelledby="title description">
   <title id="title">Starting graph workflow</title>
   <desc id="description">host:Bootstrap in the System graph enters q:Orient in the Process graph, followed by q:Act, q:Reflect, q:Preserve, and q:Finish. Reflect chooses another Act or Preserve; Preserve can return to Act or finish. A dashed Host restart returns Finish to host:Bootstrap in fresh context.</desc>
+  <rect x="80" y="10" width="670" height="775" fill="#ffffff" />
   <rect x="82" y="12" width="666" height="771" rx="12" fill="none" stroke="#cbd5e1" stroke-width="2" />
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
