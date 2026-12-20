@@ -29,7 +29,7 @@ Bootstrap Graph represents both **instructions** and **data** as a connected gra
 
 <a id="concept-operator"></a>
 
-**[Operator](https://en.wikipedia.org/wiki/Human)**: _usually_ the human running the application.
+**[Operator](https://en.wikipedia.org/wiki/Deus_ex_machina)**: _usually_ the [human](https://en.wikipedia.org/wiki/Human) running the application.
 
 <a id="concept-host"></a>
 
