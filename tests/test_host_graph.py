@@ -11,6 +11,7 @@ from bootstrap_graph.cli import instruction_text, main
 from bootstrap_graph.executor import Executor
 from bootstrap_graph.host_graph import HOST, PROCESS, bootstrap_text, compile_host_graph
 from bootstrap_graph.tools import TOOLS
+from graph_fixture import initialize_entity
 from test_runtime import ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,6 +132,7 @@ class HostGraphCLITests(unittest.TestCase):
 
     def test_legacy_entity_is_preserved_until_explicit_adoption(self):
         self.assertEqual(self.invoke('init', '--instructions', str(LEGACY))[0], 0)
+        initialize_entity(self.home)
         state = (self.home/'state/current').readlink()
         old = (self.home/'instructions.md').read_bytes()
         self.assertEqual(self.invoke('init')[0], 0)
@@ -144,6 +146,7 @@ class HostGraphCLITests(unittest.TestCase):
 
     def test_failed_adoption_keeps_graph_and_instructions(self):
         self.assertEqual(self.invoke('init')[0], 0)
+        initialize_entity(self.home)
         before = (self.home/'system.ttl').read_bytes()
         state = (self.home/'state/current').readlink()
         broken = self.root/'broken.ttl'
@@ -181,6 +184,7 @@ class HostGraphCLITests(unittest.TestCase):
 
     def test_edited_host_iris_remain_in_user_data_and_do_not_change_api_instructions(self):
         self.assertEqual(self.invoke('init')[0], 0)
+        initialize_entity(self.home)
         (self.home/'runtime.toml').write_text('model="test-model"\n[limits]\nmax_cycles=2\nmin_call_interval=0\n')
         executor = Executor(self.home/'work', self.home/'state', local=True)
         state = executor.call('read_state')

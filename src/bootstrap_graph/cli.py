@@ -25,7 +25,7 @@ def absolute(path):
 
 def parser():
     result = argparse.ArgumentParser(prog="bootstrap-graph", description="Bootstrap fresh model contexts from a mutable graph")
-    result.add_argument("command", choices=("prepare", "init", "inspect", "run", "migrate", "adopt-system-graph"))
+    result.add_argument("command", choices=("init", "inspect", "run", "migrate", "adopt-system-graph"))
     result.add_argument("--home", type=Path, default=Path(".bootstrap"), help="Entity home (default: .bootstrap)")
     result.add_argument("--config", type=Path, help="Override the entity runtime.toml")
     result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
@@ -215,15 +215,15 @@ def main(argv=None):
             raise ValueError("--entry-point is only available with migrate")
         if args.command == "migrate" and (not args.entry_point or not args.instructions):
             raise ValueError("migrate requires --entry-point and an explicit --instructions file")
-        if args.system_graph and args.command not in ("prepare", "init", "run", "adopt-system-graph"):
-            raise ValueError("--system-graph is supported by prepare, init, run, and adopt-system-graph")
+        if args.system_graph and args.command not in ("init", "run", "adopt-system-graph"):
+            raise ValueError("--system-graph is supported by init, run, and adopt-system-graph")
         if args.resume and args.system_graph:
             raise ValueError("Resume uses the saved instructions; omit --system-graph")
         if args.command == "adopt-system-graph" and args.instructions:
             raise ValueError("adopt-system-graph requires a Host graph, not --instructions")
         home = absolute(args.home)
         config_path = absolute(args.config) if args.config else home / "runtime.toml"
-        if args.command in ("prepare", "init", "run") and not args.config and not args.resume and not config_path.exists() and not config_path.is_symlink():
+        if args.command in ("init", "run") and not args.config and not args.resume and not config_path.exists() and not config_path.is_symlink():
             home.mkdir(parents=True, exist_ok=True, mode=0o755)
             with entity_lock(home):
                 reject_pending_migration(home)
@@ -255,7 +255,7 @@ def main(argv=None):
             print(json.dumps(executor.call("read_state"), ensure_ascii=False, indent=2))
             return 0
         home.mkdir(parents=True, exist_ok=True, mode=0o755)
-        if args.command == "prepare":
+        if args.command == "init":
             with entity_lock(home):
                 reject_pending_migration(home)
                 instruction_text(home, args.instructions, args.system_graph)
@@ -265,14 +265,6 @@ def main(argv=None):
                     initial = executor.call("read_graph_input", graph_path=str(source))
                     atomic_write(seed, initial["graph"].encode("utf-8"))
             print(json.dumps({"home": str(home), "initial_graph": str(seed)}))
-            return 0
-        if args.command == "init":
-            with entity_lock(home):
-                reject_pending_migration(home)
-                instruction_text(home, args.instructions, args.system_graph)
-                executor.call("prepare_workspace")
-                state = initialize_state(home, executor, args.graph)
-            print(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
             return 0
         if args.command == "adopt-system-graph":
             with entity_lock(home):

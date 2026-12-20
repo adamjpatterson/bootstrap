@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from bootstrap_graph.cli import main
 from bootstrap_graph.executor import Executor
+from graph_fixture import initialize_entity
 from test_runtime import ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,6 +68,8 @@ class EntityHomeTests(unittest.TestCase):
         for home in homes:
             code, _ = self.invoke('init', home, *self.initial_inputs())
             self.assertEqual(code, 0)
+            self.assertFalse((home/'state/current').exists())
+            initialize_entity(home)
             self.assertTrue((home/'work').is_dir())
             self.assertTrue((home/'instructions.md').is_file())
         first = Executor(homes[0]/'work', homes[0]/'state', local=True)
@@ -97,7 +100,10 @@ class EntityHomeTests(unittest.TestCase):
     def test_workspace_setting_is_relative_to_entity_configuration(self):
         home = self.root/'entity'
         self.config(home, 'workspace="task-files"\n')
-        code, _ = self.invoke('init', home, *self.initial_inputs())
+        model = ScriptedModel([response(finish(False))])
+        with patch.dict(os.environ, {'OPENAI_API_KEY':'dummy'}), \
+             patch('bootstrap_graph.cli.OpenAIModel', return_value=model):
+            code, _ = self.invoke('run', home, *self.initial_inputs())
         self.assertEqual(code, 0)
         self.assertTrue((home/'task-files').is_dir())
         self.assertFalse((home/'work').exists())

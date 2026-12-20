@@ -34,7 +34,8 @@ class DefaultTemplateTests(unittest.TestCase):
             home=root/'entity'
             self.assertEqual((home/'runtime.toml').read_bytes(),(TEMPLATES/'runtime.example.toml').read_bytes())
             self.assertEqual((home/'system.ttl').read_bytes(),(TEMPLATES/'system.ttl').read_bytes())
-            graph=Graph().parse(home/'state/current/graph.ttl',format='turtle')
+            self.assertFalse((home/'state/current').exists())
+            graph=Graph().parse(home/'initial-graph.ttl',format='turtle')
             self.assertEqual(set(graph),set(Graph().parse(TEMPLATES/'graph.ttl',format='turtle')))
             self.assertFalse((root/'graph.ttl').exists())
             self.assertFalse((root/'instructions.md').exists())
@@ -50,13 +51,14 @@ class DefaultTemplateTests(unittest.TestCase):
             self.assertEqual((home/'instructions.md').read_text(),'Local operator instructions.')
             self.assertEqual((home/'runtime.toml').read_text(),'model="local-model"\n')
             q=Namespace('urn:bootstrap:')
-            graph=Graph().parse(home/'state/current/graph.ttl',format='turtle')
+            self.assertFalse((home/'state/current').exists())
+            graph=Graph().parse(home/'initial-graph.ttl',format='turtle')
             self.assertEqual(str(graph.value(q.Process,q.entryPoint)),'urn:LocalStart')
-            revision=(home/'state/current').readlink()
+            seed=(home/'initial-graph.ttl').read_bytes()
             for name in ('graph.ttl','instructions.md','runtime.example.toml'):
                 (root/name).write_text('changed template')
             self.assertEqual(self.invoke(root)[0],0)
-            self.assertEqual((home/'state/current').readlink(),revision)
+            self.assertEqual((home/'initial-graph.ttl').read_bytes(),seed)
             self.assertEqual((home/'instructions.md').read_text(),'Local operator instructions.')
             self.assertEqual((home/'runtime.toml').read_text(),'model="local-model"\n')
 

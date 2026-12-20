@@ -7,9 +7,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from rdflib import Graph, URIRef
-from bootstrap_graph.cli import main
+from bootstrap_graph.cli import main, parser
 from bootstrap_graph.executor import Executor
-from graph_fixture import process_graph
+from graph_fixture import initialize_entity, process_graph
 from test_runtime import ScriptedModel, finish, response
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,8 +33,13 @@ class OperatorInputTests(unittest.TestCase):
             code = main([command,'--local','--home',str(self.home),*options])
         return code, output.getvalue(), client
 
-    def test_prepare_exposes_inputs_without_state_or_api_calls(self):
-        code, output, client = self.invoke('prepare', key=False)
+    def test_prepare_command_is_removed(self):
+        with patch('sys.stderr',io.StringIO()), self.assertRaises(SystemExit) as stopped:
+            parser().parse_args(['prepare','--local'])
+        self.assertEqual(stopped.exception.code,2)
+
+    def test_init_exposes_inputs_without_state_or_api_calls(self):
+        code, output, client = self.invoke('init', key=False)
         self.assertEqual(code, 0, output)
         client.assert_not_called()
         for name in ('bootstrap.md','system.ttl','initial-graph.ttl','runtime.toml'):
@@ -46,7 +51,7 @@ class OperatorInputTests(unittest.TestCase):
         self.assertEqual(json.loads(output)['initial_graph'],str(self.home/'initial-graph.ttl'))
 
     def test_operator_edits_apply_on_first_run_and_inputs_stay_unchanged(self):
-        self.assertEqual(self.invoke('prepare')[0], 0)
+        self.assertEqual(self.invoke('init')[0], 0)
         bootstrap = 'Read these operating conditions, then enter host:Bootstrap.\n'
         (self.home/'bootstrap.md').write_text(bootstrap)
         system = (self.home/'system.ttl').read_text().replace('Each cycle, develop', 'For this inquiry, develop')
@@ -72,13 +77,14 @@ class OperatorInputTests(unittest.TestCase):
 
     def test_editing_seed_does_not_reset_or_block_active_state(self):
         self.assertEqual(self.invoke('init')[0],0)
+        initialize_entity(self.home)
         current=(self.home/'state/current').readlink()
         (self.home/'initial-graph.ttl').write_text('invalid unused seed')
-        self.assertEqual(self.invoke('init','--graph',str(self.root/'missing'))[0],0)
+        self.assertEqual(self.invoke('run','--graph',str(self.root/'missing'),model=ScriptedModel([response(finish(False))]))[0],0)
         self.assertEqual((self.home/'state/current').readlink(),current)
         (self.home/'initial-graph.ttl').unlink()
         (self.home/'initial-graph.ttl').symlink_to('missing')
-        self.assertEqual(self.invoke('init')[0],0)
+        self.assertEqual(self.invoke('run',model=ScriptedModel([response(finish(False))]))[0],0)
         self.assertEqual((self.home/'state/current').readlink(),current)
 
     def test_external_graph_reads_stay_with_worker_and_relative_links_survive(self):
@@ -90,10 +96,10 @@ class OperatorInputTests(unittest.TestCase):
                 raise AssertionError('Host must not read an external graph file')
             return original(path,*args,**kwargs)
         with patch('pathlib.Path.read_text',deny_host_source_read):
-            code,output,_=self.invoke('prepare','--graph',str(source))
+            code,output,_=self.invoke('init','--graph',str(source))
         self.assertEqual(code,0,output)
         source.unlink()
-        self.assertEqual(self.invoke('init')[0],0)
+        initialize_entity(self.home)
         graph=Graph().parse(self.home/'state/current/graph.ttl',format='turtle')
         self.assertIn((URIRef('urn:item'),URIRef('urn:source'),URIRef((self.root/'materials/doc.txt').as_uri())),graph)
 
@@ -104,31 +110,34 @@ class OperatorInputTests(unittest.TestCase):
                 raise OSError('interrupted seed copy')
             return original(source,target)
         with patch('bootstrap_graph.cli.os.replace',side_effect=fail_seed):
-            code,output,_=self.invoke('init')
+            code,output,_=self.invoke('run',model=ScriptedModel([response(finish(False))]))
         self.assertEqual(code,1,output)
         current=(self.home/'state/current').readlink()
         self.assertFalse((self.home/'initial-graph.ttl').exists())
-        self.assertEqual(self.invoke('init')[0],0)
+        self.assertEqual(self.invoke('run',model=ScriptedModel([response(finish(False))]))[0],0)
         self.assertEqual((self.home/'state/current').readlink(),current)
         self.assertTrue((self.home/'initial-graph.ttl').is_file())
 
     def test_missing_seed_is_not_reconstructed_from_a_developed_graph(self):
         self.assertEqual(self.invoke('init')[0],0)
+        initialize_entity(self.home)
         executor=Executor(self.home/'work',self.home/'state',local=True)
         current=executor.call('read_state')
         revised=executor.call('update_state',{'expected_revision':current['revision'],
             'graph_turtle':process_graph('urn:Later'),'reason':'test'})
         (self.home/'initial-graph.ttl').unlink()
         self.assertEqual(self.invoke('init')[0],0)
-        self.assertFalse((self.home/'initial-graph.ttl').exists())
+        seed=Graph().parse(self.home/'initial-graph.ttl',format='turtle')
+        self.assertEqual(set(seed),set(Graph().parse(TEMPLATES/'graph.ttl',format='turtle')))
         self.assertEqual(executor.call('read_state'),revised)
 
-    def test_prepare_preserves_existing_inputs_and_active_state(self):
+    def test_init_preserves_existing_inputs_and_active_state(self):
         self.assertEqual(self.invoke('init')[0],0)
+        initialize_entity(self.home)
         inputs=('bootstrap.md','system.ttl','initial-graph.ttl','runtime.toml')
         before={name:(self.home/name).read_bytes() for name in inputs}
         current=(self.home/'state/current').readlink()
-        code,output,client=self.invoke('prepare','--graph',str(self.root/'missing'))
+        code,output,client=self.invoke('init','--graph',str(self.root/'missing'))
         self.assertEqual(code,0,output)
         client.assert_not_called()
         for name,data in before.items():
@@ -137,18 +146,19 @@ class OperatorInputTests(unittest.TestCase):
 
     def test_damaged_state_is_not_treated_as_uninitialized(self):
         self.assertEqual(self.invoke('init')[0],0)
+        initialize_entity(self.home)
         current=self.home/'state/current'
         current.unlink()
         current.symlink_to('revisions/missing')
         revisions=set((self.home/'state/revisions').iterdir())
-        code,output,_=self.invoke('init')
+        code,output,_=self.invoke('run')
         self.assertEqual(code,1,output)
         self.assertIn('Active state link is broken',output)
         self.assertEqual(current.readlink(),Path('revisions/missing'))
         self.assertEqual(set((self.home/'state/revisions').iterdir()),revisions)
 
     def test_resume_retains_bootstrap_from_checkpoint_after_operator_edit(self):
-        self.assertEqual(self.invoke('prepare')[0],0)
+        self.assertEqual(self.invoke('init')[0],0)
         (self.home/'runtime.toml').write_text('model="test-model"\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
         from test_runtime import tool
         code,output,_=self.invoke('run',model=ScriptedModel([response(tool('read_state',{}))]))
@@ -166,7 +176,7 @@ class OperatorInputTests(unittest.TestCase):
         self.assertEqual(captured,[original])
 
     def test_empty_or_broken_entity_bootstrap_is_not_replaced(self):
-        self.assertEqual(self.invoke('prepare')[0],0)
+        self.assertEqual(self.invoke('init')[0],0)
         (self.home/'bootstrap.md').write_text(' \n')
         self.assertEqual(self.invoke('init')[0],1)
         self.assertEqual((self.home/'bootstrap.md').read_text(),' \n')
