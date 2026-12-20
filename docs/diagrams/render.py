@@ -62,6 +62,21 @@ def arrow(svg, points, dashed=False):
     element(svg, 'polyline', **attributes)
 
 
+def frame(svg, bounds):
+    """Add a padded outer frame inside the SVG so every renderer sees it."""
+    x, y, width, height = bounds
+    padding = 20
+    x, y = x-padding, y-padding
+    width, height = width+2*padding, height+2*padding
+    svg.set('viewBox', f'{x} {y} {width} {height}')
+    # Preserve proportions and use an even height for half-size README previews.
+    svg.set('height', str(2*round(float(svg.get('width'))*height/width/2)))
+    border = element(svg, 'rect', x=x+2, y=y+2, width=width-4, height=height-4,
+                     rx=12, fill='none', stroke='#cbd5e1', stroke_width=2)
+    svg.remove(border)
+    svg.insert(2, border)
+
+
 def save(svg, name):
     name = f"{Path(name).stem}-{svg.get('width')}x{svg.get('height')}.svg"
     ET.indent(svg, space='  ')
@@ -90,11 +105,8 @@ def workflow():
     text(svg,210,427,'More work',size=18)
     text(svg,300,660,'Ready to finish',size=19,background='#ffffff')
     text(svg,645,388,['New cycle', 'fresh context'],size=20,color=BLUE)
-    # Add a transparent left gutter without changing the scale of the artwork.
-    svg.set('viewBox', '65 30 665 735')
-    svg.set('width', '760')
-    svg.set('height', '840')
-    save(svg,'workflow-transparent-gutter.svg')
+    frame(svg, (100, 30, 630, 735))
+    save(svg,'workflow-framed.svg')
 
 
 def system_instructions():
@@ -122,7 +134,8 @@ def system_instructions():
     text(svg, 280, 385, ['Process entry point', 'q:Orient (initial target)'],
          size=26, color='#145e5c')
     text(svg, 280, 451, 'Model-editable', size=21, color=INK)
-    save(svg, 'system-instructions-compact.svg')
+    frame(svg, (20, 0, 520, 470))
+    save(svg, 'system-instructions-compact-framed.svg')
 
 
 def runtime():
