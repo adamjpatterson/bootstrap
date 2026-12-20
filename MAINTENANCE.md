@@ -117,7 +117,8 @@ and create an annotated milestone tag. Do not create GitHub Releases or archives
 
 Init and a normal run with no entity configuration copy a local
 runtime.example.toml when present, otherwise the bundled default, under the
-entity lock. Init stops after setup; run continues into model execution. Preserve
+entity lock. Init stops after preparing inputs, without active state; run initializes missing
+state and continues into model execution. Preserve
 existing configuration; explicit --config and --resume never create a default.
 Templates remain operator-controlled inputs. Test first-run setup with a scripted
 model so verification does not make paid API calls.
@@ -209,8 +210,9 @@ system.ttl. Append two newlines between them. There is no current-directory or
 model-tool override for bootstrap selection. Resume uses the original complete
 saved instruction string rather than rereading either input.
 
-prepare exposes bootstrap.md, system.ttl, initial-graph.ttl, and runtime.toml
-without active state or API calls. init and run initialize state separately.
+init exposes bootstrap.md, system.ttl, initial-graph.ttl, and runtime.toml without
+active state or API calls. run initializes missing state before model execution.
+There is no separate prepare command.
 Keep Operator inputs private and outside worker-writable directories. External
 Process graph reads must stay in the worker. Copy validated worker-returned graph
 text into the Operator seed; do not read --graph paths with Host privileges.

@@ -71,12 +71,11 @@ interprets them; changing the representation does not add path enforcement.
 ## Select instructions for a new entity
 
 ```bash
-bootstrap-graph prepare --local --home .entities/host-graph-trial
+bootstrap-graph init --local --home .entities/host-graph-trial
 ```
 
 This exposes the four Operator inputs without state or API calls. Edit them, then
-use `run` to initialize the Process graph and start the model. Use `init` instead
-if you want to initialize state without starting model execution.
+use `run` to initialize the Process graph and start the model.
 
 Default selection prefers an entity's existing `system.ttl`, then its existing
 legacy `instructions.md`. For a new entity, a local `system.ttl` takes precedence,

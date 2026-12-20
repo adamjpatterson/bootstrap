@@ -65,7 +65,8 @@ sudo /opt/bootstrap-graph/venv/bin/python -I -m bootstrap_graph \
   init --home /srv/bootstrap-graph/boundary-test
 ```
 
-Initialization makes no API calls. Select a model available to your account;
+`init` prepares the Operator inputs without creating active state or making API
+calls. The first `run` initializes state. Select a model available to your account;
 the example records the trial configuration. Limits apply per invocation.
 See [Configuration](configuration.md) for details.
 
@@ -98,8 +99,10 @@ try:
     os.environ["OPENAI_API_KEY"] = "dummy-environment-canary"
     worker = Executor(home / "work", home / "state",
                       worker_user="bootstrap-worker")
-    assert worker.call("read_state")["graph"]
-    print("PASS: worker can read the current graph")
+    initial = home / "initial-graph.ttl"
+    assert worker.call("read_graph_input", graph_text=initial.read_text(),
+                       base_iri=initial.as_uri())["graph"]
+    print("PASS: worker can validate the starting Process graph")
     result = worker.call("shell", {"command": r"""
 python - <<'CHECK'
 import os
@@ -131,11 +134,12 @@ for name in (
 ):
     assert not os.access(name, os.W_OK), f"Worker can write {name}"
 
-probe = Path("boundary-write-test")
-with probe.open("x") as stream:
-    stream.write("test")
-probe.unlink()
-print("PASS: worker identity, credential filtering, private files, protected paths, workspace, and RDFLib")
+for directory in (Path.cwd(), Path("/srv/bootstrap-graph/boundary-test/state")):
+    probe = directory / "boundary-write-test"
+    with probe.open("x") as stream:
+        stream.write("test")
+    probe.unlink()
+print("PASS: worker identity, credential filtering, private files, protected paths, state/workspace access, and RDFLib")
 CHECK
 """})
     print(result["stdout"], end="")

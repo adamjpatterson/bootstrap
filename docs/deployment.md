@@ -39,8 +39,8 @@ worker-controlled code in the runtime itself.
 
 ## Start the runtime
 
-Once the accounts, ownerships, configuration, fixed instructions, and initial state
-are prepared, start from a trusted directory using the protected interpreter:
+Once the accounts, ownerships, configuration, fixed instructions, and starting
+Process graph are prepared, start from a trusted directory using the protected interpreter:
 
 ```bash
 /opt/bootstrap-graph/venv/bin/python -I -m bootstrap_graph run --home /srv/bootstrap-graph/entity

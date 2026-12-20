@@ -91,50 +91,53 @@ but their contents are not automatically included in the next context.
 
 ## Try it
 
-Requires Linux, Bash, Python 3.11+, and an OpenAI API key. Install into your
-chosen Python environment, such as conda or venv:
+Requires Linux, Bash, Python 3.11+, and an OpenAI API key for model execution.
+Install into your chosen Python environment, such as conda or venv:
 
 ```bash
 python -m pip install bootstrap-graph
 ```
 
-Run commands with that environment active.
+Run the following commands from your chosen working directory with that
+environment active.
 
-Review the [default configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml); the
-[configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/configuration.md) explains every setting. Set
-`OPENAI_API_KEY` in your terminal environment, then start from your chosen working
-directory:
+### Initialize the inputs
+
+```bash
+bootstrap-graph init --local
+```
+
+`init` creates the Operator inputs in `.bootstrap/`: `bootstrap.md`, `system.ttl`,
+`initial-graph.ttl`, and `runtime.toml`. It preserves existing files and does not
+create active Process state or make API calls. No API key is needed for this step.
+
+Review and edit these files before running. Set the model and call limits in
+`runtime.toml`; the [configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/configuration.md)
+explains the settings. To choose a starting inquiry, edit `q:Purpose` in
+`initial-graph.ttl`.
+
+### Run the entity
+
+Set `OPENAI_API_KEY` in your terminal environment, then run:
 
 ```bash
 bootstrap-graph run --local
 ```
 
-The Host creates `.bootstrap/` with configuration, instructions, and graph state,
-then starts the model. Defaults are bundled in `bootstrap_graph/templates/`; local
-`runtime.example.toml`, `system.ttl`, and `graph.ttl` files take precedence.
-Later runs use the entity’s existing configuration and state.
-
-To review and edit the Operator inputs before creating active state or making
-API calls:
-
-```bash
-bootstrap-graph prepare --local
-```
-
-Edit `.bootstrap/bootstrap.md`, `.bootstrap/system.ttl`,
-`.bootstrap/initial-graph.ttl`, and `.bootstrap/runtime.toml`, then run
-`bootstrap-graph run --local`. The packaged templates are defaults; these copies
-are the Operator's working inputs. `init` additionally creates active state without
-calling the API. The module form `python -m bootstrap_graph` is also available.
+`run` initializes missing Process state from the starting graph and begins making
+model requests. Later runs start from the saved Process graph rather than
+reloading `initial-graph.ttl`. Host instructions and configuration are loaded for
+the invocation.
 
 If the model asks a question, type your answer and press Enter. It may choose to
 continue into another cycle or stop. The terminal prints a records directory and
-final status so you can inspect what happened. Add `--verbose` to watch cycle, API,
-and tool activity in the terminal.
+final status so you can inspect what happened. Add `--verbose` to watch cycle,
+API, and tool activity.
 
 `--local` executes tools as your current Linux user. Use it for controlled tests;
-[separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md) keeps worker tools apart from
-Host credentials and call controls.
+[separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md)
+keeps worker tools apart from Host credentials and call controls. The module form
+`python -m bootstrap_graph` is also available.
 
 ## Where everything lives
 

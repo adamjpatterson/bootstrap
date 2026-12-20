@@ -11,7 +11,7 @@ continued inquiry. It chooses a concrete question and may ask you for input.
 To review the inputs and choose a purpose before creating state:
 
 ```bash
-bootstrap-graph prepare --local --home .entities/inquiry-01
+bootstrap-graph init --local --home .entities/inquiry-01
 ```
 
 Edit `q:Purpose` in that home's `initial-graph.ttl`, then run:
@@ -71,8 +71,8 @@ preserved. An explicit `--config` is used directly and is not copied; a missing
 explicit configuration is an error. Resume requires an existing configuration.
 
 After creation, edit the entity's `runtime.toml` to change its settings.
-`prepare` exposes the inputs without creating active state; `init` additionally
-creates state. Neither makes API calls.
+`init` creates the Operator inputs without active state or API calls. `run`
+initializes missing Process state from those inputs and starts execution.
 The example configuration omits `worker_user` for local testing. The API key is read from the environment variable
 named by `api_key_env`, normally `OPENAI_API_KEY`.
 
@@ -88,8 +88,8 @@ RDFLib, and Linux process tools. Hatchling builds the Python package.
 | `graph.ttl` | `initial-graph.ttl` | Starting Process graph, used only when state is absent |
 | `runtime.example.toml` | `runtime.toml` | Model and execution configuration |
 
-These inputs are exposed by `prepare`, `init`, or a first `run`; existing files
-are preserved. `prepare` lets the Operator edit them before initializing state.
+These inputs are exposed by `init` or a first `run`; existing files are preserved.
+Use `init` to edit them before the first `run` initializes state.
 The model changes the live Process graph through `update_state`, not by editing
 `initial-graph.ttl`. Editing the starting copy does not reset an existing entity.
 
