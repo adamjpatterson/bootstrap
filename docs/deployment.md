@@ -1,25 +1,25 @@
 # Separate-user deployment
 
-The [local mode](../README.md#try-it) runs tools as the person starting the command.
-Separate-user deployment places model-controlled tools under an unprivileged worker
-account while the runtime owns credentials and API-call controls.
+Local mode runs tools under the account starting the application. In this Linux
+setup, the Host runs as root and uses `/usr/bin/runuser` to launch model-controlled
+operations under an unprivileged worker. They share a protected Python installation;
+no separate worker service is required.
 
-The current implementation targets Linux. The runtime runs as root and launches
-worker operations through `/usr/bin/runuser`. All model-controlled reads and writes,
-including initial graph loading, graph updates, and shell commands, run as the
-configured worker. There is no separate worker service or queue.
+Use a disposable entity first. User separation does not restrict network access
+or other files readable by the worker. A container can enclose the application to
+limit access to personal files; it is not an application dependency.
 
 ## Ownership
 
 | Location | Owner | Worker access |
 | --- | --- | --- |
-| Installed runtime and Python environment | Runtime administrator | Read/execute as needed; no writes |
-| Entity home directory | Runtime administrator | Traverse; no writes |
-| `runtime.toml`, `bootstrap.md`, `system.ttl`, `initial-graph.ttl` (or legacy `instructions.md`) | Runtime administrator | No writes |
-| `records/`, `.runtime.lock`, and `.migration.json` | Runtime administrator | No writes; records should be private |
+| Installed runtime and Python environment | Operator | Read/execute as needed; no writes |
+| Entity home directory | Operator | Traverse; no writes |
+| `runtime.toml`, `bootstrap.md`, `system.ttl`, `initial-graph.ttl` (or legacy `instructions.md`) | Operator | No writes |
+| `records/`, `.runtime.lock`, and `.migration.json` | Operator | No writes; records should be private |
 | `state/` | Worker | Read/write |
 | `work/` or configured workspace | Worker | Read/write |
-| API credential source | Runtime administrator | No access |
+| API credential source | Operator | No access |
 
 Keep these Operator inputs in a directory the worker cannot modify. A prepared
 `initial-graph.ttl` may be private to the Host: the Host passes its text to the
@@ -35,38 +35,170 @@ from the worker's source tree would not provide that boundary.
 The worker environment is allowlisted rather than inherited from the API process.
 Do not grant the worker sudo, container-management access, or capabilities that
 bypass the intended user separation. Avoid privileged imports or execution of
-worker-controlled code in the runtime itself.
+worker-controlled code in the Host itself.
 
-## Start the runtime
+## Install and create the worker
 
-Once the accounts, ownerships, configuration, fixed instructions, and starting
-Process graph are prepared, start from a trusted directory using the protected interpreter:
+Choose an unused account name and installation paths. Inspect existing accounts
+or installations rather than repeating setup over them.
 
 ```bash
-/opt/bootstrap-graph/venv/bin/python -I -m bootstrap_graph run --home /srv/bootstrap-graph/entity
+sudo useradd --system --user-group --create-home \
+  --home-dir /var/lib/bootstrap-worker \
+  --shell /usr/sbin/nologin bootstrap-worker
+
+sudo /usr/bin/python3 -m venv /opt/bootstrap-graph/venv
+sudo /opt/bootstrap-graph/venv/bin/python -m pip install \
+  'bootstrap-graph==0.2.0'
+
+sudo install -d -o root -g root -m 755 \
+  /srv/bootstrap-graph \
+  /srv/bootstrap-graph/boundary-test
+
+sudo install -d -o bootstrap-worker -g bootstrap-worker -m 700 \
+  /srv/bootstrap-graph/boundary-test/state \
+  /srv/bootstrap-graph/boundary-test/work
+
+sudo install -d -o root -g root -m 700 /var/log/bootstrap-graph
 ```
 
-`-I` excludes the current directory and `PYTHONPATH` from Python's module discovery.
-Supply the API key to the runtime environment. The model receives tools for revising
-its graph; runtime configuration and credentials remain operator-controlled.
+The worker needs no password, interactive login, or sudo membership. Keep the
+application, interpreter, and dependencies outside worker-writable locations.
 
-A container can enclose the whole application to limit access to other host files.
-It is an optional deployment boundary, not a runtime dependency.
+## Configure and initialize
 
-## Verification
+```bash
+sudo tee /srv/bootstrap-graph/boundary-test/runtime.toml >/dev/null <<'EOF'
+model = "gpt-6.2-sol"
+api_key_env = "OPENAI_API_KEY"
+reasoning_effort = "medium"
+worker_user = "bootstrap-worker"
+log_dir = "/var/log/bootstrap-graph/boundary-test"
 
-The preliminary [advanced setup guide](advanced-setup.md) provides installation,
-account creation, permission checks, and bounded live-run commands.
+[limits]
+max_cycles = 2
+max_calls = 12
+max_calls_per_cycle = 6
+min_call_interval = 2.0
+max_output_tokens = 4096
+max_input_bytes = 1000000
+human_timeout = 0.0
+EOF
 
-Before using real credentials, check the account boundary with a dummy secret:
-the worker must not be able to read it, alter runtime files, or bypass the model-call
-controls. Check the configured worker's actual groups and permissions.
+sudo chmod 600 /srv/bootstrap-graph/boundary-test/runtime.toml
 
-The automated suite exercises local execution and privileged launch construction.
-It does not provision accounts or establish that a particular deployment's ownership,
-capabilities, and mounts are correct. API integration and live graph revisions have
-been exercised separately, as described in the [example](handoff-example.md).
+cd /opt/bootstrap-graph
+sudo /opt/bootstrap-graph/venv/bin/python -I -m bootstrap_graph \
+  init --home /srv/bootstrap-graph/boundary-test
+```
 
-One separate-user deployment has passed the targeted permission checks and
-two-cycle trial described in the advanced setup guide. Verify each new deployment
-independently.
+`init` prepares the Operator inputs without creating active state or making API
+calls. The first `run` initializes state. Select a model available to your account.
+Limits apply per invocation.
+See [Configuration](reference.md#configuration) for details.
+
+## Verify permissions before supplying credentials
+
+Inspect the worker's groups:
+
+```bash
+id bootstrap-worker
+```
+
+The following check uses a dummy credential and the actual worker launcher.
+It does not call the API.
+
+```bash
+sudo /opt/bootstrap-graph/venv/bin/python -I - <<'PY'
+import os
+from pathlib import Path
+from bootstrap_graph.executor import Executor
+
+home = Path("/srv/bootstrap-graph/boundary-test")
+logs = Path("/var/log/bootstrap-graph/boundary-test")
+logs.mkdir(mode=0o700, exist_ok=True)
+secret = logs / "boundary-canary"
+with secret.open("x") as stream:
+    stream.write("dummy-secret-not-an-api-key")
+secret.chmod(0o600)
+
+try:
+    os.environ["OPENAI_API_KEY"] = "dummy-environment-canary"
+    worker = Executor(home / "work", home / "state",
+                      worker_user="bootstrap-worker")
+    initial = home / "initial-graph.ttl"
+    assert worker.call("read_graph_input", graph_text=initial.read_text(),
+                       base_iri=initial.as_uri())["graph"]
+    print("PASS: worker can validate the starting Process graph")
+    result = worker.call("shell", {"command": r"""
+python - <<'CHECK'
+import os
+import pwd
+from pathlib import Path
+import rdflib
+
+assert pwd.getpwuid(os.geteuid()).pw_name == "bootstrap-worker"
+assert "OPENAI_API_KEY" not in os.environ
+for name in (
+    "/var/log/bootstrap-graph/boundary-test/boundary-canary",
+    "/srv/bootstrap-graph/boundary-test/runtime.toml",
+):
+    try:
+        Path(name).read_bytes()
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError(f"Worker unexpectedly read {name}")
+
+for name in (
+    "/opt/bootstrap-graph",
+    "/opt/bootstrap-graph/venv",
+    rdflib.__file__,
+    "/srv/bootstrap-graph/boundary-test",
+    "/srv/bootstrap-graph/boundary-test/system.ttl",
+    "/srv/bootstrap-graph/boundary-test/bootstrap.md",
+    "/srv/bootstrap-graph/boundary-test/initial-graph.ttl",
+):
+    assert not os.access(name, os.W_OK), f"Worker can write {name}"
+
+for directory in (Path.cwd(), Path("/srv/bootstrap-graph/boundary-test/state")):
+    probe = directory / "boundary-write-test"
+    with probe.open("x") as stream:
+        stream.write("test")
+    probe.unlink()
+print("PASS: worker identity, credential filtering, private files, protected paths, state/workspace access, and RDFLib")
+CHECK
+"""})
+    print(result["stdout"], end="")
+    if result["stderr"]:
+        print(result["stderr"])
+    assert result["returncode"] == 0, "Worker verification failed"
+finally:
+    secret.unlink()
+PY
+```
+
+Both PASS messages should appear. These are targeted checks, not a comprehensive
+security audit. Investigate failures before supplying real credentials. Existing
+directories retain their permissions; creating them with `exist_ok=True` does not
+repair an incorrect mode.
+
+## Run the entity
+
+With `OPENAI_API_KEY` exported in your operator shell:
+
+```bash
+sudo --preserve-env=OPENAI_API_KEY \
+  /opt/bootstrap-graph/venv/bin/python -I -m bootstrap_graph \
+  run --home /srv/bootstrap-graph/boundary-test --verbose
+```
+
+`-I` excludes the current directory and `PYTHONPATH` from Python module discovery.
+Start from the protected installation directory. Your sudo policy must permit
+preserving the credential variable. Do not put the key in
+command arguments or worker-readable files. The Host receives it; the worker's
+allowlisted environment excludes it. This command makes paid API calls.
+
+The current graph is under the entity's `state/current/`. Records go to the
+Host-only log directory. Inspect protected artifacts using sudo rather than
+loosening permissions. Tool results remain available within the current cycle.

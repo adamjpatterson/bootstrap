@@ -1,10 +1,13 @@
-# Maintenance
+# Agent development instructions
 
-## Environment and checks
+This document is maintained by agents for agent-led development. It is not part
+of the Operator documentation.
 
-Python 3.11+ on Linux. Use the operator's selected conda environment or a local
-.venv. Install with `python -m pip install -e ".[dev]"`. Hatchling is the build backend;
-Hatch is optional for development.
+## Environment and verification
+
+Python 3.11+ on Linux. Use the Operator's selected environment or a local `.venv`.
+Install development dependencies with `python -m pip install -e ".[dev]"`.
+Hatchling is the build backend; Hatch is optional and is not a runtime dependency.
 
 ```bash
 python -m unittest discover -s tests -v
@@ -12,213 +15,114 @@ python -m hatchling build
 python -m bootstrap_graph --help
 ```
 
-Tests use real RDFLib parsing and temporary files. Scripted model responses verify
-runtime mechanics, not whether a live model spontaneously revises its process.
-No CI is required. Inspect the wheel contents after changing package layout.
+Run the formal suite and build for implementation changes. For documentation-only
+changes, check links, anchors, example syntax, and correspondence with the CLI and
+configuration. Run `git diff --check` before committing. No CI is required.
 
-## Execution boundary
+Use scripted model responses for routine tests. They verify mechanics, not live
+behavior or reasoning improvements. Account separation requires permission checks
+on the actual deployment; constructing privileged launch arguments is insufficient.
 
-Executor launches a fixed trusted worker.py through the selected interpreter with
--I and an allowlisted environment. Normal deployment uses root plus runuser to a
-fixed unprivileged account. Local mode is an explicit non-root development option
-and provides no user isolation.
+## Code and documentation map
 
-The runtime owns the entity home, bootstrap.md, system.ttl (or legacy instructions.md),
-initial-graph.ttl, runtime.toml, records/, and
-.runtime.lock. The worker owns state/ and its configured workspace. Keep the home
-traversable but not writable by the worker. Install the runtime and interpreter
-environment outside worker-writable directories. The runtime's import paths and working directory
-must also be trusted. Launch production with `python -I -m bootstrap_graph` to exclude
-the current directory and PYTHONPATH from module discovery. No Docker socket, sudo access, runtime credentials, or powerful
-capabilities belong to the worker. Initial graph reads happen as the worker,
-so a symlink cannot turn the runtime into a privileged file-reading tool.
+- `src/bootstrap_graph/cli.py`: commands, input selection, initialization, migration.
+- `runtime.py`: API requests, cycle boundaries, checkpoints, and event journal.
+- `executor.py` and `worker.py`: identity boundary and worker operations.
+- `worker.py`: graph validation, revision storage, and shell execution.
+- `host_graph.py`: Host graph validation and bootstrap compilation.
+- `tools.py` and `reflection.py`: native tools and allowed reflection roles.
+- `src/bootstrap_graph/templates/`: authoritative bundled Operator inputs.
+- `docs/reference.md`: commands, arguments, configuration, tools, execution behavior.
+- `docs/deployment.md`: separate-user installation and verification.
+- `docs/research.md`: hypotheses and unresolved questions.
 
-State files are untrusted worker data. Validate after every read. Keep atomic graph revision updates and revision conflict checks. Enforce the
-small graph-entry contract: one IRI target from urn:bootstrap:Process via
-urn:bootstrap:entryPoint, declared an Operation with one nonempty procedure.
-The target name and remaining process are editable. The initial graph is an example.
+Module filenames above are relative to `src/bootstrap_graph/`. Keep public
+interface details in the reference rather than duplicating them here. Templates
+are not instructions for development agents.
 
-The rate gate runs before every API call; SDK automatic retries are disabled.
-Limits apply per invocation and reset when the operator runs the command again.
-An API failure may still be billable; do not automatically retry it. Keep completed,
-paused, incomplete, and failed observations distinct. Pauses retain the transcript
-in runtime-owned logs. Explicit --resume restores a paused cycle without rerunning
-completed tools and grants the current invocation's call allowance. Check model,
-execution identity, revision, and saved graph text before resuming. A relocated
-home may resume matching state without rewriting historical records.
-Use the checkpoint's original instructions. Start fresh after cycle completion;
-do not carry the resumed transcript across that boundary. Without --resume, launching
-again starts from saved graph state. Uncertain tool completion requires inspection.
+## Identity and filesystem boundary
 
-## Scope
+The Host owns Operator inputs, the entity lock, migration intent, and execution
+records. The worker owns revision state and its workspace. Production uses root
+plus a fixed unprivileged worker through `runuser`; local mode has no user isolation.
+Keep the installation, interpreter, import paths, and Host working directory outside
+worker-writable locations. Use isolated Python invocation in production.
 
-The initial implementation targets the OpenAI Responses API. Browser use can be
-provided by scripts under the worker; a persistent browser tool is a future addition.
-The human terminal prompt uses normal Enter-to-submit input by default. A positive
-human_timeout enables the optional inactivity timer; zero disables it.
-Do not describe structural or scripted tests as behavioral results.
+Launch the fixed trusted worker with an allowlisted environment. Do not pass API
+credentials to it. Do not resolve worker-owned snapshot paths or read external
+`--graph` sources with Host privileges. The Host may read its own prepared
+`initial-graph.ttl` and pass that text to the worker for validation.
 
-## Initial verification
+Keep automatic Host records private. Model-authored history in the graph or linked
+workspace artifacts is allowed. Preserve raw records and original paths when
+reviewing or relocating an entity; do not rewrite them to fit an interpretation.
 
-The suite exercises the same-user executor and checks privileged launch arguments
-without requiring root. The OpenAI SDK request test uses an in-memory HTTP
-transport. Live API runs and graph revisions were reviewed separately; the public
-handoff account is in docs/handoff-example.md. A real root-to-worker deployment
-still requires checking actual permissions. Do not present scripted tests as live
-behavioral results.
+## State and initialization invariants
 
-## Entity homes and instruction experiments
+Validate worker state on reads and writes. Preserve atomic revision updates,
+revision conflict checks, and the entry contract: `urn:bootstrap:Process` has one
+IRI `urn:bootstrap:entryPoint` targeting a declared Operation with one nonempty
+procedure. Remaining topology and procedures are model-editable. The Host does
+not enforce traversal or require a particular graph-development edit.
 
---home selects one entity; its default state and record paths are state/ and
-records/. Configuration and fixed instructions are entity-local. The default shell
-workspace is work/; an operator may select an existing project instead. Initial
-input CLI paths resolve from the invocation directory. Runtime config workspace
-and log_dir paths resolve from that config's directory. Never silently initialize
-new state over an older flat layout.
+`init` exposes Operator inputs without active state or API calls. `run` initializes
+missing state before execution. Preserve existing inputs and active state; seed
+edits must not replace developed state. Check for missing state under the worker
+identity and distinguish absence from damaged or legacy state. Preserve source
+base IRIs when copying validated graph text. Do not reconstruct an original seed
+from developed state.
 
-The host:Development instruction in src/bootstrap_graph/templates/system.ttl requests
-graph development each cycle.
-This is an experimental instruction, not a finish_cycle validation rule. Keep it
-separate from the cycle protocol so its effects can be compared independently.
-Tests of entity isolation or file movement do not establish graph-development
-benefits. Copying or relocating a home must preserve symlinks and saved graph
-text; do not rewrite raw logs to conceal original locations.
+State format 2 stores `graph.ttl` and `metadata.json`. Migration requires explicit
+entry and instruction choices. Write a durable Host-owned intent before changing
+instructions; correlate the worker commit through `migration_id` before recovery.
+An uncertain response does not prove rollback. Block execution on unresolved
+migration intent. Test migration on fixtures or copies, not active entities.
 
-## Public documentation
+## Context and tool protocol
 
-README.md introduces the mechanism, basic commands, and entity layout. docs/usage.md
-covers operation; docs/configuration.md defines settings and built-in defaults;
-docs/deployment.md covers account boundaries. Keep research questions
-in docs/research.md and the reviewed two-cycle example in docs/handoff-example.md.
-Publish selected, reviewed accounts rather than raw private entity directories or
-runtime transcripts. Keep examples consistent with the actual CLI and preserve
-observations separately from interpretations. Include docs/ in source distributions.
+Compile the entity's Operator-owned `bootstrap.md` before `system.ttl`, separated
+by two newlines, into API instructions. The Process graph is a separate user
+message; native tools are separate schemas. Never promote worker statements to
+Host authority based on their IRIs. Legacy Markdown instructions remain supported;
+explicit adoption must preserve existing state and records.
 
-Documentation diagrams use fixed-layout SVG so GitHub and editor previews show the
-same node order. Edit docs/diagrams/render.py and run it to regenerate both SVGs;
-commit source and images together. The dashed restart arrow belongs to the runtime,
-not the graph's q:next relationships.
+Fresh cycles receive saved graph state without the previous transcript. Explicit
+resume restores an eligible paused transcript using its original instructions;
+verify model, execution identity, revision, and graph before resuming. Do not replay
+completed tools or silently resume uncertain completion. After a completed cycle,
+discard transient messages. Keep location paths in tool-result metadata and
+recompute them after relocation, not in persistent graph content.
 
-## Graph-only state and publishing
+`reflect` queues a model-authored message through the normal request loop. Retain
+its originating native call and matched output, complete all tool outputs before
+appending role messages, and preserve prompt order. Reject reflection combined
+with `finish_cycle`. Expose Operator-allowed roles in the schema and validate them
+again in the handler. Preserve queued prompts on pause, discard them at fresh-cycle
+boundaries. Higher-priority roles do not change physical credential or call controls.
 
-State format 2 stores graph.ttl and metadata.json. It does not read legacy bootstrap
-files or old transcripts as current inputs. The migrate command requires explicit
-entry and instruction choices; preserve historical revisions and raw records.
-Migration writes an operator-owned pending intent before changing instructions.
-Correlate the worker commit using migration_id; never infer rollback from a lost
-response. Init and run must refuse unresolved migrations.
-Test migrations on fixtures or copies, not the operator’s active entities.
+Rate-limit every model request, including reflection continuations. SDK retries
+remain disabled. Allowances reset per invocation. Persist journal events before
+notifying progress observers; bounded stderr progress must not change execution
+or resume behavior when its output stream closes.
 
-Use a minor pre-1.0 version bump for interface changes such as graph-only state.
-Run formal tests and build before implementation commits, then push reviewed work
-and create an annotated milestone tag. Do not create GitHub Releases or archives.
+## Packaging and publishing
 
-## First-run configuration
+Distribution and executable: `bootstrap-graph`; import: `bootstrap_graph`.
+Hatch reads the single version source, `src/bootstrap_graph/__init__.py`, through
+`[tool.hatch.version]`. Use `hatch version` to inspect it and `hatch version patch`
+or `hatch version minor` to update it. Package metadata derives from that source;
+do not add a static version to `pyproject.toml`. Use minor pre-1.0 bumps for
+interface changes. New milestone tags use `bootstrap-graph-v<VERSION>`; the older
+`v0.2.0` tag is a different historical milestone and must not be moved.
 
-Init and a normal run with no entity configuration copy a local
-runtime.example.toml when present, otherwise the bundled default, under the
-entity lock. Init stops after preparing inputs, without active state; run initializes missing
-state and continues into model execution. Preserve
-existing configuration; explicit --config and --resume never create a default.
-Templates remain operator-controlled inputs. Test first-run setup with a scripted
-model so verification does not make paid API calls.
+Bundle templates directly as package data. Do not add root copies, force-include
+mappings, or source-checkout fallbacks. Verify wheel and source installs from an
+empty working directory after packaging changes, including `init` and a mocked
+run. Check built artifacts with Twine and use explicit filenames for uploads.
+The Operator performs PyPI publication. Do not create GitHub Releases or release
+ZIPs. Keep private entities, execution transcripts, and credentials out of commits.
 
-## Terminal progress
-
---verbose attaches a terminal observer to Journal. Persist each event before
-notifying observers; do not build a separate execution path for logging. Keep
-progress bounded, avoid graph and raw response dumps, and send it to stderr.
-A closed progress stream must not interrupt tool execution or change resume
-semantics. Tool durations use the monotonic clock and are included in saved events.
-
-## State location metadata
-
-The worker supplies graph_path from the same resolved revision used to read or
-save the graph. Executor supplies the workspace; Runtime adds the operator-selected
-entity home and current journal directory. Keep these as result metadata, not
-persistent graph content. Recompute paths after relocation and on each invocation.
-Do not resolve worker-owned snapshot paths with Host privileges.
-
-## Packaging and PyPI
-
-Distribution and executable: bootstrap-graph. Python import: bootstrap_graph.
-Version 0.1.0 was the first PyPI release. Earlier Git tags remain as
-pre-publication development history; do not derive the release version from the
-highest historical tag. The explicit version in pyproject.toml is authoritative.
-Use `bootstrap-graph-v<VERSION>` for new release tags: `v0.2.0` already names
-a pre-publication milestone and must not be moved.
-
-src/bootstrap_graph/templates/ contains the authoritative graph.ttl,
-system.ttl, runtime.example.toml, and the fixed bootstrap.md. Hatchling includes
-them directly as package data; do not add root copies, force-include mappings,
-or source-root fallbacks. Working-directory overrides apply to the three starting
-templates, not bootstrap.md.
-
-Keep wheel and source installs usable from an empty working directory. Verify
-both in a clean environment, including CLI init and mocked run without paid calls.
-The user chooses their Python environment; Hatch remains optional development
-tooling and must not become a runtime dependency. Keep worker interpreter and
-credential-filtering tests intact.
-
-Build with Hatchling and check the selected wheel and source archive with Twine.
-Use explicit artifact filenames for publishing. Move superseded local builds out
-of dist/ before the first upload. The operator performs the PyPI upload.
-
-## Connected Host graph
-
-New entities store operator-owned system.ttl. host_graph.py validates its entry,
-instruction set, text literals, and bridge to urn:bootstrap:Process. It prepends a
-fixed bootstrap sentence and passes the graph text through the existing API
-instructions parameter; editable state remains a user message. Never merge the
-graphs or derive authoritative instructions from worker statements, even when they
-use Host IRIs. Automated role tests check transport and file separation, not model
-resistance to conflicting text.
-
-Existing instructions.md files retain their original behavior. The explicit
-adopt-system-graph command validates and atomically installs system.ttl while
-preserving Markdown, editable state, and historical records. Adoption holds the
-entity lock and refuses pending legacy migrations. Resume uses its checkpoint's
-complete original instruction string, including the bootstrap when applicable.
-The original Markdown template is retained only as tests/fixtures/instructions.md
-for compatibility tests and comparison of instruction text.
-
-## Self-prompt reflection
-
-reflect queues a model-authored prompt, not a hidden API request. Keep its native
-function call and matched output in the transcript. Complete all tool outputs
-before appending role messages, preserve prompt/call order, and reject reflection
-combined with finish_cycle. Reflection prompts use the normal request loop,
-input measurement, rate gate, and call allowances. Pauses retain queued prompts;
-fresh cycles discard them along with other transient messages.
-
-reflection_roles is an Operator-owned nonempty allowlist, defaulting to user.
-Expose the same roles in the tool schema and validate them again in the handler.
-A model-authored system/developer message requires explicit opt-in and can affect
-instruction interpretation; it does not grant access to runtime credentials or
-change the spending controls. Log reflection_queued with prompt, role, and source
-call ID. This records an observable message exchange, not internal reasoning.
-
-The reviewed local reflection smoke test completed two fresh cycles in ten API
-calls, with one model-authored user-role self-prompt per cycle followed by a graph
-update. Logs and the final checkpoint retained the originating calls, matched
-acknowledgements, and exact prompts. This verifies the exchange, not a causal
-benefit from message-role changes. Keep raw trial records private under runs/.
-
-The default bootstrap lives in templates/bootstrap.md. Setup creates an
-Operator-owned bootstrap.md in the entity home and compiles that copy before
-system.ttl. Append two newlines between them. There is no current-directory or
-model-tool override for bootstrap selection. Resume uses the original complete
-saved instruction string rather than rereading either input.
-
-init exposes bootstrap.md, system.ttl, initial-graph.ttl, and runtime.toml without
-active state or API calls. run initializes missing state before model execution.
-There is no separate prepare command.
-Keep Operator inputs private and outside worker-writable directories. External
-Process graph reads must stay in the worker. Copy validated worker-returned graph
-text into the Operator seed; do not read --graph paths with Host privileges.
-When state is absent, the Host can read its own initial-graph.ttl and pass its
-text to the worker. read_state_optional checks state under the worker identity;
-never treat damaged or legacy state as missing. A missing starting copy can be
-recovered from an initial revision, but do not fabricate one from developed state.
-Preserve base declarations when exposing an initial graph so source-relative IRIs
-retain their meaning. Seed edits must never replace existing active state.
+Documentation SVGs are generated by `docs/diagrams/render.py`. Commit source and
+images together; change an image's filename when its content changes to avoid
+GitHub caching. The dashed restart arrow represents the Host starting a fresh
+cycle, not a Process graph edge. Include public docs in source distributions.

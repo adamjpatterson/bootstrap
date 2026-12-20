@@ -33,9 +33,6 @@ organize an inquiry? Which effects depend on the relational graph, and which can
 be explained by its procedural text, the fixed instructions, or ordinary use of
 saved information?
 
-The [two-cycle example](handoff-example.md) establishes a working handoff through
-fresh context. It motivates these questions without deciding them.
-
 ## Retained evidence
 
 What should survive a cycle? How does the graph distinguish a historical observation
@@ -191,7 +188,7 @@ question rather than receiving an unexplained external instruction.
 **Hypothesis:** changing the role in which a self-authored prompt is encountered
 may help the model steer subsequent work. Possible contributions include role
 assignment, repetition, the prompt's content, and recognition of self-authorship.
-The initial implementation retains all of these; it does not establish which
+The implementation retains all of these; it does not establish which
 contributes to any observed effect. The editable graph guides when to use the
 tool, while the Host leaves that choice unenforced.
 

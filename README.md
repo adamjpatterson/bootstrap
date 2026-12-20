@@ -34,19 +34,19 @@ Bootstrap Graph represents both **instructions** and **data** as a connected gra
 
 **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)**: the initial prompt directing the model to enter the **Host graph** at `host:Bootstrap`.
 
-**[Host instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/host-graph.md)**: **Operator-controlled** instructions supplied through the API’s `instructions` field, comprising the **Bootstrap instructions** and the **Host graph**.
+**[Host instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#host-and-process-instructions)**: **Operator-controlled** instructions supplied through the API’s `instructions` field, comprising the **Bootstrap instructions** and the **Host graph**.
 
 **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**: an LLM-editable graph containing its procedures, knowledge, goals, and retained state.
 
-**[Entity](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/usage.md#create-another-entity)**: one **Process graph**, its saved revisions, **Host instructions**, and associated files and execution records. Each entity has its own directory.
+**[Entity](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#entity-files)**: one **Process graph**, its saved revisions, **Host instructions**, and associated files and execution records. Each entity has its own directory.
 
-**[Cycle](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/usage.md#host-execution-cycle)**: starts when the **Host** supplies fresh context containing the **Host instructions**, tool definitions and **Process graph**. It ends when the model calls `finish_cycle` and can include several API requests and tool calls.
+**[Cycle](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#host-execution-cycle)**: starts when the **Host** supplies fresh context containing the **Host instructions**, tool definitions and **Process graph**. It ends when the model calls `finish_cycle` and can include several API requests and tool calls.
 
 ## How it works
 
 The Graph contains nodes that define operations and nodes that store state. The initial set-up instructs the LLM to enter the graph at `q:Bootstrap`, where it follows the graph’s procedures and relationships. The initial graph sends each action result through `q:Reflect`, where the LLM chooses another action or preservation of findings and process revisions.
 
-Changes to the graph allow the LLM to shape its next cycle. The Host starts each new cycle with fresh context containing the saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl), alongside fixed system [instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl) and tool [definitions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/tools.md). The preceding conversation and tool results are omitted.
+Changes to the graph allow the LLM to shape its next cycle. The Host starts each new cycle with fresh context containing the saved [graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl), alongside fixed system [instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl) and tool [definitions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools). The preceding conversation and tool results are omitted.
 
 ### The initial graph workflow (Process instructions)
 
@@ -76,7 +76,7 @@ permit; it is not a relationship in the graph.
 | Part                                                                                                                                                      | Who controls it? | Purpose                                                         |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
 | [Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)                                      | Model            | Procedures, relationships, retained knowledge, and pending work |
-| [Host instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/host-graph.md) and [tools](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/tools.md) | Operator         | Explain the execution framework and available actions           |
+| [Host instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#host-and-process-instructions) and [tools](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools) | Operator         | Explain the execution framework and available actions           |
 | [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml)                           | Operator         | Model selection, execution identity, and call limits            |
 
 ### Host instructions
@@ -91,7 +91,14 @@ but their contents are not automatically included in the next context.
 
 ## Try it
 
-Requires Linux, Bash, Python 3.11+, and an OpenAI API key for model execution.
+### Requirements
+
+- Linux
+- Python 3.11+
+- an OpenAI API key
+
+### Install Bootstrap Graph
+
 Install into your chosen Python environment, such as conda or venv:
 
 ```bash
@@ -104,15 +111,20 @@ environment active.
 ### Initialize the inputs
 
 ```bash
-bootstrap-graph init --local
+bootstrap-graph init --local --home .bootstrap
 ```
 
-`init` creates the Operator inputs in `.bootstrap/`: `bootstrap.md`, `system.ttl`,
-`initial-graph.ttl`, and `runtime.toml`. It preserves existing files and does not
+`init` creates the following Operator inputs in `.bootstrap/`:
+- `bootstrap.md`
+- `system.ttl`
+- `initial-graph.ttl`
+- `runtime.toml`
+
+It preserves existing files and does not
 create active Process state or make API calls. No API key is needed for this step.
 
 Review and edit these files before running. Set the model and call limits in
-`runtime.toml`; the [configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/configuration.md)
+`runtime.toml`; the [configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#configuration)
 explains the settings. To choose a starting inquiry, edit `q:Purpose` in
 `initial-graph.ttl`.
 
@@ -121,7 +133,7 @@ explains the settings. To choose a starting inquiry, edit `q:Purpose` in
 Set `OPENAI_API_KEY` in your terminal environment, then run:
 
 ```bash
-bootstrap-graph run --local
+bootstrap-graph run --local --home .bootstrap
 ```
 
 `run` initializes missing Process state from the starting graph and begins making
@@ -165,7 +177,7 @@ current Process graph is `state/current/graph.ttl`. Host instruction edits apply
 when starting a new invocation; paused runs retain their original instructions.
 
 For an older entity that stores a separate editable bootstrap command, follow
-the explicit [migration procedure](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/usage.md#migrate-an-existing-entity) before running it.
+the explicit [migration procedure](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#migrate) before running it.
 
 For an existing entity, read `state/current/graph.ttl` to see its current process
 and knowledge. The model normally saves changes through `update_state`, which
@@ -173,15 +185,9 @@ preserves prior revisions and activates each saved graph atomically.
 
 ## Read more
 
-- [Using Bootstrap Graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/usage.md): configuration, multiple entities, tools,
-  inspecting runs, and resuming a paused cycle.
-- [Host instruction graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/host-graph.md): connected graphs, instruction priority, and explicit adoption.
-- [Configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/configuration.md): settings, defaults, and limits.
-- [Two-cycle example](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/handoff-example.md): what the model created and how a
-  fresh cycle used it.
+- [Operator reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md): commands, arguments, configuration, tools, and execution behavior.
 - [Research questions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/research.md): what continued graph revision might enable.
-- [Separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md): Host and worker ownership.
-- [Development](https://github.com/adamjpatterson/bootstrap-graph/blob/main/MAINTENANCE.md): environment, tests, builds, and implementation guidance.
+- [Separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md): installation, ownership, configuration, and permission checks.
 
 ## Explore the graph
 
