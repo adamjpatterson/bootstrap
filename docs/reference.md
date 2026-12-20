@@ -105,8 +105,16 @@ Queued messages and the panel's conversation display remain in memory while
 the panel is open; they do not survive a Host restart. Delivered messages and
 human answers are recorded in the invocation's private execution records.
 
-The **Activity** view shows recent live events as a table. You can expand a row
-to inspect its fields, or select a saved invocation to view its latest events.
+The **Activity** view follows the current run automatically, or shows the most
+recent run when the instance is idle. You can select an earlier run from the
+**Run** list to load its events immediately. That selection stays in place when
+a new run starts; choose **Current run** to follow new activity again. Each saved
+run is listed with its local date, time, and status.
+
+You can expand a table row to inspect its fields. When the selected run is paused,
+**Resume this run** restores its saved conversation and completed tool results.
+The button is unavailable while another run is active. **Start fresh cycle**
+instead starts from the current saved graph with fresh context.
 You can drag the right edge of any column header to resize it. With a resize
 handle focused, Left/Right adjusts its width and Home selects its minimum width.
 Double-click a handle to restore that column's default. Time starts at 120 px,
@@ -115,8 +123,7 @@ be widened to make room for longer content. Browser storage remembers your
 choices across updates and reloads. A wider table scrolls inside Activity.
 Expanded event details stay open when live rows arrive.
 
-The table displays up to 500 rows; the live buffer holds up to 1,000 events, and
-saved-event loading reads the last 2 MB of the chosen journal. These display
+The table displays up to 500 rows and reads the last 2 MB of the selected journal. These display
 limits do not truncate or remove the execution records on disk.
 
 ### Pausing and shutdown

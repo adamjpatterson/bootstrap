@@ -268,3 +268,19 @@ rebuild, Twine validation, and documentation checks passed.
 Synthetic Chrome checks exercised send/request/reply/continue, reply links, the
 shared composer, retained late drafts, and pause/resume without duplicate sends.
 No paid model calls were used for these checks.
+
+## Activity navigation
+
+Activity reads the selected invocation journal, avoiding a mixture of events from
+successive runs. An empty selector value follows the newest run; explicit paths
+remain selected across new runs. A removed archive stays visibly unavailable
+rather than silently returning to live activity. Guard asynchronous responses
+against changed selections and instance switches. Do not rebuild an unchanged
+selector during polling. Resume visibility uses the existing paused checkpoint
+flag; full resume validation remains in the Host.
+
+On 2026-12-20, all 246 Python tests passed in the checkout and a clean wheel
+installation, including the optional Node navigation checks. Package builds,
+source archive rebuild, Twine validation, and documentation checks passed. A synthetic Chrome check covered empty, current/live, earlier selection,
+pause/resume, stable history during a new invocation, browser reload, table
+resizing, and contained scrolling. No paid calls were made.

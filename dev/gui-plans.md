@@ -10,6 +10,9 @@ Use [GUI terminology](gui-terminology.md) when discussing interface areas.
    instance identity and status remain near the top.
 3. **Human communication tools — complete:** implemented and verified;
    see the agreed continuation and identity rules below.
+4. **Further GUI refinement — next:** refine the interface through practical use
+   before rewriting the README around it.
+5. **GUI-first README — agreed, deferred:** follow the onboarding outline below.
 
 ## Instance footer
 
@@ -68,7 +71,8 @@ Status: implemented and verified.
 ### Outcome
 
 Activity columns have comfortable default spacing and can be resized without
-changing event collection or the surrounding application layout. Keep Show live.
+changing event collection or the surrounding application layout. Activity navigation
+is now governed by Simplify Activity Navigation below.
 
 ### Steps
 
@@ -87,8 +91,39 @@ changing event collection or the surrounding application layout. Keep Show live.
    is unavailable or saved values are invalid.
 5. **Verify behavior.** Check mouse and keyboard resizing, minimum widths,
    narrow workspaces, expanded multiline details, live updates, saved events,
-   and browser reloads. Confirm event collection and Show live still work.
+   and browser reloads. Confirm event collection and run selection still work.
    Run the relevant regression tests and package checks.
 6. **Document and commit.** Update GUI terminology and reference guidance as
    needed. Keep verification observations in MAINTENANCE.md. Commit reviewed
    changes and push; retain the unpublished 0.3.0 version for this refinement.
+
+## GUI-first documentation
+
+Status: agreed; defer the README rewrite while GUI refinement continues.
+
+Make the README introduce and explain the GUI workflow:
+
+1. Install Bootstrap Graph and set the API key.
+2. Launch the panel with `bootstrap-graph --serve`.
+3. Initialize an instance, review Configuration, and start it.
+4. Exchange messages and inspect the graph and activity.
+
+Keep installation and the GUI launch command in the README. Put detailed CLI
+workflows, command arguments, and configuration settings in `docs/reference.md`,
+with a clear README link for terminal and automation users. Preserve the README's
+human-friendly voice and align instructions with the actual interface labels.
+
+## Plan: Simplify Activity Navigation
+
+Status: implemented and verified.
+
+Activity follows the current run by default and shows the latest run when idle.
+A single Run selector loads historical events directly; historical selections
+remain fixed as new runs start. Labels show local timestamps and run status.
+Resume this run appears only for a paused selection and remains disabled while
+another run is active. Logging, checkpoint validation, and the fresh-cycle
+boundary are unchanged. Column resizing and expandable details remain in place.
+
+Check initial idle state, live arrival, history selection, new runs, removed
+archives, stale HTTP responses, pause/resume, and table geometry. Public guidance
+belongs in the reference; keep verification observations in MAINTENANCE.md.
