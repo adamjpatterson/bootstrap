@@ -38,7 +38,7 @@ Bootstrap Graph represents both **instructions** and **data** as a connected gra
 
 **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**: an LLM-editable graph containing its procedures, knowledge, goals, and retained state.
 
-**[Entity](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#entity-files)**: one **Process graph**, its saved revisions, **Host instructions**, and associated files and execution records. Each entity has its own directory.
+**[Instance](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#instance-files)**: one **Process graph**, its saved revisions, **Host instructions**, and associated files and execution records. Each instance has its own directory.
 
 **[Cycle](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#host-execution-cycle)**: starts when the **Host** supplies fresh context containing the **Host instructions**, tool definitions and **Process graph**. It ends when the model calls `finish_cycle` and can include several API requests and tool calls.
 
@@ -118,7 +118,7 @@ bootstrap-graph init --local --home .bootstrap
 
 - `bootstrap.md` - Instructions for entering the Host graph.
 - `system.ttl` - Host graph containing the Operator-controlled instructions.
-- `initial-graph.ttl` - Starting Process graph used to initialize the entity’s active state.
+- `initial-graph.ttl` - Starting Process graph used to initialize the instance’s active state.
 - `runtime.toml` - Host configuration, including the model, worker account, and call limits.
 
 It preserves existing files and does not
@@ -129,7 +129,7 @@ Review and edit these files before running. Set the model and call limits in
 explains the settings. To choose a starting inquiry, edit `q:Purpose` in
 `initial-graph.ttl`.
 
-### Run the entity
+### Run the instance
 
 Set `OPENAI_API_KEY` in your terminal environment, then run:
 
@@ -154,10 +154,10 @@ keeps worker tools apart from Host credentials and call controls. The module for
 
 ## Where everything lives
 
-The default entity home is `.bootstrap/`. Choose another with `--home`.
+The default instance home is `.bootstrap/`. Choose another with `--home`.
 
 `init` creates the four input files. The remaining directories are created when
-the entity runs. State, workspace, and record locations can be overridden.
+the instance runs. State, workspace, and record locations can be overridden.
 
 ```text
 .bootstrap/
@@ -175,15 +175,15 @@ the entity runs. State, workspace, and record locations can be overridden.
 ```
 
 The application bundles **starting templates**, then preserves the Operator's
-entity-local copies. Editing a bundled template does not overwrite an existing
+instance-local copies. Editing a bundled template does not overwrite an existing
 input. Editing `initial-graph.ttl` does not replace active state; the
 current Process graph is `state/current/graph.ttl`. Host instruction edits apply
 when starting a new invocation; paused runs retain their original instructions.
 
-For an older entity that stores a separate editable bootstrap command, follow
+For an older instance that stores a separate editable bootstrap command, follow
 the explicit [migration procedure](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#migrate) before running it.
 
-For an existing entity, read `state/current/graph.ttl` to see its current process
+For an existing instance, read `state/current/graph.ttl` to see its current process
 and knowledge. The model normally saves changes through `update_state`, which
 preserves prior revisions and activates each saved graph atomically.
 
@@ -196,7 +196,7 @@ preserves prior revisions and activates each saved graph atomically.
 ## Explore the graph
 
 Use [Turtle Explorer](https://github.com/adamjpatterson/ttl-explorer) to visualize
-and explore an entity’s `state/current/graph.ttl` file. See its README for
+and explore an instance’s `state/current/graph.ttl` file. See its README for
 installation and usage.
 
 ## Security

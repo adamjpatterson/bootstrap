@@ -5,7 +5,7 @@ setup, the Host runs as root and uses `/usr/bin/runuser` to launch model-control
 operations under an unprivileged worker. They share a protected Python installation;
 no separate worker service is required.
 
-Use a disposable entity first. User separation does not restrict network access
+Use a disposable instance first. User separation does not restrict network access
 or other files readable by the worker. A container can enclose the application to
 limit access to personal files; it is not an application dependency.
 
@@ -14,7 +14,7 @@ limit access to personal files; it is not an application dependency.
 | Location | Owner | Worker access |
 | --- | --- | --- |
 | Installed runtime and Python environment | Operator | Read/execute as needed; no writes |
-| Entity home directory | Operator | Traverse; no writes |
+| Instance home directory | Operator | Traverse; no writes |
 | `runtime.toml`, `bootstrap.md`, `system.ttl`, `initial-graph.ttl` (or legacy `instructions.md`) | Operator | No writes |
 | `records/`, `.runtime.lock`, and `.migration.json` | Operator | No writes; records should be private |
 | `state/` | Worker | Read/write |
@@ -26,7 +26,7 @@ Keep these Operator inputs in a directory the worker cannot modify. A prepared
 worker for validation and state creation. External `--graph` sources are read by
 the worker, never through privileged Host file reads.
 
-Set `worker_user` in the entity's configuration to the unprivileged account.
+Set `worker_user` in the instance's configuration to the unprivileged account.
 Precreate its state and workspace directories with worker ownership, and give the
 worker traversal access through the parent directories. Keep runtime code and its
 interpreter environment outside worker-writable locations; an editable installation
@@ -183,7 +183,7 @@ security audit. Investigate failures before supplying real credentials. Existing
 directories retain their permissions; creating them with `exist_ok=True` does not
 repair an incorrect mode.
 
-## Run the entity
+## Run the instance
 
 With `OPENAI_API_KEY` exported in your operator shell:
 
@@ -199,6 +199,6 @@ preserving the credential variable. Do not put the key in
 command arguments or worker-readable files. The Host receives it; the worker's
 allowlisted environment excludes it. This command makes paid API calls.
 
-The current graph is under the entity's `state/current/`. Records go to the
+The current graph is under the instance's `state/current/`. Records go to the
 Host-only log directory. Inspect protected artifacts using sudo rather than
 loosening permissions. Tool results remain available within the current cycle.

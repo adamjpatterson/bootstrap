@@ -11,7 +11,7 @@ from bootstrap_graph.cli import instruction_text, main
 from bootstrap_graph.executor import Executor
 from bootstrap_graph.host_graph import HOST, PROCESS, bootstrap_text, compile_host_graph
 from bootstrap_graph.tools import TOOLS
-from graph_fixture import initialize_entity
+from graph_fixture import initialize_instance
 from test_runtime import ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -108,7 +108,7 @@ class HostGraphCLITests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.home = self.root/'entity'
+        self.home = self.root/'instance'
 
     def invoke(self, command, *options, model=None):
         output = io.StringIO()
@@ -119,7 +119,7 @@ class HostGraphCLITests(unittest.TestCase):
             code = main([command, '--local', '--home', str(self.home), *options])
         return code, output.getvalue()
 
-    def test_local_host_template_and_saved_entity_take_precedence(self):
+    def test_local_host_template_and_saved_instance_take_precedence(self):
         text = SYSTEM.read_text().replace('Each cycle, develop', 'For this inquiry, develop')
         (self.root/'system.ttl').write_text(text)
         (self.root/'instructions.md').write_text('unused local legacy')
@@ -130,9 +130,9 @@ class HostGraphCLITests(unittest.TestCase):
         self.assertEqual(self.invoke('init')[0], 0)
         self.assertEqual((self.home/'system.ttl').read_text(), text)
 
-    def test_legacy_entity_is_preserved_until_explicit_adoption(self):
+    def test_legacy_instance_is_preserved_until_explicit_adoption(self):
         self.assertEqual(self.invoke('init', '--instructions', str(LEGACY))[0], 0)
-        initialize_entity(self.home)
+        initialize_instance(self.home)
         state = (self.home/'state/current').readlink()
         old = (self.home/'instructions.md').read_bytes()
         self.assertEqual(self.invoke('init')[0], 0)
@@ -146,7 +146,7 @@ class HostGraphCLITests(unittest.TestCase):
 
     def test_failed_adoption_keeps_graph_and_instructions(self):
         self.assertEqual(self.invoke('init')[0], 0)
-        initialize_entity(self.home)
+        initialize_instance(self.home)
         before = (self.home/'system.ttl').read_bytes()
         state = (self.home/'state/current').readlink()
         broken = self.root/'broken.ttl'
@@ -158,7 +158,7 @@ class HostGraphCLITests(unittest.TestCase):
         self.assertEqual((self.home/'state/current').readlink(), state)
         self.assertEqual(self.invoke('adopt-system-graph')[0], 0)
 
-    def test_adoption_requires_existing_state_and_respects_entity_lock(self):
+    def test_adoption_requires_existing_state_and_respects_instance_lock(self):
         import fcntl
 
         self.assertEqual(self.invoke('adopt-system-graph')[0], 1)
@@ -184,7 +184,7 @@ class HostGraphCLITests(unittest.TestCase):
 
     def test_edited_host_iris_remain_in_user_data_and_do_not_change_api_instructions(self):
         self.assertEqual(self.invoke('init')[0], 0)
-        initialize_entity(self.home)
+        initialize_instance(self.home)
         (self.home/'runtime.toml').write_text('model="test-model"\n[limits]\nmax_cycles=2\nmin_call_interval=0\n')
         executor = Executor(self.home/'work', self.home/'state', local=True)
         state = executor.call('read_state')

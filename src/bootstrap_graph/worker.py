@@ -66,7 +66,7 @@ def load_state(current):
     revision = current.resolve(strict=True)
     metadata = json.loads((revision / "metadata.json").read_text(encoding="utf-8"))
     if metadata.get("format_version") != 2:
-        raise ValueError("Legacy entity: use the explicit migrate command before running")
+        raise ValueError("Legacy instance: use the explicit migrate command before running")
     return validate({**metadata, "graph": (revision / "graph.ttl").read_text(encoding="utf-8"),
                      "locations": {"graph_path": str(revision / "graph.ttl")}})
 
@@ -143,7 +143,7 @@ def state_action(request):
             revision = current.resolve(strict=True)
             metadata = json.loads((revision / "metadata.json").read_text(encoding="utf-8"))
             if metadata.get("format_version") == 2:
-                raise ValueError("Entity already uses graph-only state")
+                raise ValueError("Instance already uses graph-only state")
             if metadata.get("format_version") not in (None, 1):
                 raise ValueError("Unsupported legacy state format")
             if metadata["revision"] != request["expected_revision"]:

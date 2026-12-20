@@ -9,7 +9,7 @@ from unittest.mock import patch
 from rdflib import Graph, URIRef
 from bootstrap_graph.cli import main, parser
 from bootstrap_graph.executor import Executor
-from graph_fixture import initialize_entity, process_graph
+from graph_fixture import initialize_instance, process_graph
 from test_runtime import ScriptedModel, finish, response
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +22,7 @@ class OperatorInputTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.home = self.root/'entity'
+        self.home = self.root/'instance'
 
     def invoke(self, command, *options, model=None, key=True):
         output = io.StringIO()
@@ -77,7 +77,7 @@ class OperatorInputTests(unittest.TestCase):
 
     def test_editing_seed_does_not_reset_or_block_active_state(self):
         self.assertEqual(self.invoke('init')[0],0)
-        initialize_entity(self.home)
+        initialize_instance(self.home)
         current=(self.home/'state/current').readlink()
         (self.home/'initial-graph.ttl').write_text('invalid unused seed')
         self.assertEqual(self.invoke('run','--graph',str(self.root/'missing'),model=ScriptedModel([response(finish(False))]))[0],0)
@@ -99,7 +99,7 @@ class OperatorInputTests(unittest.TestCase):
             code,output,_=self.invoke('init','--graph',str(source))
         self.assertEqual(code,0,output)
         source.unlink()
-        initialize_entity(self.home)
+        initialize_instance(self.home)
         graph=Graph().parse(self.home/'state/current/graph.ttl',format='turtle')
         self.assertIn((URIRef('urn:item'),URIRef('urn:source'),URIRef((self.root/'materials/doc.txt').as_uri())),graph)
 
@@ -120,7 +120,7 @@ class OperatorInputTests(unittest.TestCase):
 
     def test_missing_seed_is_not_reconstructed_from_a_developed_graph(self):
         self.assertEqual(self.invoke('init')[0],0)
-        initialize_entity(self.home)
+        initialize_instance(self.home)
         executor=Executor(self.home/'work',self.home/'state',local=True)
         current=executor.call('read_state')
         revised=executor.call('update_state',{'expected_revision':current['revision'],
@@ -133,7 +133,7 @@ class OperatorInputTests(unittest.TestCase):
 
     def test_init_preserves_existing_inputs_and_active_state(self):
         self.assertEqual(self.invoke('init')[0],0)
-        initialize_entity(self.home)
+        initialize_instance(self.home)
         inputs=('bootstrap.md','system.ttl','initial-graph.ttl','runtime.toml')
         before={name:(self.home/name).read_bytes() for name in inputs}
         current=(self.home/'state/current').readlink()
@@ -146,7 +146,7 @@ class OperatorInputTests(unittest.TestCase):
 
     def test_damaged_state_is_not_treated_as_uninitialized(self):
         self.assertEqual(self.invoke('init')[0],0)
-        initialize_entity(self.home)
+        initialize_instance(self.home)
         current=self.home/'state/current'
         current.unlink()
         current.symlink_to('revisions/missing')
@@ -175,7 +175,7 @@ class OperatorInputTests(unittest.TestCase):
         self.assertEqual(code,0,output)
         self.assertEqual(captured,[original])
 
-    def test_empty_or_broken_entity_bootstrap_is_not_replaced(self):
+    def test_empty_or_broken_instance_bootstrap_is_not_replaced(self):
         self.assertEqual(self.invoke('init')[0],0)
         (self.home/'bootstrap.md').write_text(' \n')
         self.assertEqual(self.invoke('init')[0],1)

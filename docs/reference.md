@@ -31,7 +31,7 @@ model requests and do not require an API key or configured model.
 | `run` | Initialize missing Process state and start model execution, or explicitly resume a supported pause |
 | `inspect` | Print the current saved Process graph and revision metadata as JSON |
 | `migrate` | Explicitly convert legacy state with an editable bootstrap command to graph-only state |
-| `adopt-system-graph` | Install graph-form Host instructions for an existing graph-only entity |
+| `adopt-system-graph` | Install graph-form Host instructions for an existing graph-only instance |
 
 ### `init`
 
@@ -43,7 +43,7 @@ Creates missing Operator inputs: `bootstrap.md`, `system.ttl`,
 `initial-graph.ttl`, and `runtime.toml`. Existing files are preserved. An explicit
 `--config` is read directly instead of copying a configuration into the home.
 This command does not create active Process state, call the model, or require an
-API key. See [entity files](#entity-files) for each input's role.
+API key. See [instance files](#instance-files) for each input's role.
 
 Edit the inputs before the first `run`. In particular, set the model and limits
 in `runtime.toml` and choose a purpose through `q:Purpose` in `initial-graph.ttl`.
@@ -55,7 +55,7 @@ instructions. Existing starting copies are not overwritten.
 A different home creates independent inputs and later state:
 
 ```bash
-bootstrap-graph init --local --home .entities/inquiry-01
+bootstrap-graph init --local --home .instances/inquiry-01
 ```
 
 ### `run`
@@ -100,10 +100,10 @@ alternate state directory; `--workspace` affects its returned workspace metadata
 ### `migrate`
 
 Required options: `--entry-point` and `--instructions`. This command is for the
-older state format, not for a new entity or routine graph updates.
+older state format, not for a new instance or routine graph updates.
 
-Older entities used a separate editable bootstrap command. They require explicit
-migration; normal `init` or `run` commands do not convert them. Back up the entity
+Older instances used a separate editable bootstrap command. They require explicit
+migration; normal `init` or `run` commands do not convert them. Back up the instance
 home first, preserving symlinks, and review its current graph and old bootstrap
 command. Move any instructions that should survive from that command into graph
 procedures before migration. Choose an entry operation already declared in the
@@ -115,7 +115,7 @@ graph-only execution, incorporating any Operator-specific requirements. The
 previous wording as a reference. Then run:
 
 ```bash
-bootstrap-graph migrate --local --home .entities/inquiry-01 \
+bootstrap-graph migrate --local --home .instances/inquiry-01 \
   --entry-point urn:bootstrap:Bootstrap --instructions instructions.md
 ```
 
@@ -134,7 +134,7 @@ the Host leaves execution blocked for inspection. Do not delete the pending file
 to bypass recovery.
 
 The old editable bootstrap files inside saved revisions are distinct from the
-Operator-owned `bootstrap.md` in the entity home. Migration makes no API calls.
+Operator-owned `bootstrap.md` in the instance home. Migration makes no API calls.
 Resume of an older paused transcript is rejected;
 use the older Host version to finish it, or migrate and start fresh. Do not copy
 old tool-call history into a new graph-only cycle.
@@ -147,7 +147,7 @@ Host graph does not migrate the editable state format or revise its process.
 ### `adopt-system-graph`
 
 ```bash
-bootstrap-graph adopt-system-graph --local --home .entities/inquiry-01 \
+bootstrap-graph adopt-system-graph --local --home .instances/inquiry-01 \
   --system-graph /path/to/system.ttl
 ```
 
@@ -171,7 +171,7 @@ The rejected combinations listed below are errors.
 | Argument | Default | Effect and relevant commands |
 | --- | --- | --- |
 | `-h`, `--help` | Not set | Show command usage and available options, then exit |
-| `--home PATH` | `.bootstrap` | Entity home; all commands |
+| `--home PATH` | `.bootstrap` | Instance home; all commands |
 | `--config PATH` | `<home>/runtime.toml` | Select an Operator configuration file directly; all commands; explicit files must exist and are not copied |
 | `--local` | Not set | Run worker operations as the current user; refuses root and cannot be combined with configured `worker_user` |
 | `--graph PATH` | See [starting graph selection](#starting-graph-selection) | External initial Process graph; `init` uses it only when the starting copy is missing, and `run` only when active state is absent; read as the worker |
@@ -196,16 +196,16 @@ root Host are required.
 Command-line paths resolve from the invocation's working directory. Configured
 `workspace` and `log_dir` paths resolve from the selected configuration file's
 directory. Thus `workspace = "work"` in `/tmp/settings.toml` selects `/tmp/work`,
-even if the entity home is elsewhere. CLI `--workspace` and `--log-dir` override
+even if the instance home is elsewhere. CLI `--workspace` and `--log-dir` override
 their configured values. `--state-dir` overrides the normal home-relative state
 location and must be selected again on later invocations that use that state.
 
 For example:
 
 ```bash
-bootstrap-graph init --local --home .entities/another \
+bootstrap-graph init --local --home .instances/another \
   --system-graph system.ttl --graph graph.ttl
-bootstrap-graph run --local --home .entities/another --workspace /path/to/project
+bootstrap-graph run --local --home .instances/another --workspace /path/to/project
 ```
 
 ### Starting graph selection
@@ -224,9 +224,9 @@ using another source.
 ### Instruction selection
 
 An explicit `--system-graph` or `--instructions` selects that source for the
-invocation; a missing entity copy is created, but an existing one is not replaced.
+invocation; a missing instance copy is created, but an existing one is not replaced.
 Without an explicit source, an existing home `system.ttl` wins over legacy
-`instructions.md`. New entities otherwise use a local `system.ttl`, then a local
+`instructions.md`. New instances otherwise use a local `system.ttl`, then a local
 legacy `instructions.md`, then the bundled `system.ttl`.
 
 Graph-form instructions use the home's `bootstrap.md`; a missing copy is created
@@ -236,7 +236,7 @@ of an existing Host graph. See [Host and Process instructions](#host-and-process
 
 ## Configuration
 
-Each entity normally uses `<home>/runtime.toml`. `init` and a first normal `run`
+Each instance normally uses `<home>/runtime.toml`. `init` and a first normal `run`
 copy a local `runtime.example.toml` if available, otherwise the packaged default,
 when configuration is missing. An explicit `--config` is used directly and must
 exist. Resume requires an existing configuration rather than creating one.
@@ -298,7 +298,7 @@ Model-specific API options remain subject to provider validation.
 ### When changes take effect
 
 Configuration and Host instructions are read for an invocation, not reloaded
-between calls or cycles. Editing entity files affects later fresh invocations.
+between calls or cycles. Editing instance files affects later fresh invocations.
 Editing installed defaults affects future copies, not existing inputs. Resume
 uses its original instruction string and conversation, while current configuration
 controls subsequent requests and tools.
@@ -366,12 +366,12 @@ These fields are supplied during a CLI run:
 | --- | --- | --- |
 | `graph_path` | string | Absolute path to the exact saved revision file matching `graph` |
 | `workspace` | string | Absolute path to the directory where shell commands start |
-| `entity_home` | string or null | Absolute path to the entity’s home; `null` when embedding the Host without supplying an entity home |
+| `instance_home` | string or null | Absolute path to the instance’s home; `null` when embedding the Host without supplying an instance home |
 | `records_directory` | string | Absolute path to the current invocation’s event and checkpoint directory |
 
 Use `graph_path` to inspect this snapshot rather than searching for it or reading
 a starting template. Later updates create different files; the returned path still
-identifies the original snapshot. Locations are recomputed after moving an entity
+identifies the original snapshot. Locations are recomputed after moving an instance
 and for each invocation. Worker access permissions still apply to these paths.
 
 ### `read_state`
@@ -659,10 +659,10 @@ cycle. See [completed and paused cycles](#completed-and-paused-cycles).
 
 ## Execution behavior
 
-### Entity files
+### Instance files
 
 A home groups the Operator inputs, model-owned state, workspace, and records.
-Separate homes represent separate entities.
+Separate homes represent separate instances.
 
 | Packaged default | Operator copy | Purpose |
 | --- | --- | --- |
@@ -692,7 +692,7 @@ receives fresh context containing the saved graph rather than the old transcript
 The dashed arrow is a Host restart, not an edge in the Process graph. The model
 interprets the graph's procedures; the Host does not enforce their traversal.
 The starting `Act → Reflect` loop can lead to another action or preservation;
-Preserve can continue work or finish. Saved entities retain their own procedures
+Preserve can continue work or finish. Saved instances retain their own procedures
 when application defaults change.
 
 ### Host and Process instructions

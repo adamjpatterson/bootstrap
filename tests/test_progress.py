@@ -105,7 +105,7 @@ class ProgressTests(unittest.TestCase):
 class ProgressCLITests(unittest.TestCase):
     def test_closed_verbose_stream_preserves_response_and_cycle_completion(self):
         with tempfile.TemporaryDirectory() as temp:
-            home = Path(temp) / "entity"
+            home = Path(temp) / "instance"
             home.mkdir()
             (home / "runtime.toml").write_text('model="test-model"\n[limits]\nmin_call_interval=0\n')
             stdout, stderr = io.StringIO(), io.StringIO()

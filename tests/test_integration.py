@@ -17,7 +17,7 @@ from bootstrap_graph.human import ask_human
 from bootstrap_graph.host_graph import compile_host_graph
 from bootstrap_graph.runtime import Journal, Limits, OpenAIModel, Runtime
 from bootstrap_graph.worker import parse_graph
-from graph_fixture import initialize_entity, process_graph
+from graph_fixture import initialize_instance, process_graph
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT/'src/bootstrap_graph/templates'
@@ -91,12 +91,12 @@ class IntegrationTests(unittest.TestCase):
 
     def test_init_prepares_inputs_and_inspect_reads_explicitly_created_state(self):
         with tempfile.TemporaryDirectory() as temp:
-            args = ['--local', '--home', str(Path(temp)/'entity'), '--workspace', str(ROOT), '--state-dir', str(Path(temp)/'state')]
+            args = ['--local', '--home', str(Path(temp)/'instance'), '--workspace', str(ROOT), '--state-dir', str(Path(temp)/'state')]
             output = io.StringIO()
             with patch('sys.stdout', output):
                 self.assertEqual(main(['init', *args]), 0)
                 self.assertFalse((Path(temp)/'state/current').exists())
-                initialize_entity(Path(temp)/'entity', workspace=ROOT, state_dir=Path(temp)/'state')
+                initialize_instance(Path(temp)/'instance', workspace=ROOT, state_dir=Path(temp)/'state')
                 output.seek(0); output.truncate()
                 self.assertEqual(main(['inspect', *args]), 0)
             state = json.loads(output.getvalue())

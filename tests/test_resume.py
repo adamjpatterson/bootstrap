@@ -113,7 +113,7 @@ class ResumeTests(unittest.TestCase):
         with patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}), \
              patch('bootstrap_graph.cli.OpenAIModel', return_value=model), patch('sys.stdout', io.StringIO()), \
              patch('sys.stderr', io.StringIO()):
-            code = main(['run', '--local', '--home', str(work/'entity'), '--workspace', str(work), '--state-dir', str(work/'state'),
+            code = main(['run', '--local', '--home', str(work/'instance'), '--workspace', str(work), '--state-dir', str(work/'state'),
                          '--config', str(config), '--resume', str(old.directory),
                          '--log-dir', str(self.root/'new-logs')])
         self.assertEqual(code, 0)

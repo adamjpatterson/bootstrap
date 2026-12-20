@@ -14,4 +14,4 @@ under the worker identity; never execute worker-controlled code as root.
 Use an isolated Python environment. Test and build implementation changes before
 committing. Local commits are authorized; keep them focused and verify the remote
 before pushing. Run paid tests only with an Operator-configured model and supplied
-credential. Never print credentials or commit private entity data.
+credential. Never print credentials or commit private instance data.

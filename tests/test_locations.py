@@ -22,7 +22,7 @@ class LocationTests(unittest.TestCase):
     def test_state_tools_report_exact_snapshots_and_custom_invocation_locations(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
-            home=root/'entity'
+            home=root/'instance'
             home.mkdir()
             (home/'runtime.toml').write_text('model="test-model"\n[limits]\nmin_call_interval=0\n')
             class Model:
@@ -51,9 +51,9 @@ class LocationTests(unittest.TestCase):
             states=[json.loads(model.requests[i][-1]['output'])['result'] for i in (1,2)]
             for state in states:
                 locations=state['locations']
-                self.assertEqual(set(locations),{'graph_path','workspace','entity_home','records_directory'})
+                self.assertEqual(set(locations),{'graph_path','workspace','instance_home','records_directory'})
                 self.assertEqual(locations['workspace'],str(root/'task-files'))
-                self.assertEqual(locations['entity_home'],str(home))
+                self.assertEqual(locations['instance_home'],str(home))
                 self.assertEqual(locations['records_directory'],final['records'])
                 self.assertEqual(Path(final['records']).parent,root/'records-elsewhere')
                 graph=Path(locations['graph_path'])

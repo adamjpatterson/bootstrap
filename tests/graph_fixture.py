@@ -9,7 +9,7 @@ q:Process q:entryPoint <{entry}> .
 '''
 
 
-def initialize_entity(home, workspace=None, state_dir=None):
+def initialize_instance(home, workspace=None, state_dir=None):
     """Create active state explicitly for tests whose subject is already running."""
     from pathlib import Path
     from bootstrap_graph.cli import initialize_state

@@ -1,4 +1,4 @@
-"""Command-line entry point for entity homes and model execution."""
+"""Command-line entry point for instance homes and model execution."""
 import argparse
 import fcntl
 import json
@@ -26,8 +26,8 @@ def absolute(path):
 def parser():
     result = argparse.ArgumentParser(prog="bootstrap-graph", description="Bootstrap fresh model contexts from a mutable graph")
     result.add_argument("command", choices=("init", "inspect", "run", "migrate", "adopt-system-graph"))
-    result.add_argument("--home", type=Path, default=Path(".bootstrap"), help="Entity home (default: .bootstrap)")
-    result.add_argument("--config", type=Path, help="Override the entity runtime.toml")
+    result.add_argument("--home", type=Path, default=Path(".bootstrap"), help="Instance home (default: .bootstrap)")
+    result.add_argument("--config", type=Path, help="Override the instance runtime.toml")
     result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
     result.add_argument("--workspace", type=Path, help="Shell workspace (default: <home>/work)")
     result.add_argument("--graph", type=Path, help="Initial graph file; defaults to a local or bundled graph.ttl")
@@ -123,12 +123,12 @@ def atomic_write(target, data):
 
 
 @contextmanager
-def entity_lock(home):
+def instance_lock(home):
     with (home / ".runtime.lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
-            raise ValueError("Another Host owns this entity home") from error
+            raise ValueError("Another Host owns this instance home") from error
         yield
 
 
@@ -167,10 +167,10 @@ def recover_migration(home, executor):
             atomic_write(target, bytes.fromhex(previous))
         clear_migration(path)
         return None
-    raise ValueError("Migration outcome is unresolved; pending recovery blocks execution. Inspect the entity before retrying migrate")
+    raise ValueError("Migration outcome is unresolved; pending recovery blocks execution. Inspect the instance before retrying migrate")
 
 
-def migrate_entity(home, executor, source, entry_point):
+def migrate_instance(home, executor, source, entry_point):
     pending = home / ".migration.json"
     if pending.exists():
         state = recover_migration(home, executor)
@@ -182,7 +182,7 @@ def migrate_entity(home, executor, source, entry_point):
         raise ValueError("Migration instructions must not be empty")
     before = executor.call("migration_status")
     if before.get("format_version") == 2:
-        raise ValueError("Entity already uses graph-only state")
+        raise ValueError("Instance already uses graph-only state")
     if before.get("format_version") not in (None, 1):
         raise ValueError("Unsupported legacy state format")
     target = home / "instructions.md"
@@ -225,7 +225,7 @@ def main(argv=None):
         config_path = absolute(args.config) if args.config else home / "runtime.toml"
         if args.command in ("init", "run") and not args.config and not args.resume and not config_path.exists() and not config_path.is_symlink():
             home.mkdir(parents=True, exist_ok=True, mode=0o755)
-            with entity_lock(home):
+            with instance_lock(home):
                 reject_pending_migration(home)
                 if not config_path.exists() and not config_path.is_symlink():
                     template = template_path("runtime.example.toml")
@@ -256,7 +256,7 @@ def main(argv=None):
             return 0
         home.mkdir(parents=True, exist_ok=True, mode=0o755)
         if args.command == "init":
-            with entity_lock(home):
+            with instance_lock(home):
                 reject_pending_migration(home)
                 instruction_text(home, args.instructions, args.system_graph)
                 seed = home / "initial-graph.ttl"
@@ -267,7 +267,7 @@ def main(argv=None):
             print(json.dumps({"home": str(home), "initial_graph": str(seed)}))
             return 0
         if args.command == "adopt-system-graph":
-            with entity_lock(home):
+            with instance_lock(home):
                 reject_pending_migration(home)
                 state = executor.call("read_state")
                 source = absolute(args.system_graph) if args.system_graph else template_path("system.ttl")
@@ -276,8 +276,8 @@ def main(argv=None):
                               "system_graph": str(home / "system.ttl")}))
             return 0
         if args.command == "migrate":
-            with entity_lock(home):
-                state = migrate_entity(home, executor, args.instructions, args.entry_point)
+            with instance_lock(home):
+                state = migrate_instance(home, executor, args.instructions, args.entry_point)
             print(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
             return 0
         reject_pending_migration(home)
@@ -291,7 +291,7 @@ def main(argv=None):
             absolute(config_path.parent / configured_logs) if configured_logs else home / "records")
         log_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         # Operator-owned home lock is independent of the configurable records directory.
-        with entity_lock(home):
+        with instance_lock(home):
             reject_pending_migration(home)
             resume = None
             if args.resume:
@@ -310,7 +310,7 @@ def main(argv=None):
             print(f"Records: {journal.directory}", file=sys.stderr, flush=True)
             model = OpenAIModel(config["model"], key, config.get("reasoning_effort"))
             emit = progress.line if progress is not None else print
-            runtime = Runtime(model, executor, instructions, journal, limits, emit=emit, entity_home=home,
+            runtime = Runtime(model, executor, instructions, journal, limits, emit=emit, instance_home=home,
                               reflection_roles=reflection_roles)
             try:
                 result = runtime.run(resume=resume)

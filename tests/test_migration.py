@@ -23,7 +23,7 @@ class MigrationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.home = Path(self.temp.name)/'entity'
+        self.home = Path(self.temp.name)/'instance'
         self.state = self.home/'state'
         self.legacy = self.state/'revisions/old'
         self.legacy.mkdir(parents=True)
@@ -82,7 +82,7 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(self.migrate()[0],1)
         self.assertEqual(self.executor.call('read_state')['revision'],revision)
 
-    def test_migration_respects_entity_lock(self):
+    def test_migration_respects_instance_lock(self):
         with (self.home/'.runtime.lock').open('a') as lock:
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             code,output=self.migrate()

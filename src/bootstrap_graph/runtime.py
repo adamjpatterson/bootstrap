@@ -106,7 +106,7 @@ def load_resume(directory, executor, model, local):
         raise ValueError("Resume worker identity does not match the paused run")
     current = executor.call("read_state")
     if not saved or any(saved.get(key) != current.get(key) for key in ("revision", "graph")):
-        raise ValueError("Saved graph changed after this transcript or belongs to another entity; start a fresh cycle instead")
+        raise ValueError("Saved graph changed after this transcript or belongs to another instance; start a fresh cycle instead")
     return {**checkpoint, "source": str(directory), "saved_state": current}
 
 
@@ -132,7 +132,7 @@ class OpenAIModel:
 
 class Runtime:
     def __init__(self, model, executor, instructions, journal, limits=None,
-                 human=ask_human, clock=time.monotonic, sleep=time.sleep, emit=print, entity_home=None,
+                 human=ask_human, clock=time.monotonic, sleep=time.sleep, emit=print, instance_home=None,
                  reflection_roles=("user",)):
         self.model = model
         self.reflection_roles = validate_reflection_roles(reflection_roles)
@@ -145,7 +145,7 @@ class Runtime:
         self.clock = clock
         self.sleep = sleep
         self.emit = emit
-        self.entity_home = str(Path(entity_home).absolute()) if entity_home is not None else None
+        self.instance_home = str(Path(instance_home).absolute()) if instance_home is not None else None
         self.last_call = None
         self.calls = 0
         self.total_tokens = 0
@@ -230,7 +230,7 @@ class Runtime:
                             result = self.executor.call(name, args)
                             if name in ("read_state", "update_state"):
                                 result = {**result, "locations": {**result.get("locations", {}),
-                                    "entity_home": self.entity_home,
+                                    "instance_home": self.instance_home,
                                     "records_directory": str(self.journal.directory.absolute())}}
                         elif name == "ask_human":
                             result = self.human(args["question"], self.limits.human_timeout)

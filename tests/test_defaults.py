@@ -23,13 +23,13 @@ class DefaultTemplateTests(unittest.TestCase):
         with patch('bootstrap_graph.defaults.Path.cwd',return_value=root), \
              patch('sys.stdout',output), patch('sys.stderr',output), \
              patch.dict(os.environ,{},clear=True):
-            code=main(['init','--local','--home',str(root/'entity'),*options])
+            code=main(['init','--local','--home',str(root/'instance'),*options])
         return code,output.getvalue()
 
-    def test_broken_entity_configuration_is_not_treated_as_missing(self):
+    def test_broken_instance_configuration_is_not_treated_as_missing(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            home = root / 'entity'
+            home = root / 'instance'
             home.mkdir()
             config = home / 'runtime.toml'
             config.symlink_to(root / 'missing-config.toml')
@@ -40,12 +40,12 @@ class DefaultTemplateTests(unittest.TestCase):
             self.assertFalse((home / 'system.ttl').exists())
             self.assertFalse((home / 'initial-graph.ttl').exists())
 
-    def test_init_from_empty_directory_creates_complete_entity_without_key(self):
+    def test_init_from_empty_directory_creates_complete_instance_without_key(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
             code,output=self.invoke(root)
             self.assertEqual(code,0,output)
-            home=root/'entity'
+            home=root/'instance'
             self.assertEqual((home/'runtime.toml').read_bytes(),(TEMPLATES/'runtime.example.toml').read_bytes())
             self.assertEqual((home/'system.ttl').read_bytes(),(TEMPLATES/'system.ttl').read_bytes())
             self.assertFalse((home/'state/current').exists())
@@ -54,14 +54,14 @@ class DefaultTemplateTests(unittest.TestCase):
             self.assertFalse((root/'graph.ttl').exists())
             self.assertFalse((root/'instructions.md').exists())
 
-    def test_local_templates_take_precedence_and_existing_entity_is_preserved(self):
+    def test_local_templates_take_precedence_and_existing_instance_is_preserved(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
             (root/'graph.ttl').write_text(process_graph('urn:LocalStart'))
             (root/'instructions.md').write_text('Local operator instructions.')
             (root/'runtime.example.toml').write_text('model="local-model"\n')
             self.assertEqual(self.invoke(root)[0],0)
-            home=root/'entity'
+            home=root/'instance'
             self.assertEqual((home/'instructions.md').read_text(),'Local operator instructions.')
             self.assertEqual((home/'runtime.toml').read_text(),'model="local-model"\n')
             q=Namespace('urn:bootstrap:')
@@ -82,16 +82,16 @@ class DefaultTemplateTests(unittest.TestCase):
                 root=Path(temp)
                 code,_=self.invoke(root,flag,str(root/'missing'))
                 self.assertEqual(code,1)
-                self.assertFalse((root/'entity/state/current').exists())
+                self.assertFalse((root/'instance/state/current').exists())
 
     def test_module_command_works_outside_a_checkout(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
-            result=subprocess.run([sys.executable,'-I','-B','-m','bootstrap_graph','init','--local','--home','entity'],
+            result=subprocess.run([sys.executable,'-I','-B','-m','bootstrap_graph','init','--local','--home','instance'],
                 cwd=root,text=True,capture_output=True,check=False)
             self.assertEqual(result.returncode,0,result.stderr)
-            self.assertEqual(Path(json.loads(result.stdout)['home']),root/'entity')
-            self.assertTrue((root/'entity/runtime.toml').is_file())
+            self.assertEqual(Path(json.loads(result.stdout)['home']),root/'instance')
+            self.assertTrue((root/'instance/runtime.toml').is_file())
 
 
 class PackageVersionTests(unittest.TestCase):
