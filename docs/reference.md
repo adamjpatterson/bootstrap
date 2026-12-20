@@ -336,9 +336,10 @@ These settings belong at the top level of `runtime.toml`, before `[limits]`.
 
 | Setting | Type | Built-in default | Purpose and accepted values |
 | --- | --- | --- | --- |
-| `model` | string | Required for `run` | OpenAI model identifier; must match the original model when resuming |
+| `model` | string | Required for `run` | Model identifier understood by the selected service; must match the original model when resuming |
+| `base_url` | string | `OPENAI_BASE_URL`, otherwise `https://api.openai.com/v1` | HTTP(S) API base URL; its Responses endpoint and request options must be compatible; must match when resuming |
 | `api_key_env` | string | `"OPENAI_API_KEY"` | Name of the environment variable containing the credential; put the key in the environment, not this file |
-| `reasoning_effort` | string | Omitted from the API request | Reasoning effort sent to OpenAI; supported values depend on the selected model |
+| `reasoning_effort` | string | Omitted from the API request | Reasoning effort sent to the service; supported values depend on the selected model |
 | `reflection_roles` | array of strings | `["user"]` | Nonempty, duplicate-free list of roles allowed for `reflect`: `user`, `assistant`, `developer`, or `system`; the tool schema exposes this list |
 | `worker_user` | string | Unset | Existing non-root Linux account for separate-user execution; required without `--local` and must be unset with `--local` |
 | `workspace` | string | `<home>/work/` | Shell starting directory; relative configured paths resolve from the configuration file’s directory |
@@ -361,6 +362,48 @@ Reflection uses ordinary model requests and the same limits. If you allow the
 which may affect how instructions are interpreted. The selected provider and model
 need to support the role. The [`reflect`](#reflect) section explains message order
 and how the model can recognize its own prompts.
+
+### API endpoint
+
+You can choose a different Responses API service by setting `base_url` in
+`runtime.toml`, before `[limits]`. This setting takes precedence over
+`OPENAI_BASE_URL` in the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** environment. Without either setting, the application
+uses `https://api.openai.com/v1`.
+
+The URL needs an `http` or `https` scheme and a hostname. It cannot contain a
+username, password, query string, or fragment. You supply credentials through the
+environment variable named by `api_key_env`, not in the URL. The application
+normalizes hostname case, standard ports, and trailing slashes when recording
+and comparing endpoints. It keeps path capitalization unchanged.
+
+For example, an OpenRouter configuration can begin with:
+
+```toml
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+model = "openai/gpt-4o-mini"
+```
+
+You need to set `OPENROUTER_API_KEY` in the environment where you start the **Host**
+and choose a model available to your account. If you started with the bundled
+configuration, remove `reasoning_effort` unless the selected model supports it.
+Your other settings, including call limits, can remain in the same file.
+
+The service needs to support the **Responses API**, including function tools,
+**[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)**, and the stateless request options used by the **Host**. The
+application calls `<base_url>/responses`, sends `store: false`, and carries
+returned output items into subsequent requests. Chat Completions compatibility
+alone is not sufficient, and support for reasoning settings and message roles
+can vary by model.
+
+OpenRouter [documents a stateless Responses API](https://openrouter.ai/docs/api_reference/responses/overview).
+The example above follows that documentation; a live OpenRouter run has not yet
+been verified for this release.
+
+Each run records the resolved `base_url` in its configuration event. A paused
+conversation can be resumed only with the same endpoint and model. You can
+rotate the API key without changing the endpoint. A pause without a recorded
+endpoint needs a fresh run instead, because its original destination is unknown.
 
 ### Revision retention
 
@@ -506,7 +549,7 @@ Completed tools are not run again.
 
 ## Tools
 
-The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** supplies these six tools through the OpenAI function-calling interface.
+The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** supplies these six tools through the Responses API function-calling interface.
 The graphs guide their use; they do not define or replace their implementations.
 `update_state` and `read_state` operate only on the editable **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**, not
 the **Host**-owned `system.ttl`. Instruction priority and ownership are described in
@@ -1105,7 +1148,7 @@ bootstrap-graph run --local --home .bootstrap \
 
 You need to replace the example path with the records directory printed by the
 paused run. Resume restores the original instructions, conversation, and completed
-tool results without running those tools again. The model, execution mode, worker
+tool results without running those tools again. The model, API endpoint, execution mode, worker
 account, and saved graph must match the paused run. You can move an instance's
 home and still resume it if those checks pass.
 

@@ -284,6 +284,11 @@ sudo --preserve-env=OPENAI_API_KEY \
   run --home /srv/bootstrap-graph/boundary-test --verbose
 ```
 
+This example uses OpenAI. If you choose another service, you need to set its
+`base_url` and `api_key_env` in `runtime.toml` and preserve that key's environment
+variable in the sudo command instead. The [API endpoint reference](reference.md#api-endpoint)
+explains these settings.
+
 The `-I` option prevents Python from loading modules from the current directory
 or `PYTHONPATH`. You should still start this command from the protected
 installation directory. Your sudo policy needs to allow `--preserve-env` for

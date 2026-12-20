@@ -28,6 +28,7 @@ on the actual deployment; constructing privileged launch arguments is insufficie
 - `src/bootstrap_graph/cli.py`: commands, input selection, initialization, migration.
 - `runtime.py`: API requests, cycle boundaries, checkpoints, and event journal.
 - `retries.py`: retry classification, header parsing, and exponential backoff.
+- `endpoints.py`: URL validation, normalization, and explicit endpoint selection.
 - `archives.py`: UTC archive naming and Host-owned record retention.
 - `executor.py` and `worker.py`: identity boundary and worker operations.
 - `worker.py`: graph validation, revision storage, and shell execution.
@@ -107,7 +108,10 @@ explicit adoption must preserve existing state and records.
 
 Fresh cycles receive saved graph state without the previous transcript. Explicit
 resume restores an eligible paused transcript using its original instructions;
-verify model, execution identity, revision, and graph before resuming. Do not replay
+verify model, resolved API endpoint, execution identity, revision, and graph before
+resuming. Refuse endpoint-unknown pauses rather than inferring a historical SDK
+environment override. Record the resolved endpoint and pass it explicitly to the SDK;
+configuration overrides `OPENAI_BASE_URL`, which overrides the OpenAI default. Do not replay
 completed tools or silently resume uncertain completion. After a completed cycle,
 discard transient messages. Keep location paths in tool-result metadata and
 recompute them after relocation, not in persistent graph content.

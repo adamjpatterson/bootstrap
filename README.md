@@ -123,7 +123,7 @@ Read the [Security](#security) section and understand the risks of running the a
 
 - Linux
 - Python 3.11+
-- an OpenAI API key
+- an API key for OpenAI or a service with a compatible Responses API
 
 ### Install Bootstrap Graph
 
@@ -164,12 +164,16 @@ section provides examples.
 
 ### Run the instance
 
-Once you have set `OPENAI_API_KEY` in your terminal environment, you can start
-the instance with:
+For the default OpenAI endpoint, you can set `OPENAI_API_KEY` in your terminal
+environment and start the instance with:
 
 ```bash
 bootstrap-graph run --local --home .bootstrap
 ```
+
+You can select another Responses API service with `base_url` and `api_key_env` in
+`runtime.toml`. The [API endpoint reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#api-endpoint)
+includes an OpenRouter configuration example and explains compatibility requirements.
 
 After you have used `init` and reviewed the generated files, `run` loads the
 **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and settings from the instance directory and begins making
