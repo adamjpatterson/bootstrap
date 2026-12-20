@@ -86,13 +86,15 @@ appear in its collapsible left details pane. You can inspect relationships and
 export the current view as SVG.
 
 The **Conversation sidebar** shows model text and human messages. You can answer
-`ask_human` questions there. The configured `human_timeout` applies until typing
+`request_message` requests in its main composer. The configured `human_timeout` applies until typing
 begins; once you start typing, the panel waits for you to submit the answer.
-You can use Ctrl+Enter or Command+Enter to submit a message or answer.
+You can use Ctrl+Enter or Command+Enter to submit a message or reply.
 
 You can also queue unsolicited input, including before starting an invocation.
 The **Host** adds it as a user message before the next API request, after all
-outstanding tool results. A retry retains its original request; new messages
+outstanding tool results. Its JSON envelope contains `type: "human_message"`,
+`message_id`, and `message`, plus a `reply_to` request reference for a late reply
+when present. This makes identifiers available for deliberate model replies. A retry retains its original request; new messages
 wait until the retry sequence ends. **Delivered** means the message has been
 added to the conversation for an API request, not that the provider has confirmed
 receipt. Messages remain subject to input-size limits and API failures.
@@ -665,7 +667,7 @@ Completed tools are not run again.
 
 ## Tools
 
-The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** supplies these six tools through the Responses API function-calling interface.
+The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** supplies these seven tools through the Responses API function-calling interface.
 The graphs guide their use; they do not define or replace their implementations.
 `update_state` and `read_state` operate only on the editable **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**, not
 the **Host**-owned `system.ttl`. Instruction priority and ownership are described in
@@ -681,7 +683,8 @@ Additional arguments are not accepted.
 - [`read_state`](#read_state): read the current graph and revision.
 - [`update_state`](#update_state): save graph changes.
 - [`shell`](#shell): execute a command in the worker workspace.
-- [`ask_human`](#ask_human): request human input.
+- [`request_message`](#request_message): request human input and wait.
+- [`send_message`](#send_message): send a message without waiting.
 - [`reflect`](#reflect): submit a self-authored prompt.
 - [`finish_cycle`](#finish_cycle): end the cycle and choose whether to continue.
 
@@ -832,45 +835,95 @@ task tools must be installed where the worker can use them. File and network acc
 worker's permissions and deployment; the workspace is a starting directory, not
 a filesystem sandbox. See [separate-user deployment](deployment.md).
 
-### `ask_human`
+### `request_message`
 
-This tool displays a self-contained question in the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**’s terminal.
+This tool displays a request in the Conversation sidebar or the Operator's
+terminal and waits for a response. It does not end the cycle.
 
 #### Arguments
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `question` | string | Self-contained question to display to the human |
+| `message` | string | Nonempty, self-contained request, at most 64 KB in UTF-8 |
 
 #### Returned fields
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `status` | string | One of `answered`, `timeout`, or `unavailable` |
-| `answer` | string or null | Submitted text for `answered`, including an empty string; `null` for the other statuses |
+| `status` | string | `answered`, `timeout`, or `unavailable` |
+| `answer` | string or null | Submitted text for `answered`, including an empty string; otherwise `null` |
+| `request_id` | string | Host-assigned identifier for this request |
+| `message_id` | string or null | Identifier for the human answer when answered; otherwise `null` |
 
-Both fields are always present on success. A timeout or unavailable terminal is a
-successful tool invocation reporting that status, not an `ok: false` error.
+All four fields are present on success. Timeout and unavailable input are
+successful results reporting those statuses, not tool errors.
 
 #### Example
 
 ```json
-{"question": "Which local document should I investigate next?"}
+{"message": "Which local document should I investigate next?"}
 ```
 
 #### Errors and behavior
 
-| Status | Meaning |
-| --- | --- |
-| `answered` | The human submitted an answer, possibly empty |
-| `timeout` | No typing began before the configured timeout |
-| `unavailable` | No interactive terminal, or input was closed/skipped |
+With `human_timeout = 0`, the tool waits for submission. A positive timeout applies
+until typing begins; the human can then finish without that deadline. In the
+terminal, Enter submits and Ctrl-D on an empty line skips. In the panel, the main
+composer becomes **Send reply** while the request is waiting. Pause releases it
+with `unavailable` before the Host checkpoints the completed tool result.
 
-With the default `human_timeout = 0`, you can edit your answer with the arrow keys
-and press Enter to send it, including when using `--json`. Ctrl-D on an empty
-line skips the question. A positive timeout applies until typing begins; afterward
-the human can finish typing and press Enter without that deadline. The answer
-enters the current conversation. It is not saved in the graph automatically.
+A late reply can be queued with its request reference. If a request ends while
+you submit, your draft remains available; it is not silently discarded. Queued
+input does not start an idle instance automatically.
+
+The answer enters the current conversation through the native tool result. The
+model can use its `message_id` as a reply reference. Neither the answer nor its
+identifier is automatically saved in the graph.
+
+### `send_message`
+
+This tool delivers a reply, update, or observation without waiting for human input
+or ending the cycle. The next model request retains the originating call and its
+acknowledgement, so the model can continue working.
+
+#### Arguments
+
+| Argument | Type | Meaning |
+| --- | --- | --- |
+| `message` | string | Nonempty text to deliver, at most 64 KB in UTF-8 |
+| `reply_to` | string or null | Human `message_id` from the current cycle, or `null` for an independent message; include the field in every call |
+
+#### Returned fields
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `status` | string | `accepted`: the Host recorded the message; this does not confirm that a human read it |
+| `message_id` | string | Host-assigned identifier for the outgoing message |
+| `reply_to` | string or null | The supplied reply reference |
+
+#### Example
+
+```json
+{"message": "I have checked the first document and will compare the second next.", "reply_to": null}
+```
+
+#### Errors and behavior
+
+The Host records acceptance before displaying the message. In the panel,
+explicit messages appear with a Message label, while ordinary assistant text is
+marked Commentary. The terminal displays sent text in normal output modes. JSON
+modes keep that text in recorded events instead of mixing prose into stdout.
+
+A reply reference must identify human input delivered in the current cycle.
+Explicit resume retains that scope and the completed send; the Host does not
+resend it. A fresh cycle clears the scope along with the previous conversation.
+Use `null` to send an independent message when no current reply reference applies.
+
+Sending does not save pending work into the graph. Before completing a cycle,
+the model chooses what knowledge and next actions to preserve. Call limits and
+Pause can suspend execution after a send; normal resume checks still apply.
+If an interruption leaves completion uncertain, the Host does not automatically
+replay the message.
 
 ### `reflect`
 
@@ -1142,7 +1195,7 @@ editable. See [System and Process instructions](#system-and-process-instructions
 
 ### Tool execution and human input
 
-The six tools are `read_state`, `update_state`, `shell`, `ask_human`, `reflect`,
+The seven tools are `read_state`, `update_state`, `shell`, `request_message`, `send_message`, `reflect`,
 and `finish_cycle`. Their arguments and returned fields are defined in the
 [tool reference](#tools). The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** and worker share the selected Python
 environment; shell `PATH` searches its interpreter directory first, including
@@ -1214,7 +1267,7 @@ reading or for another application:
 
 Without `--json`, human questions use the normal interactive output. With
 `--json`, questions go to stderr and answers still come from terminal input.
-If no interactive input is available, `ask_human` returns `unavailable`.
+If no interactive input is available, `request_message` returns `unavailable`.
 
 Readable verbose output summarizes cycle and API activity, tool requests, shell
 output, revisions, reflection prompts, and stopping reasons. Long previews are

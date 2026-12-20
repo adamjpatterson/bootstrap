@@ -8,8 +8,8 @@ Use [GUI terminology](gui-terminology.md) when discussing interface areas.
 1. **Activity table — complete:** resizing, roomier spacing, and browser preferences.
 2. **Instance footer — complete:** Start/Pause are anchored at the bottom;
    instance identity and status remain near the top.
-3. **Human communication tools:** resolve the behavior questions below, then
-   rename `ask_human` and add deliberate outgoing messages.
+3. **Human communication tools — complete:** implemented and verified;
+   see the agreed continuation and identity rules below.
 
 ## Instance footer
 
@@ -20,28 +20,46 @@ instance controls scroll.
 
 ## Human communication tools
 
-Agreed names:
+Status: implemented and verified.
 
-- **`request_message`** replaces `ask_human`: request human input and wait for a
-  response, subject to the configured timeout and availability behavior.
-- **`send_message`** delivers a message without waiting or ending the cycle. It
-  can answer human input or communicate an unsolicited update or observation.
+| Tool | Input | Behavior |
+| --- | --- | --- |
+| `request_message` | `message` | Display a request and wait for an answer, timeout, or unavailable status |
+| `send_message` | `message`, nullable `reply_to` | Deliver a reply or unsolicited message without waiting or ending the cycle |
 
-These names and the new sending tool are planned, not implemented.
+### Decisions
 
-### Questions to discuss
+- Acceptance means the Host recorded a message, not that a human read it. Each
+  outgoing message has a Host-assigned ID.
+- Queued human input enters the API as a user-role JSON envelope containing its
+  ID and text. Requested answers return their own IDs through the native tool
+  result. Only human IDs from the current cycle can be reply references; an
+  explicit resume preserves that scope. Unknown references fail before sending.
+- Persist and fsync a sent receipt before display. Keep the originating call and
+  acknowledgement in the ordinary transcript/checkpoint. The next request can
+  continue work, reflect, request input, revise the graph, or finish the cycle.
+- A supported pause/resume does not replay a completed send. An uncertain crash
+  remains ineligible for automatic replay. Exactly-once human delivery is not
+  promised.
+- Fresh cycles still use saved graph state. Sending does not save the next action
+  or communication history automatically. Human-visible messages and Host records
+  are not silently replayed into fresh model context.
+- One composer handles replies and queued input. It answers a pending request;
+  if a request ends, a draft remains available and can be queued as a late reply
+  with its request reference. Input while stopped does not start a paid run.
+- Explicit messages, requests, and ordinary assistant commentary remain visible
+  with distinct labels. JSON stdout retains its machine-readable contract.
+- Advertise the two new tool names, while retaining `ask_human` as an unadvertised
+  handler for existing inputs/transcripts. Do not rewrite Operator inputs or
+  developed graphs. Update bundled defaults and public reference terminology.
 
-- Should `send_message` optionally identify the human message it answers?
-- What should its acknowledgement mean: accepted by the Host, displayed in the
-  interface, or read by a human?
-- How should sent messages appear in the terminal and execution records?
-- How should ordinary assistant text and explicit sent messages be distinguished
-  in the Conversation sidebar?
-- How should tool definitions, System graph instructions, starting Process graph,
-  and existing instances handle the rename?
+### Verification
 
-Communication does not automatically add content to the Process graph. The model
-continues to choose what to retain across fresh cycles.
+Cover send followed by more work, request/answer/send, a send followed by pause
+and resume, saved graph continuation into a fresh cycle, scope reset, unknown
+references, timeouts, late replies, interrupted acceptance, and JSON/terminal
+output. Browser checks exercise the shared composer, reply links, retained drafts,
+resuming after a late reply, and absence of duplicate sends.
 
 ## Plan: Resizable Activity Table
 

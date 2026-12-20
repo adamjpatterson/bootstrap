@@ -235,3 +235,33 @@ regions when collapsing that sidebar. At constrained widths, opening a sidebar
 prioritizes it over the other sidebar instead of immediately collapsing it again.
 The footer follow-up passed the 229-test suite and a synthetic browser check of
 button alignment, scrolling, collapse, Start/Pause, and short/narrow windows.
+
+## Human messaging invariants
+
+Advertise `request_message` and `send_message`; retain `ask_human` only as an
+unadvertised handler for existing inputs and transcripts. Do not rewrite Operator
+inputs or developed graphs when upgrading. The internal terminal reader may keep
+its Python `ask_human` name; it is not an advertised model tool.
+
+Expose queued human input in a user-role JSON envelope with its Host-assigned ID.
+Only human IDs delivered in the current cycle are valid send reply references.
+Checkpoint that ID set for explicit resume; reset it for fresh cycles. The scope
+is Host bookkeeping, not extra graph content or a replay of historical messages.
+
+Persist and fsync `message_sent` before UI/console delivery. Acceptance means
+Host-recorded, not human-read. Preserve its native acknowledgement in the normal
+checkpoint before another request. Resume must not replay completed sends; keep
+uncertain before-API or interrupted checkpoints ineligible for automatic replay.
+Neither communication tool issues an inner API call or implicitly ends a cycle.
+
+The main composer answers a pending request. Stale submissions keep their draft;
+a later submission can queue it with a request reference. Queued input while idle
+must not launch an invocation. Distinguish explicit messages from ordinary public
+commentary without hiding either. Keep JSON stdout free of standalone sent prose.
+
+On 2026-12-20, human communication verification passed all 246 tests in both the
+checkout and a clean wheel installation. Wheel initialization, source archive
+rebuild, Twine validation, and documentation checks passed.
+Synthetic Chrome checks exercised send/request/reply/continue, reply links, the
+shared composer, retained late drafts, and pause/resume without duplicate sends.
+No paid model calls were used for these checks.

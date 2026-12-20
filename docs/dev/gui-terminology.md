@@ -60,8 +60,8 @@ sidebar. Its controls and scrolling are separate from the app's column controls.
 | --- | --- |
 | **Conversation heading** | Conversation title, selected instance, collapse control, and waiting-question indicator |
 | **Message history** | Independently scrolling model and human messages |
-| **Question response form** | Waiting question and answer field, shown when the model calls `ask_human` |
-| **Message composer** | Input field and Queue message button, anchored at the bottom |
+| **Request context** | Waiting request shown above the composer when the model calls `request_message` |
+| **Message composer** | Shared input field, anchored at the bottom; Send reply for a pending request, Queue message otherwise |
 
 Conversation is not a workspace tab. Its waiting-question indicator remains
 visible on the collapsed rail so a question does not disappear when it is hidden.
