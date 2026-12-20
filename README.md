@@ -15,7 +15,7 @@ An autonomous agentic architecture that represents both **process** and **state*
 - [Development](#development)
 - [License](#license)
 
-This document is human-curated and written for human readers. Other documents may be processed more effectively using an agent. Agent-centric development instructions are maintained separately in [MAINTENANCE.md](MAINTENANCE.md).
+This document is human-curated and written for human readers. Other documents in this repository may be processed more effectively using an agent. Agent-centric development instructions are maintained separately in [MAINTENANCE.md](MAINTENANCE.md).
 
 ## Introduction
 
@@ -147,7 +147,7 @@ See the [Command-line arguments reference](https://github.com/adamjpatterson/boo
 
 `init` creates the following **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** inputs in `.bootstrap/`:
 
-- `bootstrap.md` - Instructions for entering the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)**.
+- `bootstrap.md` - Concise instructions for entering the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)**.
 - `system.ttl` - **System graph** containing the **Operator**-controlled instructions.
 - `initial-graph.ttl` - Starting **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** used to initialize the instance’s active state.
 - `runtime.toml` - **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** configuration, including the model, worker account, and call limits.
@@ -177,17 +177,21 @@ model requests. On the first run, it creates the working **[Process graph](https
 `initial-graph.ttl`. Later normal runs start a new cycle from the saved **Process graph**. Missing
 required input files produce an error directing you to run `init`.
 
-#### Optional human interaction
-
-If the model asks a question, type your answer and press Enter. It may choose to
-continue into another cycle or stop. The terminal prints a records directory and
-final status so you can inspect what happened. You can add the `--verbose` argument
-to see cycle, API, and tool activity as it happens.
-
 The `--local` argument executes tools as your current Linux user and is intended
 for controlled tests;
 [separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md)
 keeps worker tools apart from **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** credentials and call controls.
+
+#### Optional human interaction
+
+If the model asks a question in the terminal, type your answer and press Enter. It may choose to
+continue into another cycle or stop.
+
+#### See what is happening
+
+You can add the `--verbose` argument to see cycle, API, and tool activity as it
+happens. The terminal prints the records directory when the run starts and a final
+status when it ends, so you can inspect what happened.
 
 ### Resume the instance
 
