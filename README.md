@@ -15,6 +15,8 @@ An autonomous agentic architecture that represents both **process** and **state*
 - [Development](#development)
 - [License](#license)
 
+This document is human-curated and written for human readers. Other documents may be processed more effectively using an agent. Agent-centric development instructions are maintained separately in [MAINTENANCE.md](MAINTENANCE.md).
+
 ## Introduction
 
 Bootstrap Graph represents both **instructions** and **data** as a connected graph structure in the context window. The graph is represented as [RDF](https://www.w3.org/RDF/) serialized in [Turtle](https://www.w3.org/TR/turtle) format. The application provides the LLM with tools that it can use to mutate this structure. The LLM may mutate both the _process_ (instructions) and the state (data) stored in the graph on each cycle.
