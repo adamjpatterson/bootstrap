@@ -1,0 +1,310 @@
+"""Local control panel using the same Host entry point and worker boundary as the CLI."""
+import hashlib
+import json
+import os
+import secrets
+import threading
+import time
+import tomllib
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.resources import files
+from pathlib import Path
+from urllib.parse import urlsplit, parse_qs
+
+from .cli import absolute, atomic_write, instance_lock, main, validate_configuration
+from .executor import Executor
+from .interaction import Interaction
+from .viewer import render
+
+
+def digest(text):
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+class Panel:
+    def __init__(self, home, local):
+        self.lock = threading.RLock()
+        self.local = local
+        self.home = absolute(home)
+        self.homes = {str(self.home)}
+        self.channels = {}
+        self.thread = None
+        self.channel = self.channels.setdefault(str(self.home), Interaction())
+        self.exit_code = None
+
+    def idle(self):
+        if self.thread is not None and self.thread.is_alive():
+            raise ValueError('Wait for the running instance to finish or pause first')
+
+    def select(self, path):
+        if not isinstance(path, str) or not path.strip():
+            raise ValueError('Enter an instance directory')
+        with self.lock:
+            self.idle()
+            self.home = absolute(path)
+            self.homes.add(str(self.home))
+            self.channel = self.channels.setdefault(str(self.home), Interaction())
+            self.exit_code = None
+
+    def arguments(self, command):
+        return [command, '--home', str(self.home), *(['--local'] if self.local else [])]
+
+    def initialize(self, purpose=None):
+        with self.lock:
+            self.idle()
+            args = self.arguments('init')
+            if purpose:
+                args += ['--purpose', purpose]
+            code = main(args, interface=self.channel)
+            if code:
+                raise ValueError('Initialization failed; see Activity for details')
+
+    def configuration(self):
+        path = self.home/'runtime.toml'
+        text = path.read_text(encoding='utf-8') if path.is_file() else ''
+        return {'text': text, 'digest': digest(text)}
+
+    def save_configuration(self, text, expected):
+        if not isinstance(text, str):
+            raise ValueError('Configuration must be TOML text')
+        config = tomllib.loads(text)
+        validate_configuration(config)
+        with self.lock:
+            self.idle()
+            if not self.home.is_dir():
+                raise ValueError('Initialize the instance first')
+            with instance_lock(self.home):
+                if self.configuration()['digest'] != expected:
+                    raise ValueError('Configuration changed on disk; reload it before saving')
+                atomic_write(self.home/'runtime.toml', text.encode('utf-8'))
+
+    def settings(self):
+        text = self.configuration()['text']
+        return tomllib.loads(text) if text else {}
+
+    def executor(self):
+        config = self.settings()
+        return Executor(self.home/config.get('workspace', 'work'), self.home/'state',
+                        config.get('worker_user'), self.local, config.get('tool_timeout', 60),
+                        config.get('output_limit', 32000), max_revisions=config.get('max_revisions', 0))
+
+    def state(self):
+        # Current state is always read by the configured worker, including root deployments.
+        if not self.home.is_dir():
+            raise ValueError('Initialize or open an instance first')
+        state = self.executor().call('read_state_optional')
+        if state is not None:
+            return state
+        seed = self.home/'initial-graph.ttl'
+        return {'revision': 'starting graph', 'graph': seed.read_text(encoding='utf-8'),
+                'base_iri': seed.as_uri()}
+
+    def records(self):
+        directory = self.home/self.settings().get('log_dir', 'records')
+        if not directory.is_dir():
+            return []
+        records = []
+        for folder in sorted(directory.iterdir(), reverse=True):
+            if not folder.is_dir() or not (folder/'events.jsonl').is_file():
+                continue
+            resumable = False
+            try:
+                checkpoint = json.loads((folder/'checkpoint.json').read_text(encoding='utf-8'))
+                resumable = checkpoint.get('status') == 'paused'
+            except (OSError, ValueError):
+                pass
+            records.append({'path': str(folder), 'name': folder.name, 'resumable': resumable})
+            if len(records) == 30:
+                break
+        return records
+
+    def saved_events(self, record):
+        with self.lock:
+            if record not in [item['path'] for item in self.records()]:
+                raise ValueError('Select an invocation from this instance')
+            with (Path(record)/'events.jsonl').open('rb') as stream:
+                stream.seek(0, 2)
+                size = stream.tell()
+                stream.seek(max(0, size - 2_000_000))
+                if stream.tell():
+                    stream.readline()  # Skip the partial first line.
+                lines = stream.read().splitlines()
+            events = []
+            for line in lines[-500:]:
+                try:
+                    events.append(json.loads(line))
+                except (UnicodeError, ValueError):
+                    pass  # A running journal may have an incomplete final line.
+            return events
+
+    def start(self, resume=None):
+        with self.lock:
+            self.idle()
+            if resume and resume not in [r['path'] for r in self.records() if r['resumable']]:
+                raise ValueError('Select a paused invocation from this instance')
+            args = self.arguments('run')
+            if resume:
+                args += ['--resume', resume]
+            channel = self.channel
+            channel.stopping.clear()
+            channel.result = None
+            self.exit_code = None
+            def execute():
+                try:
+                    self.exit_code = main(args, interface=channel)
+                except Exception as error:
+                    # Provider exception bodies can contain request data. Keep diagnostics safe.
+                    channel.report('Host failed:', type(error).__name__)
+                    self.exit_code = 1
+            self.thread = threading.Thread(target=execute, name='bootstrap-host', daemon=True)
+            self.thread.start()
+
+    def snapshot(self, after=0):
+        with self.lock:
+            active = self.thread is not None and self.thread.is_alive()
+            snapshot = self.channel.snapshot(after)
+            revision = None
+            for event in reversed(self.channel.snapshot()['events']):
+                if event['event'] in ('cycle_started', 'cycle_resumed', 'state_ready', 'cycle_finished'):
+                    revision = event.get('revision')
+                    break
+                if event['event'] == 'tool_result':
+                    result = event.get('result', {}).get('result', {})
+                    if isinstance(result, dict) and result.get('revision'):
+                        revision = result['revision']
+                        break
+            return {**snapshot, 'home': str(self.home), 'homes': sorted(self.homes),
+                    'active': active, 'exit_code': self.exit_code, 'revision': revision,
+                    'local': self.local}
+
+
+class PanelServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, panel, port=0):
+        self.panel = panel
+        self.token = secrets.token_urlsafe(32)
+        super().__init__(('127.0.0.1', port), Handler)
+        self.origin = f'http://127.0.0.1:{self.server_port}'
+        self.prefix = '/' + self.token + '/'
+
+    @property
+    def url(self):
+        return self.origin + self.prefix
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass  # Requests contain the local capability URL.
+
+    def send(self, data, content_type='application/json; charset=utf-8', status=200):
+        if not isinstance(data, (str, bytes)):
+            data = json.dumps(data, ensure_ascii=True)
+        content = data.encode('utf-8') if isinstance(data, str) else data
+        self.send_response(status)
+        self.send_header('Content-Type', content_type)
+        self.send_header('Content-Length', str(len(content)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Referrer-Policy', 'no-referrer')
+        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'")
+        self.end_headers()
+        try:
+            self.wfile.write(content)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def route(self):
+        server = self.server
+        if self.headers.get('Host') != f'127.0.0.1:{server.server_port}':
+            raise ValueError('Unexpected Host header')
+        if self.headers.get('Origin') not in (None, server.origin):
+            raise ValueError('Unexpected Origin header')
+        path = urlsplit(self.path)
+        if not path.path.startswith(server.prefix):
+            raise ValueError('Open the control panel URL printed by the Host')
+        return path.path[len(server.prefix):], parse_qs(path.query)
+
+    def do_GET(self):
+        try:
+            route, query = self.route()
+            if route in ('', 'app.js', 'style.css'):
+                name = {'': 'index.html'}.get(route, route)
+                content_type = {'index.html': 'text/html', 'app.js': 'text/javascript', 'style.css': 'text/css'}[name]
+                self.send(files('bootstrap_graph').joinpath('web_assets', name).read_bytes(), content_type+'; charset=utf-8')
+            elif route == 'api/status':
+                self.send(self.server.panel.snapshot(int(query.get('after', ['0'])[0])))
+            elif route == 'api/config':
+                with self.server.panel.lock:
+                    self.send(self.server.panel.configuration())
+            elif route == 'api/records':
+                with self.server.panel.lock:
+                    self.send(self.server.panel.records())
+            elif route == 'api/events':
+                self.send(self.server.panel.saved_events(query.get('record', [''])[0]))
+            elif route == 'api/graph':
+                with self.server.panel.lock:
+                    state = self.server.panel.state()
+                self.send(render(state['graph'], 'Process graph · '+state['revision'], state.get('base_iri')), 'text/html; charset=utf-8')
+            else:
+                self.send({'error': 'Not found'}, status=404)
+        except (ValueError, TypeError, OSError, RuntimeError, SyntaxError) as error:
+            self.send({'error': str(error)}, status=400)
+
+    def do_POST(self):
+        try:
+            route, _ = self.route()
+            if self.headers.get('X-Bootstrap-Token') != self.server.token:
+                raise ValueError('Missing control panel token')
+            length = int(self.headers.get('Content-Length', '0'))
+            if not 0 < length <= 1048576:
+                raise ValueError('Request must contain at most 1 MB of JSON')
+            data = json.loads(self.rfile.read(length))
+            if not isinstance(data, dict):
+                raise ValueError('Request must be a JSON object')
+            panel = self.server.panel
+            # Serialize mutations and selection so a request cannot cross instances.
+            with panel.lock:
+                if route == 'api/select':
+                    panel.select(data.get('home'))
+                elif route == 'api/init':
+                    panel.initialize(data.get('purpose'))
+                elif route == 'api/config':
+                    panel.save_configuration(data.get('text'), data.get('digest'))
+                    self.send({'ok': True, 'digest': digest(data['text'])})
+                    return
+                elif route == 'api/start':
+                    panel.start(data.get('resume'))
+                elif route == 'api/stop':
+                    panel.channel.stop()
+                elif route == 'api/message':
+                    panel.channel.enqueue(data.get('text'))
+                elif route == 'api/answer':
+                    panel.channel.answer(data.get('id'), data.get('text'))
+                elif route == 'api/typing':
+                    panel.channel.answer(data.get('id'), typing=True)
+                else:
+                    self.send({'error': 'Not found'}, status=404)
+                    return
+            self.send({'ok': True})
+        except (ValueError, TypeError, OSError, RuntimeError, SyntaxError) as error:
+            self.send({'error': str(error)}, status=400)
+
+
+def serve(home, local=False, port=0, open_browser=True):
+    if not 0 <= port <= 65535:
+        raise ValueError('Port must be between 0 and 65535')
+    panel = Panel(home, local)
+    with PanelServer(panel, port) as server:
+        print(f'Control panel: {server.url}', flush=True)
+        if open_browser:
+            webbrowser.open(server.url)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            panel.channel.stop()
+            if panel.thread is not None and panel.thread.is_alive():
+                print('Waiting for the current request and tools to finish…', flush=True)
+                panel.thread.join()
+    return 0

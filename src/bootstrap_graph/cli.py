@@ -28,7 +28,10 @@ def absolute(path):
 
 def parser():
     result = argparse.ArgumentParser(prog="bootstrap-graph", description="Bootstrap fresh model contexts from a mutable graph")
-    result.add_argument("command", choices=("init", "inspect", "run", "migrate", "adopt-system-graph"))
+    result.add_argument("command", nargs="?", choices=("init", "inspect", "run", "migrate", "adopt-system-graph"))
+    result.add_argument("--serve", action="store_true", help="Open the localhost control panel")
+    result.add_argument("--port", type=int, default=0, help="Control panel port (default: choose an available port)")
+    result.add_argument("--no-open", action="store_true", help="Print the control panel URL without opening a browser")
     result.add_argument("--home", type=Path, default=Path(".bootstrap"), help="Instance home (default: .bootstrap)")
     result.add_argument("--config", type=Path, help="Override the instance runtime.toml")
     result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
@@ -227,8 +230,44 @@ def migrate_instance(home, executor, source, entry_point):
     return state
 
 
-def main(argv=None):
-    args = parser().parse_args(argv)
+def validate_configuration(config):
+    """Validate settings shared by the CLI and control panel without starting work."""
+    allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "workspace",
+               "log_dir", "tool_timeout", "output_limit", "max_revisions", "max_records", "base_url",
+               "reflection_roles", "limits", "api_retries", "retry_initial_delay", "retry_max_delay"}
+    unknown = config.keys() - allowed
+    if unknown:
+        raise ValueError("Unknown configuration fields: " + ", ".join(sorted(unknown)))
+    base_url = resolve_base_url(config.get("base_url"))
+    max_records = validate_count(config.get("max_records", 0), "max_records")
+    reflection_roles = validate_reflection_roles(config.get("reflection_roles", ["user"]))
+    limits = Limits(**config.get("limits", {})).validate()
+    retry_policy = RetryPolicy(**{name: config[name] for name in RetryPolicy.__dataclass_fields__
+                                  if name in config}).validate()
+    return base_url, max_records, reflection_roles, limits, retry_policy
+
+
+def main(argv=None, *, interface=None):
+    argument_parser = parser()
+    args = argument_parser.parse_args(argv)
+    if args.serve:
+        if args.command or any((args.config, args.resume, args.workspace, args.graph,
+                                args.purpose, args.entry_point, args.instructions,
+                                args.system_graph, args.state_dir, args.log_dir,
+                                args.verbose, args.json)):
+            argument_parser.error("--serve accepts only --home, --local, --port, and --no-open")
+        from .web import serve
+        try:
+            return serve(args.home, local=args.local or os.geteuid() != 0,
+                         port=args.port, open_browser=not args.no_open)
+        except (ValueError, OSError) as error:
+            print(f"bootstrap-graph: {error}", file=sys.stderr)
+            return 1
+    if args.command is None:
+        argument_parser.error("choose a command or --serve")
+    if args.port or args.no_open:
+        argument_parser.error("--port and --no-open require --serve")
+    report = interface.report if interface is not None else print
     try:
         if args.purpose is not None:
             if args.command != "init":
@@ -263,15 +302,7 @@ def main(argv=None):
         config = tomllib.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() or config_path.is_symlink() else {}
         if args.config and not config_path.exists():
             raise ValueError(f"Configuration does not exist: {config_path}")
-        allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "workspace",
-                   "log_dir", "tool_timeout", "output_limit", "max_revisions", "max_records", "base_url",
-                   "reflection_roles", "limits", "api_retries", "retry_initial_delay", "retry_max_delay"}
-        unknown = config.keys() - allowed
-        if unknown:
-            raise ValueError("Unknown configuration fields: " + ", ".join(sorted(unknown)))
-        base_url = resolve_base_url(config.get("base_url"))
-        max_records = validate_count(config.get("max_records", 0), "max_records")
-        reflection_roles = validate_reflection_roles(config.get("reflection_roles", ["user"]))
+        base_url, max_records, reflection_roles, limits, retry_policy = validate_configuration(config)
         if args.workspace:
             workspace = absolute(args.workspace)
         elif config.get("workspace"):
@@ -284,11 +315,8 @@ def main(argv=None):
         executor = Executor(workspace, state_dir, config.get("worker_user"), args.local,
                             config.get("tool_timeout", 60), config.get("output_limit", 32000),
                             max_revisions=config.get("max_revisions", 0))
-        limits = Limits(**config.get("limits", {})).validate()
-        retry_policy = RetryPolicy(**{name: config[name] for name in RetryPolicy.__dataclass_fields__
-                                      if name in config}).validate()
         if args.command == "inspect":
-            print(json.dumps(executor.call("read_state"), ensure_ascii=False, indent=2))
+            report(json.dumps(executor.call("read_state"), ensure_ascii=False, indent=2))
             return 0
         if args.command == "run":
             if not home.is_dir():
@@ -311,7 +339,7 @@ def main(argv=None):
                     source = absolute(args.graph) if args.graph is not None else template_path("graph.ttl")
                     initial = executor.call("read_graph_input", graph_path=str(source))
                     atomic_write(seed, initial["graph"].encode("utf-8"))
-            print(json.dumps({"home": str(home), "initial_graph": str(seed)}))
+            report(json.dumps({"home": str(home), "initial_graph": str(seed)}))
             return 0
         if args.command == "adopt-system-graph":
             with instance_lock(home):
@@ -319,15 +347,15 @@ def main(argv=None):
                 state = executor.call("read_state")
                 source = absolute(args.system_graph) if args.system_graph else template_path("system.ttl")
                 system_graph_text(home, source, replace=True)
-            print(json.dumps({"home": str(home), "revision": state["revision"],
+            report(json.dumps({"home": str(home), "revision": state["revision"],
                               "system_graph": str(home / "system.ttl")}))
             return 0
         if args.command == "migrate":
             with instance_lock(home):
                 state = migrate_instance(home, executor, args.instructions, args.entry_point)
                 if state.get("retention_warning"):
-                    print(state["retention_warning"], file=sys.stderr)
-            print(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
+                    report(state["retention_warning"], file=sys.stderr)
+            report(json.dumps({"home": str(home), "revision": state["revision"], "state_dir": str(state_dir)}))
             return 0
         reject_pending_migration(home)
         if not config.get("model"):
@@ -350,6 +378,8 @@ def main(argv=None):
                 instructions = instruction_text(home, args.instructions, args.system_graph, prepare=False)
             json_output = JSONProgress(sys.stdout) if args.json else None
             progress = (json_output if args.json else Progress(sys.stderr)) if args.verbose else None
+            if interface is not None:
+                progress = interface.observe
             journal = Journal(log_dir / archive_name(), observer=progress)
             journal.start(home, resume_source=resume["source"] if resume else None)
             executor.invocation_id = journal.directory.name
@@ -362,15 +392,20 @@ def main(argv=None):
                 initialized = initialize_state(home, executor, prepared=True)
                 journal.event("state_ready", revision=initialized["revision"], invocation_id=journal.directory.name)
                 if initialized.get("retention_warning"):
-                    print(initialized["retention_warning"], file=sys.stderr)
+                    report(initialized["retention_warning"], file=sys.stderr)
                 executor.call("prepare_workspace")
-            print(f"Records: {journal.directory}", file=sys.stderr, flush=True)
+            report(f"Records: {journal.directory}", file=sys.stderr, flush=True)
             model = OpenAIModel(config["model"], key, config.get("reasoning_effort"), base_url=base_url)
-            emit = (lambda text: None) if args.json else (progress.line if progress is not None else print)
+            emit = interface.emit if interface is not None else (
+                (lambda text: None) if args.json else (progress.line if progress is not None else print))
             human_options = {}
             if args.json:
                 # Keep prompts off the machine-readable output stream.
                 human_options["human"] = lambda question, timeout: ask_human(question, timeout, stdout=sys.stderr)
+            if interface is not None:
+                human_options.update(human=interface.ask, inbox=interface.drain,
+                                     should_stop=interface.stopping.is_set,
+                                     sleep=interface.stopping.wait)
             runtime = Runtime(model, executor, instructions, journal, limits, emit=emit, instance_home=home,
                               reflection_roles=reflection_roles, retry_policy=retry_policy, **human_options)
             try:
@@ -382,8 +417,12 @@ def main(argv=None):
                                         "calls": runtime.calls, "home": str(home),
                                         "records": str(journal.directory)}, streaming=args.verbose)
                 else:
-                    print(f"Interrupted. Records: {journal.directory}")
+                    report(f"Interrupted. Records: {journal.directory}")
                 return 130
+            finally:
+                client = getattr(model, "client", None)
+                if client is not None:
+                    client.close()
             try:
                 journal.finish(result["status"])
                 prune_records(log_dir, home, journal.directory, max_records,
@@ -391,7 +430,7 @@ def main(argv=None):
             except Exception as error:
                 warning = f"Run outcome unchanged; execution-record retention failed: {type(error).__name__}: {error}"
                 try:
-                    print(warning, file=sys.stderr)
+                    report(warning, file=sys.stderr)
                 except (OSError, ValueError):
                     pass
                 try:
@@ -399,11 +438,13 @@ def main(argv=None):
                 except (OSError, ValueError):
                     pass
             payload = {**result, "home": str(home), "records": str(journal.directory)}
+            if interface is not None:
+                interface.completed(payload)
             if json_output is not None:
                 json_output.result(payload, streaming=args.verbose)
             else:
-                print(json.dumps(payload))
+                report(json.dumps(payload))
             return 2 if result["status"] == "paused" else 0
     except (ValueError, TypeError, OSError, RuntimeError) as error:
-        print(f"bootstrap-graph: {error}", file=sys.stderr)
+        report(f"bootstrap-graph: {error}", file=sys.stderr)
         return 1

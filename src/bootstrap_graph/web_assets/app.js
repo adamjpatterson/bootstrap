@@ -1,0 +1,109 @@
+'use strict';
+const base = new URL('./', window.location.href);
+const token = base.pathname.split('/').filter(Boolean)[0];
+const $ = id => document.getElementById(id);
+let cursor = 0, selected = '', currentRevision = '', configDigest = '', active = false;
+let live = true, eventRows = [], question = null, typedQuestion = null, lastConversation = '';
+let generation = 0, savedConfig = '', hasConfig = false;
+function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
+async function api(path, data) {
+  const options = data === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json','X-Bootstrap-Token':token},body:JSON.stringify(data)};
+  const response = await fetch(new URL('api/' + path, base), options);
+  const value = await response.json();
+  if (!response.ok) throw Error(value.error || 'Request failed');
+  return value;
+}
+function task(fn) { return async event => { if(event) event.preventDefault(); try { notice(''); await fn(); } catch(error) {notice(error.message);} }; }
+function tab(name) {
+  document.querySelectorAll('.tab').forEach(node => node.hidden = node.id !== name);
+  document.querySelectorAll('nav button').forEach(node => node.setAttribute('aria-pressed',node.dataset.tab === name));
+}
+document.querySelectorAll('nav button').forEach(node => node.onclick = () => tab(node.dataset.tab));
+function refreshGraph() {
+  if (!hasConfig) {
+    $('graph-frame').srcdoc='<p style="font:16px system-ui;padding:32px;color:#617188">Open an existing instance, or initialize this directory to view its starting graph.</p>';
+    return;
+  }
+  $('graph-frame').removeAttribute('srcdoc');
+  $('graph-frame').src = new URL('api/graph?t=' + Date.now(),base);
+}
+async function loadConfig() { const value = await api('config'); $('config-text').value = value.text; savedConfig=value.text; hasConfig=Boolean(value.text); configDigest=value.digest; }
+async function records() {
+  const prior = $('records').value;
+  const rows = await api('records'); $('records').replaceChildren();
+  for (const row of rows) {const opt=document.createElement('option');opt.value=row.path;opt.textContent=row.name + (row.resumable?' · paused':'');opt.dataset.paused=row.resumable;$('records').append(opt);}
+  if(rows.some(row=>row.path===prior)) $('records').value=prior;
+  updateResume();
+}
+function updateResume() { const opt=$('records').selectedOptions[0];$('resume').disabled=active || !opt || opt.dataset.paused!=='true'; }
+$('records').onchange=updateResume;
+async function select(home) {
+  if ($('config-text').value !== savedConfig && !window.confirm('Discard unsaved configuration edits?')) return;
+  await api('select',{home}); generation++; cursor=0;selected=home;currentRevision='';eventRows=[];lastConversation='';question=null;typedQuestion=null;
+  $('answer').value='';$('message').value='';renderEvents();await loadConfig();await records();refreshGraph();
+}
+$('open-form').onsubmit=task(()=>select($('home').value));
+$('instances').onchange=task(()=>select($('instances').value));
+$('initialize').onclick=task(async()=>{await api('init',{purpose:$('purpose').value || null});await loadConfig();refreshGraph();notice('Starting inputs are ready. Review Configuration before starting.');});
+$('save-config').onclick=task(async()=>{const text=$('config-text').value;const saved=await api('config',{text,digest:configDigest});configDigest=saved.digest;savedConfig=text;notice('Configuration saved.');});
+$('reload-config').onclick=task(async()=>{if($('config-text').value===savedConfig || window.confirm('Discard unsaved configuration edits?')) await loadConfig();});
+$('refresh-graph').onclick=refreshGraph;
+$('start').onclick=task(async()=>{if($('config-text').value!==savedConfig) throw Error('Save or reload your configuration edits before starting.');await api('start',{});});
+$('resume').onclick=task(async()=>{await api('start',{resume:$('records').value});});
+$('stop').onclick=task(async()=>{await api('stop',{});notice('Pause requested. Waiting for the current request and its tools to finish.');});
+$('message-form').onsubmit=task(async()=>{await api('message',{text:$('message').value});$('message').value='';});
+$('answer-form').onsubmit=task(async()=>{if(!question) return;await api('answer',{id:question.id,text:$('answer').value});$('answer').value='';});
+$('answer').addEventListener('input',()=>{if(question && typedQuestion!==question.id){typedQuestion=question.id;api('typing',{id:question.id}).catch(error=>notice(error.message));}});
+for(const [id,form] of [['message','message-form'],['answer','answer-form']]) $(id).addEventListener('keydown',event=>{if(event.key==='Enter' && (event.ctrlKey || event.metaKey)){event.preventDefault();$(form).requestSubmit();}});
+function describe(event) {
+  if(event.tool) return event.tool.name;
+  if(event.text) return event.text.slice(0,160);
+  if(event.summary) return event.summary;
+  if(event.reason) return event.reason;
+  if(event.response) return `${event.response.status || 'response'} · ${event.response.usage?.total_tokens ?? '?'} tokens`;
+  if(event.revision) return event.revision;
+  if(event.result) return event.result.ok===false ? 'Tool failed' : 'Tool completed';
+  return '';
+}
+function renderEvents() {
+  $('events').replaceChildren();
+  for(const event of eventRows.slice(-500).reverse()) {
+    const row=document.createElement('tr');
+    for(const text of [new Date(event.time*1000).toLocaleTimeString(),event.cycle ?? '—',event.event]){const td=document.createElement('td');td.textContent=text;row.append(td);}
+    const td=document.createElement('td'), details=document.createElement('details'),summary=document.createElement('summary'),pre=document.createElement('pre');
+    summary.textContent=describe(event)||'Details';pre.textContent=JSON.stringify(event,null,2);details.append(summary,pre);td.append(details);row.append(td);$('events').append(row);
+  }
+}
+$('load-record').onclick=task(async()=>{if(!$('records').value) return;eventRows=await api('events?record='+encodeURIComponent($('records').value));live=false;$('activity-mode').textContent='Saved events · latest 500';renderEvents();});
+$('live-events').onclick=()=>{live=true;cursor=0;eventRows=[];$('activity-mode').textContent='Live events';};
+function conversation(rows) {
+  const signature=JSON.stringify(rows);if(signature===lastConversation)return;lastConversation=signature;
+  const nearBottom=$('messages').scrollHeight-$('messages').scrollTop-$('messages').clientHeight<50;
+  $('messages').replaceChildren();
+  for(const message of rows){const bubble=document.createElement('div');bubble.className='bubble '+message.role;const heading=document.createElement('small');heading.textContent=(message.role==='model'?'Model':'You')+(message.status?' · '+message.status:'');bubble.append(heading,document.createTextNode(message.text));$('messages').append(bubble);}
+  if(nearBottom) $('messages').scrollTop=$('messages').scrollHeight;
+}
+async function poll() {
+  const version=generation;
+  try {
+    const value=await api('status?after='+cursor);if(version!==generation)return;
+    const wasActive=active;active=value.active;selected=value.home;
+    $('status').textContent=active?(value.pending?'Waiting for you':value.stopping?'Pausing…':'Running'):value.result?`${value.result.status} · ${value.result.reason}`:value.exit_code?'Host stopped · see Activity':'Idle';$('status').dataset.active=active;
+    $('instance-title').textContent=selected.split('/').filter(Boolean).pop() || selected;$('instance-path').textContent=selected;
+    $('home').placeholder=selected;
+    if(JSON.stringify([...$('instances').options].map(o=>o.value))!==JSON.stringify(value.homes)){$('instances').replaceChildren(...value.homes.map(home=>{const option=document.createElement('option');option.value=home;option.textContent=home;return option;}));}
+    $('instances').value=selected;
+    for(const id of ['start','initialize','save-config','reload-config','instances']) $(id).disabled=active;
+    $('config-text').readOnly=active;$('stop').disabled=!active||value.stopping;$('open-form').querySelector('button').disabled=active;
+    $('mode').textContent=value.local?'Local mode · tools use your account.':'Separate-user mode · tools use the configured worker.';
+    if(value.events.length && live){eventRows.push(...value.events);eventRows=eventRows.slice(-1000);renderEvents();}cursor=value.sequence;
+    if(value.revision && value.revision!==currentRevision){currentRevision=value.revision;$('revision').textContent=value.revision;refreshGraph();}
+    conversation(value.conversation);
+    question=value.pending;$('answer-form').hidden=!question;$('waiting').textContent=question?'●':'';
+    if(question){$('question-label').textContent=question.question;if(typedQuestion && typedQuestion!==question.id){$('answer').value='';typedQuestion=null;}}
+    $('result').textContent=value.result?`${value.result.status}: ${value.result.reason} · ${value.result.calls} API calls`:'';
+    if(wasActive&&!active) await records();updateResume();
+  } catch(error){notice('Connection: '+error.message);}
+  finally {setTimeout(poll,1000);}
+}
+(async()=>{try{const value=await api('status');selected=value.home;await loadConfig();await records();refreshGraph();}catch(error){notice(error.message);}poll();})();

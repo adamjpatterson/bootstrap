@@ -81,7 +81,7 @@ def load_resume(directory, executor, model, local, base_url=None):
     if checkpoint.get("status") != "paused":
         raise ValueError("Only a recorded pause can be resumed; inspect interrupted work first")
     if checkpoint.get("reason") not in {"cycle_call_limit", "run_call_limit", "input_size_limit",
-                                         "api_error", "response_without_finish_cycle"}:
+                                         "api_error", "response_without_finish_cycle", "operator_stop"}:
         raise ValueError("This pause cannot be resumed automatically")
     messages = checkpoint.get("messages")
     if not isinstance(messages, list) or not messages:
@@ -154,7 +154,10 @@ class OpenAIModel:
 class Runtime:
     def __init__(self, model, executor, instructions, journal, limits=None,
                  human=ask_human, clock=time.monotonic, sleep=time.sleep, emit=print, instance_home=None,
-                 reflection_roles=("user",), retry_policy=None, random_value=random.random, wall_clock=time.time):
+                 reflection_roles=("user",), retry_policy=None, random_value=random.random, wall_clock=time.time,
+                 inbox=None, should_stop=None):
+        self.inbox = inbox or (lambda: [])
+        self.should_stop = should_stop or (lambda: False)
         self.model = model
         self.reflection_roles = validate_reflection_roles(reflection_roles)
         self.tools = tools_for_roles(self.reflection_roles)
@@ -205,17 +208,28 @@ class Runtime:
             retries = 0
             retry_deadline = 0
             for step in range(self.limits.max_calls_per_cycle):
+                if self.should_stop():
+                    return self.pause("operator_stop", cycle, messages)
                 if self.calls >= self.limits.max_calls:
                     return self.pause("run_call_limit", cycle, messages)
-                size = len(json.dumps([self.instructions, messages, self.tools], ensure_ascii=False).encode("utf-8"))
-                if size > self.limits.max_input_bytes:
-                    return self.pause("input_size_limit", cycle, messages)
                 deadline = retry_deadline
                 if self.last_call is not None:
                     deadline = max(deadline, self.last_call + self.limits.min_call_interval)
                 delay = deadline - self.clock()
                 if delay > 0:
                     self.sleep(delay)
+                if self.should_stop():
+                    return self.pause("operator_stop", cycle, messages)
+                # Drain at the actual request boundary, including input that arrived
+                # during rate-limit spacing. Never change an in-progress retry payload.
+                if retries == 0:
+                    for incoming in self.inbox():
+                        messages.append({"role": "user", "content": incoming["text"]})
+                        self.journal.event("human_message_delivered", cycle=cycle,
+                                           message_id=incoming["id"], text=incoming["text"])
+                size = len(json.dumps([self.instructions, messages, self.tools], ensure_ascii=False).encode("utf-8"))
+                if size > self.limits.max_input_bytes:
+                    return self.pause("input_size_limit", cycle, messages)
                 self.last_call = self.clock()
                 self.calls += 1
                 self.journal.checkpoint(status="before_api", cycle=cycle, calls=self.calls,
