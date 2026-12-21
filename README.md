@@ -20,13 +20,11 @@ This document is human-curated and written for human readers. Other documents in
 
 Bootstrap Graph represents both **instructions** and **data** as a connected graph structure in the context window. The graph is represented as [RDF](https://www.w3.org/RDF/) serialized in [Turtle](https://www.w3.org/TR/turtle) format. The application provides the LLM with tools that it can use to mutate this structure. The LLM may mutate both the _process_ (instructions) and the state (data) stored in the graph on each cycle.
 
+### The Control Panel GUI
+
+The Control Panel GUI lets you explore an instance’s graph, follow its activity, and exchange messages with the model.
+
 [![Bootstrap Graph control panel showing the instance tree, process graph, and Conversation sidebar.](https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/explorer.png)](https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/explorer.png)
-
-### Application Components
-
-- **Graph:** A mutable [RDF](https://www.w3.org/RDF/) graph in [Turtle format](https://www.w3.org/TR/turtle/) containing instructions and state.
-- **LLM:** The model that interprets the graph’s instructions and calls tools.
-- **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host):** Supplies context, executes tool calls, manages cycles, and enforces limits.
 
 ### Concepts
 
