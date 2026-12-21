@@ -246,6 +246,8 @@ explains how those limits work.
 
 ## Read more
 
+The following documents are agent-authored and maintained. Their level of preparation for human readers varies.
+
 - [Operator reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md): commands, arguments, configuration, tools, and execution behavior.
 - [Research questions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/research.md): what continued graph revision might enable.
 - [Separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md): installation, ownership, configuration, and permission checks.
