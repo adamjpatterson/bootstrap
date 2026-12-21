@@ -10,6 +10,7 @@ An autonomous agentic architecture that represents both **process** and **state*
 - [Where everything lives](#where-everything-lives)
 - [Read more](#read-more)
 - [Security](#security)
+- [Motivation](#motivation)
 - [Related work](#related-work)
 - [Development](#development)
 - [License](#license)
@@ -138,14 +139,25 @@ terminal’s environment. For OpenAI, the default variable name is `OPENAI_API_K
 The [API endpoint reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#api-endpoint)
 explains how to use another Responses API service, including OpenRouter.
 
+### Create a directory for storing graph instances
+
+From your working directory, create a folder for your instances:
+
+```bash
+mkdir -p .instances
+```
+
 ### Open the control panel
 
 ```bash
-bootstrap-graph --serve --open
+bootstrap-graph --serve --open --browse-root .instances
 ```
 
 The command starts the server, opens your browser, and prints the panel’s address
-in the terminal. The interface has three columns: instances on the left, the
+in the terminal. The `--browse-root` argument starts the directory tree at
+`.instances`, where you can create and open instances.
+
+The interface has three columns: instances on the left, the
 graph and other views in the center, and Conversation on the right.
 
 ### Create an instance
@@ -244,7 +256,13 @@ Bootstrap Graph is an experimental agentic architecture that allows a model to e
 arbitrary shell commands under the configured worker account. These commands are
 not sanitized or restricted to an allowlist.
 
-**It is not a hardened server.** Use established deployment tools to provide isolation, authentication, and network protection as needed. Run it in a container without privileged host access or in an isolated virtual machine, exposing only the files and network access needed for the task. Protect the Host configuration from changes through the model’s tools.
+**It is not a hardened server app.** Use established deployment tools to provide isolation, authentication, and network protection as needed. Run it in a container without privileged host access or in an isolated virtual machine, exposing only the files and network access needed for the task. Protect the Host configuration from changes through the model’s tools.
+
+## Motivation
+
+The motivation for this work is varied. Multiple lines of inquiry are posed in the agent-maintained [research](docs/research.md) document. Context represented as a graph may address some of the challenges associated with long-horizon agentic tasks. It may also influence the model's reasoning ability.
+
+However, the overall theme of this work is the study of agentic behavior. It turns attention away from the weights and toward the structure of the context window itself. Often when an LLM exhibits interesting behavior, the accompanying context can be difficult to reason about. By organizing instructions and state as a graph, we may be able to study how contextual relationships and self-reference influence that behavior.
 
 ## Related work
 
