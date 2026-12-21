@@ -1,5 +1,6 @@
-"""Local control panel using the same Host entry point and worker boundary as the CLI."""
+"""TCP control panel using the same Host entry point and worker boundary as the CLI."""
 import hashlib
+import ipaddress
 from html import escape
 import json
 import os
@@ -29,7 +30,7 @@ def graph_error_page(error):
     if 'Legacy instance:' in str(error):
         explanation = ('This instance uses an older state format. To try the current workflow, '
                        'enter a new directory under Instance directory, choose Open directory, '
-                       'then expand Initialize an instance. '
+                       'then review Configuration and initialize it. '
                        'Reusing this older instance requires the explicit CLI migration command.')
     else:
         explanation = ('The graph could not be loaded. Check this instance’s inputs and '
@@ -51,11 +52,13 @@ class Panel:
         self.running = False
         self.lock = threading.RLock()
         self.local = local
-        self.home = absolute(home)
-        self.homes = {str(self.home)}
+        self.home = absolute(home) if home is not None else None
+        self.homes = {str(self.home)} if self.home is not None else set()
         self.channels = {}
         self.thread = None
-        self.channel = self.channels.setdefault(str(self.home), Interaction(self.changed))
+        self.channel = Interaction(self.changed)
+        if self.home is not None:
+            self.channels[str(self.home)] = self.channel
         self.exit_code = None
 
     def changed(self):
@@ -74,16 +77,57 @@ class Panel:
             raise ValueError('Enter an instance directory')
         with self.lock:
             self.idle()
-            self.home = absolute(path)
+            target = absolute(path)
+            if (target.exists() or target.is_symlink()) and not target.is_dir():
+                raise ValueError("Choose a usable directory")
+            self.home = target
             self.homes.add(str(self.home))
             self.channel = self.channels.setdefault(str(self.home), Interaction(self.changed))
             self.exit_code = None
             self.changed()
 
+    def require_home(self):
+        if self.home is None:
+            raise ValueError('Open or create an instance first')
+
+    def directories(self, path=None):
+        directory = absolute(path or Path.home()).resolve(strict=True)
+        if not directory.is_dir():
+            raise ValueError('Choose a directory')
+        entries = []
+        with os.scandir(directory) as children:
+            for child in children:
+                try:
+                    if child.is_dir():
+                        entries.append({'name': child.name, 'path': str(directory/child.name)})
+                except OSError:
+                    continue
+                if len(entries) > 1000:
+                    break
+        entries.sort(key=lambda item: item['name'].casefold())
+        return {'path': str(directory), 'parent': str(directory.parent),
+                'directories': entries[:1000], 'truncated': len(entries) > 1000}
+
+    def create(self, parent, name):
+        if not isinstance(parent, str) or not parent.strip():
+            raise ValueError('Choose a parent directory')
+        if not isinstance(name, str) or not name.strip() or name in ('.', '..') or '/' in name or '\\' in name or '\x00' in name:
+            raise ValueError('Enter a single directory name')
+        with self.lock:
+            self.idle()
+            directory = absolute(parent).resolve(strict=True)
+            if not directory.is_dir():
+                raise ValueError('Choose a parent directory')
+            target = directory/name
+            target.mkdir(mode=0o755)  # Never reuse or overwrite an existing path.
+            self.select(str(target))
+
     def arguments(self, command):
+        self.require_home()
         return [command, '--home', str(self.home), *(['--local'] if self.local else [])]
 
     def initialize(self, purpose=None, text=None, expected=None):
+        self.require_home()
         with self.lock:
             self.idle()
             if text is not None:
@@ -117,6 +161,7 @@ class Panel:
                 raise ValueError('Initialization failed; see Activity for details')
 
     def configuration(self):
+        self.require_home()
         path = self.home/'runtime.toml'
         text = path.read_text(encoding='utf-8') if path.is_file() else ''
         draft = text if path.is_file() else files('bootstrap_graph').joinpath('templates/runtime.example.toml').read_text(encoding='utf-8')
@@ -141,6 +186,7 @@ class Panel:
         return result
 
     def save_configuration(self, text, expected):
+        self.require_home()
         if not isinstance(text, str):
             raise ValueError('Configuration must be TOML text')
         config = tomllib.loads(text)
@@ -167,6 +213,7 @@ class Panel:
         return self.configured_executor(self.settings())
 
     def state(self):
+        self.require_home()
         # Current state is always read by the configured worker, including root deployments.
         if not self.home.is_dir():
             raise ValueError('Initialize or open an instance first')
@@ -178,6 +225,7 @@ class Panel:
                 'base_iri': seed.as_uri()}
 
     def records(self):
+        self.require_home()
         directory = self.home/self.settings().get('log_dir', 'records')
         if not directory.is_dir():
             return []
@@ -270,9 +318,9 @@ class Panel:
                     if isinstance(result, dict) and result.get('revision'):
                         revision = result['revision']
                         break
-            configuration = self.configuration()
+            configuration = self.configuration() if self.home is not None else {'revision': None, 'ready': False}
             return {**snapshot, 'configuration_revision': configuration['revision'],
-                    'inputs_ready': configuration['ready'], 'home': str(self.home), 'homes': sorted(self.homes),
+                    'inputs_ready': configuration['ready'], 'home': str(self.home) if self.home is not None else None, 'homes': sorted(self.homes),
                     'active': active, 'exit_code': self.exit_code, 'revision': revision,
                     'local': self.local}
 
@@ -280,15 +328,22 @@ class Panel:
 class PanelServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, panel, port=0):
+    def __init__(self, panel, port=0, bind="127.0.0.1"):
+        address = ipaddress.ip_address(bind)
+        self.address_family = socket.AF_INET6 if address.version == 6 else socket.AF_INET
+        self.loopback = address.is_loopback
+        self.bind = str(address)
         self.panel = panel
         self.closed = threading.Event()
         self.heartbeat_interval = 15
         self.stream_slots = threading.BoundedSemaphore(16)
         self.stream_epoch = secrets.token_hex(8)
         self.token = secrets.token_urlsafe(32)
-        super().__init__(('127.0.0.1', port), Handler)
-        self.origin = f'http://127.0.0.1:{self.server_port}'
+        super().__init__((self.bind, port), Handler)
+        display = '::1' if address.version == 6 else '127.0.0.1'
+        display = display if address.is_unspecified else self.bind
+        authority = f'[{display}]' if address.version == 6 else display
+        self.origin = f'http://{authority}:{self.server_port}'
         self.prefix = '/' + self.token + '/'
 
     def shutdown(self):
@@ -331,9 +386,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def route(self):
         server = self.server
-        if self.headers.get('Host') != f'127.0.0.1:{server.server_port}':
+        authority = self.headers.get('Host', '')
+        parsed = urlsplit('http://' + authority)
+        if (not parsed.hostname or parsed.username is not None or parsed.password is not None
+                or parsed.path or parsed.query or parsed.fragment or any(c.isspace() for c in authority)):
             raise ValueError('Unexpected Host header')
-        if self.headers.get('Origin') not in (None, server.origin):
+        parsed.port  # Reject malformed port syntax.
+        if server.loopback and authority != urlsplit(server.origin).netloc:
+            raise ValueError('Unexpected Host header')
+        origin = self.headers.get('Origin')
+        if origin is not None and origin not in ('http://' + authority, 'https://' + authority):
             raise ValueError('Unexpected Origin header')
         path = urlsplit(self.path)
         if not path.path.startswith(server.prefix):
@@ -394,6 +456,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(files('bootstrap_graph').joinpath('web_assets', name).read_bytes(), content_type+'; charset=utf-8')
             elif route == 'api/stream':
                 self.stream()
+            elif route == 'api/directories':
+                self.send(self.server.panel.directories(query.get('path', [None])[0]))
             elif route == 'api/status':
                 self.send(self.server.panel.snapshot(int(query.get('after', ['0'])[0])))
             elif route == 'api/config':
@@ -439,10 +503,12 @@ class Handler(BaseHTTPRequestHandler):
             panel = self.server.panel
             # Serialize mutations and selection so a request cannot cross instances.
             with panel.lock:
-                if route != 'api/select':
+                if route not in ('api/select', 'api/create'):
                     self.check_instance()
                 if route == 'api/select':
                     panel.select(data.get('home'))
+                elif route == 'api/create':
+                    panel.create(data.get('parent'), data.get('name'))
                 elif route == 'api/init':
                     panel.initialize(data.get('purpose'), data.get('text'), data.get('digest'))
                 elif route == 'api/config/preview':
@@ -456,12 +522,16 @@ class Handler(BaseHTTPRequestHandler):
                 elif route == 'api/start':
                     panel.start(data.get('resume'))
                 elif route == 'api/stop':
+                    panel.require_home()
                     panel.channel.stop()
                 elif route == 'api/message':
+                    panel.require_home()
                     panel.channel.enqueue(data.get('text'), data.get('reply_to'))
                 elif route == 'api/answer':
+                    panel.require_home()
                     panel.channel.answer(data.get('id'), data.get('text'))
                 elif route == 'api/typing':
+                    panel.require_home()
                     panel.channel.answer(data.get('id'), typing=True)
                 else:
                     self.send({'error': 'Not found'}, status=404)
@@ -472,12 +542,16 @@ class Handler(BaseHTTPRequestHandler):
             self.send({'error': str(error)}, status=400)
 
 
-def serve(home, local=False, port=0, open_browser=True):
+def serve(home=None, local=False, port=0, open_browser=False, bind="127.0.0.1"):
     if not 0 <= port <= 65535:
         raise ValueError('Port must be between 0 and 65535')
     panel = Panel(home, local)
-    with PanelServer(panel, port) as server:
+    with PanelServer(panel, port, bind) as server:
+        address = f'[{bind}]' if ':' in bind else bind
+        print(f'Listening on {address}:{server.server_port}', flush=True)
         print(f'Control panel: {server.url}', flush=True)
+        if ipaddress.ip_address(bind).is_unspecified:
+            print('For remote or container access, replace the URL host and port with the published address; keep its path.', flush=True)
         if open_browser:
             webbrowser.open(server.url)
         try:

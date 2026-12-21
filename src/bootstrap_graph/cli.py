@@ -30,10 +30,11 @@ def absolute(path):
 def parser():
     result = argparse.ArgumentParser(prog="bootstrap-graph", description="Bootstrap fresh model contexts from a mutable graph")
     result.add_argument("command", nargs="?", choices=("init", "inspect", "run", "migrate", "adopt-system-graph"))
-    result.add_argument("--serve", action="store_true", help="Open the localhost control panel")
-    result.add_argument("--port", type=int, default=0, help="Control panel port (default: choose an available port)")
-    result.add_argument("--no-open", action="store_true", help="Print the control panel URL without opening a browser")
-    result.add_argument("--home", type=Path, default=Path(".bootstrap"), help="Instance home (default: .bootstrap)")
+    result.add_argument("--serve", action="store_true", help="Start the control panel server")
+    result.add_argument("--port", type=int, help="Control panel port (default: choose an available port)")
+    result.add_argument("--bind", help="Control panel listening IP address (default: 127.0.0.1)")
+    result.add_argument("--open", action="store_true", help="Open the control panel in a browser")
+    result.add_argument("--home", type=Path, help="Instance home (CLI default: .bootstrap; GUI default: none)")
     result.add_argument("--config", type=Path, help="Override the instance runtime.toml")
     result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
     result.add_argument("--workspace", type=Path, help="Shell workspace (default: <home>/work)")
@@ -281,18 +282,19 @@ def main(argv=None, *, interface=None):
                                 args.purpose, args.entry_point, args.instructions,
                                 args.system_graph, args.state_dir, args.log_dir,
                                 args.verbose, args.json)):
-            argument_parser.error("--serve accepts only --home, --local, --port, and --no-open")
+            argument_parser.error("--serve accepts only --home, --local, --bind, --port, and --open")
         from .web import serve
         try:
             return serve(args.home, local=args.local or os.geteuid() != 0,
-                         port=args.port, open_browser=not args.no_open)
+                         port=args.port or 0, bind=args.bind if args.bind is not None else "127.0.0.1", open_browser=args.open)
         except (ValueError, OSError) as error:
             print(f"bootstrap-graph: {error}", file=sys.stderr)
             return 1
     if args.command is None:
         argument_parser.error("choose a command or --serve")
-    if args.port or args.no_open:
-        argument_parser.error("--port and --no-open require --serve")
+    if args.port is not None or args.open or args.bind is not None:
+        argument_parser.error("--bind, --port, and --open require --serve")
+    args.home = args.home or Path(".bootstrap")
     report = interface.report if interface is not None else print
     try:
         if args.purpose is not None:

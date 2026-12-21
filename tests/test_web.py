@@ -316,7 +316,7 @@ class WebTests(unittest.TestCase):
 
     def test_cli_serve_dispatch_and_invalid_flag_combinations(self):
         with patch('bootstrap_graph.web.serve',return_value=0) as serve:
-            self.assertEqual(main(['--serve','--no-open','--port','12345']),0)
+            self.assertEqual(main(['--serve','--port','12345']),0)
             self.assertTrue(serve.call_args.kwargs['local'])
             self.assertFalse(serve.call_args.kwargs['open_browser'])
         with patch('sys.stderr',io.StringIO()),self.assertRaises(SystemExit):
