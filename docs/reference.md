@@ -293,6 +293,8 @@ After you have used `init` and reviewed the files, `run` loads the
 On the first run, it creates the working **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** from `initial-graph.ttl`.
 Later normal runs start fresh context from the saved graph. Editing the starting
 file does not replace that saved graph.
+Changes to the instance’s **System instructions** take effect on the next fresh
+invocation; resuming a paused run restores that run’s original instructions.
 
 If required configuration or instruction files are missing, the command reports
 an error rather than recreating them. You can use `init` to prepare missing inputs.

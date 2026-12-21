@@ -9,7 +9,6 @@ An autonomous agentic architecture that represents both **process** and **state*
 - [Try it](#try-it)
 - [Where everything lives](#where-everything-lives)
 - [Read more](#read-more)
-- [Explore the graph](#explore-the-graph)
 - [Security](#security)
 - [Related work](#related-work)
 - [Development](#development)
@@ -133,167 +132,88 @@ You can install Bootstrap Graph into your preferred Python environment, such as 
 python -m pip install bootstrap-graph
 ```
 
-The following examples assume you have activated that environment and opened
-a terminal in your chosen working directory.
+Activate that environment and open a terminal in the directory where you want to
+work. Before launching the application, make your API key available in the
+terminal’s environment. For OpenAI, the default variable name is `OPENAI_API_KEY`.
+The [API endpoint reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#api-endpoint)
+explains how to use another Responses API service, including OpenRouter.
 
 ### Open the control panel
-
-You can initialize and run instances from a local web interface:
 
 ```bash
 bootstrap-graph --serve --open
 ```
 
-The command starts the server, opens your browser, and prints its address.
-Select a folder in the sidebar tree, then choose **Open instance** to open it
-or **New instance** to create an instance beneath it. You can change the tree’s
-starting folder with **Choose root**. Review Configuration, then initialize a new
-instance before starting it. You can reopen recent instances from the sidebar. The panel displays the graph, model messages, human questions,
-and execution events. Set your API key in the environment before launching the panel.
+The command starts the server, opens your browser, and prints the panel’s address
+in the terminal. The interface has three columns: instances on the left, the
+graph and other views in the center, and Conversation on the right.
 
-You can send information while the model is working. The panel queues it for the
-next API request; the model chooses what to retain in its graph. The **Pause**
-button lets the current request and tool calls finish before saving a paused
-conversation. You can then resume it or start a fresh cycle from the saved graph.
+### Create an instance
+
+In the left sidebar, expand folders and select the directory where you want to
+keep your instance. You can use **Choose root** to browse somewhere else.
+Choose **New instance** and enter a directory name. The application creates that
+directory and opens **Configuration** for you to review.
+
+Choose your model, check the API-key environment-variable name, and review the
+call and cycle limits. The form asks for the variable’s name, not the key itself.
+You can enter a **Starting purpose** to give the model an initial question or task.
+If you leave it blank, the default purpose asks the model to investigate how its
+graph can support continued inquiry.
+
+When you are ready, choose **Initialize instance**. This saves your settings and
+creates the starting input files without calling the model.
+
+To open an existing instance, select its folder and choose **Open instance**, or
+use the **Recent instances** list. Selecting a folder alone does not switch the
+active instance.
+
+### Start and observe
+
+Choose **Start** at the bottom of the **Instance sidebar**. The model begins working
+from the instance’s **Process graph** and can save changes to its knowledge and procedures.
+
+- **Graph** lets you explore the current graph and refreshes when a revision is
+  saved. You can select nodes, inspect their relationships, and use the legend to
+  hide or show node types.
+- **Conversation** shows messages and questions from the model. You can answer a
+  question or queue information for its next request. You can also queue a message
+  before pressing **Start**.
+- **Activity** shows model requests, tool calls, and saved revisions as they happen.
+  You can expand a row to inspect its details or select an earlier run to review it.
+
+Human messages do not automatically become part of the graph. The model chooses
+what to retain for its next cycle.
+
+### Pause or continue
+
+**Pause** lets the current request and tool calls finish before saving the
+unfinished cycle. When **Resume** is available, it continues that cycle’s saved
+conversation. **Start** begins a fresh cycle from the saved graph. Buttons are
+disabled when their actions are unavailable.
+
+Call limits and API errors can also pause a run. You can review its status in
+**Activity** before deciding whether to resume or start fresh. The
+[pause and resume reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#completed-and-paused-cycles)
+explains the checks and settings involved.
+
+Closing the browser tab does not stop a run. To shut down the application, return
+to its terminal and press Ctrl+C; the **Host** waits for the current request and tools
+to finish.
 
 The [control panel reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#control-panel)
-explains instance selection, message delivery, and shutdown. If you prefer the
-terminal, you can use the commands below.
-
-### Initialize an instance
-
-```bash
-bootstrap-graph init --local --home .bootstrap \
-  --purpose "Investigate how graph revisions support continued inquiry."
-```
-
-See the [Command-line arguments reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#command-line-arguments) for a definition of each argument.
-
-`init` creates the following **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** inputs in `.bootstrap/`:
-
-- `bootstrap.md` - Concise instructions for entering the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)**.
-- `system.ttl` - **System graph** containing the **Operator**-controlled instructions.
-- `initial-graph.ttl` - Starting **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** used to initialize the instance’s active state.
-- `runtime.toml` - **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** configuration, including the model, worker account, and call limits.
-
-`init` will not overwrite existing instance files and does not modify an existing **Process graph** or make API calls. No API key is needed for this step.
-
-Before running the instance, you should review these files and adjust them for
-your task. You can select the model and call limits in `runtime.toml`. The
-[configuration reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#configuration)
-explains the settings.
-
-The optional `--purpose` argument sets the starting inquiry during `init`. The [initial purpose](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#initial-purpose)
-section provides examples.
-
-### Run the instance
-
-For the default OpenAI endpoint, you can set `OPENAI_API_KEY` in your terminal
-environment and start the instance with:
-
-```bash
-bootstrap-graph run --local --home .bootstrap
-```
-
-You can select another Responses API service with `base_url` and `api_key_env` in
-`runtime.toml`. The [API endpoint reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#api-endpoint)
-includes an OpenRouter configuration example and explains compatibility requirements.
-
-After you have used `init` and reviewed the generated files, `run` loads the
-**[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and settings from the instance directory and begins making
-model requests. On the first run, it creates the working **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** from
-`initial-graph.ttl` in `.bootstrap/state/current/graph.ttl`. Later normal runs start a new cycle from the saved **Process graph**; hence, editing
-`initial-graph.ttl` won’t change it. Changes to
-**[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)**
-take effect on the next fresh run (resuming a paused run uses its original
-instructions).
-
-The terminal prints the path to that run’s records directory when it starts and a
-final status when it ends, so you can inspect what happened.
-
-The `--local` argument executes tools as your current Linux user and is intended
-for controlled tests;
-[separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md)
-keeps worker tools apart from **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** credentials and call controls.
-
-#### Optional human interaction
-
-If the model asks a question in the terminal, type your answer and press Enter. It may choose to
-continue into another cycle or stop.
-
-#### See what is happening
-
-You can add the `--verbose` argument to see live cycle, API, and tool activity as it
-happens. If you want to send that activity to a log viewer or another application,
-you can also add `--json`:
-
-```bash
-bootstrap-graph run --local --home .bootstrap --verbose --json
-```
-
-With both arguments, each line on stdout is a JSON event, followed by a final
-`result` event. Human questions and diagnostics go to stderr, keeping the JSON
-stream separate. Using `--json` without `--verbose` prints only the final JSON
-result, with no live events or separate model text.
-
-You can open `.bootstrap/state/current/graph.ttl` to read the instance’s current
-**Process graph**, including its instructions and retained knowledge. When the
-model saves a change with `update_state`, the application saves a new revision
-and switches to it only after the save succeeds.
-
-Saved graph revisions are stored in `.bootstrap/state/revisions/`. Execution
-records, including logs and checkpoints, are stored in `.bootstrap/records/`.
-Their directory names include a UTC date and time plus a unique suffix, so you
-can tell them apart and find them chronologically.
-
-By default, the application keeps all graph revisions and execution records.
-You can limit how many it keeps with `max_revisions` and `max_records` in
-`runtime.toml`. The [retention settings](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#revision-retention)
-explain how each limit works.
-
-### Resume the instance
-
-A run can pause before its current cycle is complete, for example when it reaches
-an API-call limit or cannot recover from an API error. Temporary API failures are
-retried automatically, with up to two additional attempts by default. You can adjust
-this behavior in the [API retry settings](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#api-retries).
-Each attempt counts toward your call limits. If the final status is `paused`,
-you can use `--resume` to continue that unfinished cycle with its saved
-conversation and tool results, rather than starting again from the graph alone.
-
-The terminal prints a records directory for each run. You can supply the paused
-run’s directory as the `--resume` argument:
-
-```bash
-bootstrap-graph run --local --home .bootstrap \
-  --resume ".bootstrap/records/<invocation>"
-```
-
-You need to replace `.bootstrap/records/<invocation>` with the records path printed
-for the paused run. Resume restores that cycle’s original
-**[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)**
-and does not repeat completed tool calls. The
-**[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)**
-checks that the pause supports resuming and that the saved graph has not changed.
-Each invocation has a new call allowance; if an input-size limit (i.e., the `max_input_bytes` under `[limits]` in `runtime.toml`) caused the pause,
-you may need to adjust that limit before resuming.
-
-You do not need `--resume` after a normally completed cycle. A regular `run`
-starts fresh context from the current
-**[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**.
-The [pause and resume reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#completed-and-paused-cycles)
-explains which pauses can be resumed and when inspection is needed first.
+provides more detail about the interface and server options. If you prefer the
+terminal or want to automate runs, the [command reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#commands)
+covers initialization, configuration, execution, and resuming through the CLI.
 
 ## Where everything lives
 
-The default instance home is `.bootstrap/`. You can choose a different directory
-with the `--home` argument.
-
-`init` creates the four input files. The remaining directories are created when
-the instance runs. State, workspace, and record locations can be overridden.
+Each instance lives in the directory you choose. **Initialize instance** creates
+the four input files; the state, workspace, and execution records are created
+when the instance runs. For example:
 
 ```text
-.bootstrap/
+inquiry-01/
 ├── bootstrap.md             Operator-editable Bootstrap instructions
 ├── system.ttl               Operator-editable System graph
 ├── initial-graph.ttl        Starting Process graph; used only to create state
@@ -307,17 +227,16 @@ the instance runs. State, workspace, and record locations can be overridden.
 └── records/                 Logs and checkpoints for each invocation
 ```
 
+By default, the application keeps all saved graph revisions and execution records.
+You can limit how many it keeps through the retention settings in Configuration.
+The [retention reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#revision-retention)
+explains how those limits work.
+
 ## Read more
 
 - [Operator reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md): commands, arguments, configuration, tools, and execution behavior.
 - [Research questions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/research.md): what continued graph revision might enable.
 - [Separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md): installation, ownership, configuration, and permission checks.
-
-## Explore the graph
-
-You can use [Turtle Explorer](https://github.com/adamjpatterson/ttl-explorer) to
-visualize and explore an instance’s `state/current/graph.ttl` file. Its README
-explains installation and usage.
 
 ## Security
 
@@ -326,8 +245,6 @@ arbitrary shell commands under the configured worker account. These commands are
 not sanitized or restricted to an allowlist.
 
 It is advisable to run it in a container without privileged host access or an isolated virtual machine, exposing only the files and network access needed for the task.
-
-The `--local` argument runs both the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** and worker with your account's permissions. You may alternatively run the worker as a separate user. See [Separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md) for guidance.
 
 ## Related work
 

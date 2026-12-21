@@ -10,9 +10,11 @@ Use [GUI terminology](gui-terminology.md) when discussing interface areas.
    instance identity and status remain near the top.
 3. **Human communication tools — complete:** implemented and verified;
    see the agreed continuation and identity rules below.
-4. **Further GUI refinement — next:** refine the interface through practical use
-   before rewriting the README around it.
-5. **GUI-first README — agreed, deferred:** follow the onboarding outline below.
+4. **GUI refinement — complete:** form-based Configuration, live Activity, and
+   directory-tree instance selection are implemented.
+5. **GUI-first README — complete:** onboarding follows the interface.
+6. **Practical use — next:** use the laboratory for a sustained task before
+   expanding the feature list.
 
 ## Instance footer
 
@@ -99,13 +101,13 @@ is now governed by Simplify Activity Navigation below.
 
 ## GUI-first documentation
 
-Status: agreed; defer the README rewrite while GUI refinement continues.
+Status: implemented and reviewed.
 
-Make the README introduce and explain the GUI workflow:
+The README introduces the GUI workflow:
 
 1. Install Bootstrap Graph and set the API key.
-2. Launch the panel with `bootstrap-graph --serve`.
-3. Initialize an instance, review Configuration, and start it.
+2. Launch the panel with `bootstrap-graph --serve --open`.
+3. Create a directory, review Configuration, initialize the instance, and start it.
 4. Exchange messages and inspect the graph and activity.
 
 Keep installation and the GUI launch command in the README. Put detailed CLI
