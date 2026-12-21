@@ -70,7 +70,7 @@ The **Process graph** is mutable. Changes to the graph allow the model to shape 
 
 <img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/workflow-white-framed-760x880.svg" alt="Initial graph workflow" align="right" width="380" height="440">
 
-The model’s **[Process instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-instructions)** are encoded in the editable **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** and guide the model’s workflow. The diagram shows the system bootstrap leading into the _initial_ editable workflow. The optional `init --purpose` argument sets the initial goal on the `q:Purpose` node in the **Process graph**. The model may revise its goal.
+The model’s **[Process instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-instructions)** are encoded in the editable **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** and guide the model’s workflow. The diagram shows the system bootstrap leading into the _initial_ editable workflow. You can set the initial goal using the GUI Configuration panel or the `init --purpose` CLI argument. Either method sets the goal on the `q:Purpose` node in the **Process graph**. The model may revise its goal.
 
 At the beginning of each cycle, the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** supplies the **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#system-and-process-instructions)**, tool definitions, and saved **Process graph**. The **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)** direct the model to enter the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)** at `host:Bootstrap`. That **System graph** connects to the model-editable **Process graph** through `q:Process q:entryPoint`. Initially the editable entry is `q:Orient`; the model can change that target along with its procedures.
 
@@ -244,7 +244,7 @@ Bootstrap Graph is an experimental agentic architecture that allows a model to e
 arbitrary shell commands under the configured worker account. These commands are
 not sanitized or restricted to an allowlist.
 
-It is advisable to run it in a container without privileged host access or an isolated virtual machine, exposing only the files and network access needed for the task.
+**It is not a hardened server.** Use established deployment tools to provide isolation, authentication, and network protection as needed. Run it in a container without privileged host access or in an isolated virtual machine, exposing only the files and network access needed for the task. Protect the Host configuration from changes through the model’s tools.
 
 ## Related work
 
