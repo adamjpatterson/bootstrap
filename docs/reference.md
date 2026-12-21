@@ -78,13 +78,18 @@ the remaining inputs. Initialization uses the same input-preparation logic as
 CLI `init`; the CLI still creates inputs for you to review afterward.
 
 **Form** and **Edit TOML** edit the same configuration draft. Switching views does
-not save to disk. Form changes preserve TOML comments and unchanged formatting.
+not save to disk. The form changes only edited values, preserving TOML comments and unchanged formatting.
 Invalid or unsupported TOML remains available in the editor for correction;
 a failed conversion does not discard it. **Save configuration** validates and
 saves the draft. It does not replace the starting graph or active graph state.
 The panel refuses to overwrite configuration changed since you loaded it;
 **Reload** lets you review external changes after confirming that unsaved edits
 can be discarded.
+
+The panel briefly locks instance selection while loading, converting, or saving
+configuration. If another tab selects a different instance, messages already
+being composed are preserved and commands meant for the previous instance are
+refused.
 
 While an instance is running, configuration and instance selection are locked.
 Start becomes available when the required inputs are present and configuration

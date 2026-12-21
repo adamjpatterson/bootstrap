@@ -372,3 +372,22 @@ Turtle Explorer passed 19 tests and artifact checks. Bootstrap Graph passed its
 264-test checkout suite plus two focused filter tests, then all 266 tests in a
 clean wheel installation. Wheel initialization, source rebuild, Twine validation,
 and documentation checks passed.
+
+## Asynchronous browser boundaries
+
+See `dev/review-2026-12-20.md` for the integration review. Configuration editing
+tracks changed fields and draft revisions; delayed loads/conversions must not
+replace newer edits. Capture instance home and config digest before awaiting.
+Keep controls locked during pending config work. Preserve large TOML integers
+as strings at the browser boundary and reject unsafe form numeric conversions.
+
+The browser sends URI-encoded `X-Bootstrap-Instance` on per-instance HTTP requests;
+validate it under the panel lock. Graph frames carry their expected home in the
+query. Explicit select and global status/stream endpoints intentionally follow
+the shared panel selection. Clients without a header retain the existing API
+behavior; headless clients should supply it when issuing instance-specific work.
+No header or view state changes worker permissions or model API controls.
+
+Use one snapshot application path for explicit selection and SSE. Reconnect the
+EventSource on cached-page restoration and ignore old source callbacks. Neither
+reconnection nor draft recovery may replay commands or tool calls.
