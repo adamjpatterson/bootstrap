@@ -6,6 +6,7 @@ let selected = '', currentRevision = '', configDigest = '', active = false;
 let recordRows = [], activityRequest = 0, activitySignature = null, eventRows = [], question = null, typedQuestion = null, lastConversation = '';
 let generation = 0, savedConfig = '', hasConfig = false, draftRequest = null, configInfo = null, loadedConfigRevision = '';
 const configEditor=new ConfigurationEditor(api,configControls);
+const viewerFilters=new Map();let viewerRequest='',viewerHome='';
 function configDirty(){return configEditor.formDirty || $('config-text').value!==savedConfig || Boolean(configInfo?.purpose_available && $('purpose').value);}
 function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
 async function api(path, data) {
@@ -22,13 +23,23 @@ function tab(name) {
 }
 document.querySelectorAll('nav button').forEach(node => node.onclick = () => tab(node.dataset.tab));
 function refreshGraph() {
+  viewerRequest=crypto.randomUUID();viewerHome=selected;
   if (!hasConfig) {
     $('graph-frame').srcdoc='<p style="font:16px system-ui;padding:32px;color:#617188">Open an existing instance, or initialize this directory to view its starting graph.</p>';
     return;
   }
   $('graph-frame').removeAttribute('srcdoc');
-  $('graph-frame').src = new URL('api/graph?t=' + Date.now(),base);
+  const url=new URL('api/graph?viewer_id='+encodeURIComponent(viewerRequest),base);
+  const filters=new URLSearchParams();for(const type of viewerFilters.get(selected)||[])filters.append('hide',type);url.hash=filters.toString();
+  $('graph-frame').src=url;
+
 }
+window.addEventListener('message',event=>{
+  const value=event.data;
+  if(viewerHome!==selected || event.source!==$('graph-frame').contentWindow || value?.type!=='ttl-explorer:filters' || value.viewerId!==viewerRequest)return;
+  if(!Array.isArray(value.hiddenTypes)||value.hiddenTypes.length>512||!value.hiddenTypes.every(type=>typeof type==='string'&&type.length<=4096))return;
+  viewerFilters.set(selected,[...value.hiddenTypes]);
+});
 function configControls(){
   const locked=active||configEditor.busy;
   configEditor.lock(locked);

@@ -18,11 +18,15 @@ def graph_data(graph, title):
         kind = 'Literal' if literal else graph.namespace_manager.normalizeUri(types[0]) if types else 'Resource'
         group = str(types[0]) if types and not literal else kind
         color = '#a3a3a3' if literal else PALETTE[int.from_bytes(hashlib.sha256(group.encode()).digest()[:4], 'big') % len(PALETTE)]
+        categories = [dict(id=str(value), label=graph.namespace_manager.normalizeUri(value),
+                           color=PALETTE[int.from_bytes(hashlib.sha256(str(value).encode()).digest()[:4], 'big') % len(PALETTE)])
+                      for value in types] if types and not literal else [dict(
+                          id='@literal' if literal else '@resource', label=kind, color=color)]
         labels = sorted(str(label) for label in graph.objects(term, RDFS.label))
         label = term.n3() if literal else labels[0] if labels else term.n3(graph.namespace_manager)
         name = 'Literal' if literal else term.n3(graph.namespace_manager)
         nodes.append(dict(id=ids[term], name=name, label=label, term=term.n3(),
-                          kind=kind, group=group, color=color))
+                          kind=kind, group=group, color=color, types=categories))
     groups = sorted({node['group'] for node in nodes})
     populations = Counter(node['group'] for node in nodes)
     # These deterministic type clusters seed the overview; they do not encode RDF distance.
