@@ -75,15 +75,39 @@ Conversation composer remains at the bottom of its sidebar.
 
 ### Instances and configuration
 
-**Open instance** opens a directory picker with breadcrumbs, folders, and an
-editable path. You can also enter a directory directly in the sidebar. Opening
-an existing directory does not change its files or make model API requests.
-**New instance** asks for a parent directory and a new directory name. It creates
-an empty directory and selects Configuration; it does not initialize or start it.
+The sidebar shows a directory tree on the Host. Click a folder to select it;
+use its arrow to expand or collapse it. Folders load when expanded, without
+scanning the full directory hierarchy. **Refresh** reloads the selected folder.
+Loading and access errors appear beneath the affected folder.
+
+Folder selection is separate from the active instance. **Open instance** opens
+the selected folder. **New instance** asks for a name, creates a directory beneath
+the selected folder, and opens Configuration. It does not initialize or start it.
+You can keep browsing, refreshing, or changing the root during a run, but opening
+and creating instances are disabled until the run stops or pauses.
+
+You can navigate the tree with Up/Down, expand with Right, and collapse or move
+to a parent with Left. Home/End select the first/last visible folder. Enter or
+Space selects a folder; **Open instance** remains an explicit action.
+
+**Choose root** opens the directory picker, where you can browse or enter a path.
+To set the starting root when launching the server, use:
+
+```bash
+bootstrap-graph --serve --open --browse-root /srv/instances
+```
+
+An explicit `--browse-root` takes precedence over the browser’s remembered root.
+Otherwise the tree uses the remembered root, falling back to the Host’s launch
+directory if that folder is unavailable. Without a remembered root it starts at
+the launch directory. Changing the tree root does not change the active instance,
+the Host’s working directory, tool workspaces, or filesystem permissions. The
+browse root is a starting location, not an access restriction.
+
 Existing paths are never overwritten. **Recent instances** remembers paths in
 your browser for this server address. Browser storage may be unavailable or cleared;
-you can always browse or enter a path again. A different server port has separate
-browser preferences. Instance selection is shared by tabs connected to the same
+you can always use **Choose root** to browse or enter a path again. A different
+server port has separate browser preferences. Instance selection is shared by tabs connected to the same
 server; one instance can run at a time.
 
 The panel uses instance-local inputs and `<home>/state`; CLI path overrides such as `--state-dir` are not applied.
@@ -388,6 +412,7 @@ arguments have no effect. The combinations listed after the table are rejected.
 | `--serve` | Off | Start the control panel server instead of a CLI command |
 | `--port NUMBER` | `0` (available port) | Select the control panel port; requires `--serve` |
 | `--open` | Off | Open the panel in a browser; requires `--serve` |
+| `--browse-root PATH` | Remembered root, then Host launch directory | Set the initial sidebar tree root to an existing directory; requires `--serve` |
 | `--bind ADDRESS` | `127.0.0.1` | Listening IPv4 or IPv6 address; requires `--serve` |
 | `--home PATH` | CLI: `.bootstrap`; GUI: none | Instance home; optionally selects a directory with `--serve` |
 | `--config PATH` | `<home>/runtime.toml` | Select an **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** configuration file directly; all commands; explicit files must exist and are not copied |
@@ -404,7 +429,7 @@ arguments have no effect. The combinations listed after the table are rejected.
 | `--verbose` | Off | Live progress for `run`; readable text on stderr, or full JSON events on stdout with `--json` |
 | `--json` | Off | JSON output for `run`; only the final result unless `--verbose` also streams live events; separate model text is suppressed |
 
-`--serve` accepts `--home`, `--local`, `--bind`, `--port`, and `--open`; it cannot be
+`--serve` accepts `--home`, `--local`, `--bind`, `--port`, `--browse-root`, and `--open`; it cannot be
 combined with a command or other command-specific options.
 
 `--instructions` and `--system-graph` are mutually exclusive. `migrate` requires

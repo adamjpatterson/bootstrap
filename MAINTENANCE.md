@@ -423,3 +423,34 @@ or proxy deployment. Viewer IDs use getRandomValues so remote HTTP does not depe
 on secure-context-only randomUUID. Delayed directory responses cannot replace typed
 paths. Builds and Twine checks pass; no paid calls or active instance edits occurred.
 Retain the unpublished 0.3.0 candidate version.
+
+
+## Directory tree
+
+`directory-tree.js` owns lazy folder state, browser root preference, roving focus,
+and keyboard navigation. `--browse-root` is serve-only, validated before binding;
+without it the Host supplies its launch directory and the browser may prefer a
+remembered root. Never treat the root as an access-control boundary or change the
+Host/worker working directory to match it. Keep instance selection separate from
+folder selection. Tree operations remain available during a run; opening/creating
+instances retain Host idle checks and browser draft protection.
+
+Each folder request has a ticket and root generation. Late responses cannot
+replace a newer tree; collapsing while loading must stay collapsed. Refresh the
+selected folder without recursively scanning children; retain usable cached
+branches and show errors inline. Detect ancestor links when expanded, not through
+an eager filesystem crawl. Use textContent for folder names. Preserve tree scroll
+and focus across updates; selecting a row should not rebuild it and disrupt
+pointer interactions. Browser-owned tree preferences never enter model context.
+
+
+Directory-tree verification on 2026-12-20 passed all 285 Python tests in the
+checkout and against an installed wheel from outside the checkout, plus 30 Node
+cases. Chrome checks exercised root precedence, lazy expansion, keyboard and
+pointer selection, literal folder labels, draft preservation, creation beneath
+the selected folder, root changes, reload, and recent shortcuts. A scripted
+request_message kept a run active while browsing remained available and switching
+and creation stayed disabled. Pause restored those actions. The packaged UI passed
+1440/800/500 px overflow checks. Builds and Twine validation passed. No paid model
+calls or existing private-instance changes were made. Version remains the
+unpublished 0.3.0 candidate.

@@ -145,8 +145,9 @@ bootstrap-graph --serve --open
 ```
 
 The command starts the server, opens your browser, and prints its address.
-Choose **Open instance** to browse an existing directory, or **New instance** to
-choose a parent directory and name. Review Configuration, then initialize the
+Select a folder in the sidebar tree, then choose **Open instance** to open it
+or **New instance** to create an instance beneath it. You can change the tree’s
+starting folder with **Choose root**. Review Configuration, then initialize a new
 instance before starting it. You can reopen recent instances from the sidebar. The panel displays the graph, model messages, human questions,
 and execution events. Set your API key in the environment before launching the panel.
 

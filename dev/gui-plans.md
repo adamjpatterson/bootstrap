@@ -238,3 +238,23 @@ and ports; the default remains loopback. GUI startup without `--home` selects
 nothing. The sidebar opens or creates Host-side directories, with browser-owned
 recent paths. New directories lead to Configuration review and initialization.
 CLI initialization and execution retain their existing workflow.
+
+
+## Plan: Instance Directory Tree
+
+Status: implemented and verified.
+
+Keep active instance identity and execution controls anchored outside folder
+navigation. Root precedence is explicit `--browse-root`, browser preference, then
+Host launch directory. An unavailable remembered root falls back; an explicit
+root never silently falls back. Root selection does not change execution paths
+or permissions. Use the existing picker for Choose root.
+
+Expand folders on demand. Selection and keyboard navigation never open instances.
+Open instance is explicit; New instance creates beneath the selected folder and
+opens Configuration. Browsing remains available during runs; instance mutation
+and switching remain locked. Preserve drafts, recent shortcuts, and contained
+scrolling. Guard late root, refresh, and picker responses; represent failures
+inline. Avoid recursive scanning and ancestor-link expansion loops.
+
+After this refinement, prioritize a sustained task over further GUI features.

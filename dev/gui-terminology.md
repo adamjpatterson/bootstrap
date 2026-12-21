@@ -26,7 +26,8 @@ windows, an expanded sidebar overlays the workspace rather than squeezing it.
 | **Instance footer** | Anchored area at the bottom containing the run controls |
 | **Run controls** | Start, Pause, and Resume buttons with explanatory tooltips; Resume targets the latest run |
 | **Instance selector** | Recent instance paths stored in the browser |
-| **Directory controls** | Open instance, New instance, and direct path controls |
+| **Directory tree** | Lazy folder navigation; highlighted folder is independent of the active instance |
+| **Tree controls** | Choose root and Refresh; Open instance and New instance act on the selected folder |
 
 There is no separate app-wide Header or center Run bar in this layout. The
 selected instance name also appears in the workspace and Conversation sidebar.
@@ -76,7 +77,8 @@ visible on the collapsed rail so a question does not disappear when it is hidden
 
 ### Instance directory picker
 
-**Open instance** browses Host-side directories. **New instance** chooses a parent
-and directory name, then opens Configuration. The modal directory picker contains
-an editable path, breadcrumbs, a parent button, folder list, and selection action.
-Recent instances are browser-owned shortcuts. Startup may have no selected instance.
+**Choose root** opens the Host-side directory picker, with an editable path,
+breadcrumbs, parent button, and folder list. The sidebar tree highlights a folder
+without changing the active instance. **Open instance** explicitly opens that
+folder; **New instance** asks for a name beneath it and then opens Configuration.
+Recent instances remain browser-owned shortcuts. Startup may have no selected instance.
