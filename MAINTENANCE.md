@@ -422,7 +422,7 @@ hostname mapped to loopback; this simulates a published authority, not a contain
 or proxy deployment. Viewer IDs use getRandomValues so remote HTTP does not depend
 on secure-context-only randomUUID. Delayed directory responses cannot replace typed
 paths. Builds and Twine checks pass; no paid calls or active instance edits occurred.
-Retain the unpublished 0.3.0 candidate version.
+That verification used the 0.3.0 release candidate.
 
 
 ## Directory tree
@@ -452,5 +452,24 @@ the selected folder, root changes, reload, and recent shortcuts. A scripted
 request_message kept a run active while browsing remained available and switching
 and creation stayed disabled. Pause restored those actions. The packaged UI passed
 1440/800/500 px overflow checks. Builds and Twine validation passed. No paid model
-calls or existing private-instance changes were made. Version remains the
-unpublished 0.3.0 candidate.
+calls or existing private-instance changes were made. That verification used
+the 0.3.0 release candidate.
+
+
+## Release preparation: 0.3.0
+
+Release milestone tag: `bootstrap-graph-v0.3.0`. The existing candidate version
+is already 0.3.0; no further bump is needed. Preserve older `v*` tags. Public PyPI
+metadata reported 0.2.0 as the latest published version during preparation.
+
+All 285 tests passed against the release wheel installed outside the checkout.
+The wheel and source archive independently passed initialization and a scripted
+first run, including saved graph state, packaged GUI assets, and server binding.
+Twine validation passed. Exact UTF-8 README content, current viewer/tree assets,
+entry point, version metadata, and exclusion of private instance directories were
+checked in the artifacts. No paid model calls were used.
+
+The Operator performs the remaining PyPI upload with these explicit artifacts:
+`dist/bootstrap_graph-0.3.0-py3-none-any.whl` and
+`dist/bootstrap_graph-0.3.0.tar.gz`. Release preparation is not confirmation of
+publication; check PyPI before choosing a subsequent version.
