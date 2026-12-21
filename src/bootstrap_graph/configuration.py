@@ -15,7 +15,7 @@ FIELDS = [
     field('api_key_env', 'API key environment variable', 'text', 'Variable name only; keep the key in the Host environment.', 'OPENAI_API_KEY'),
     field('base_url', 'API base URL', 'text', 'Leave blank to use OPENAI_BASE_URL or the OpenAI endpoint.'),
     field('reasoning_effort', 'Reasoning effort', 'text', 'Provider-supported effort, such as medium; blank omits it.'),
-    field('limits.max_cycles', 'Cycles per invocation', 'integer', 'Maximum fresh-context cycles before pausing.', 1),
+    field('limits.max_cycles', 'Cycles per invocation', 'integer', 'Maximum fresh-context cycles per invocation.', 1),
     field('limits.max_calls', 'API calls per invocation', 'integer', 'Maximum API attempts, including retries.', 20),
     field('limits.max_calls_per_cycle', 'API calls per cycle', 'integer', 'Maximum API attempts within one cycle.', 12),
     field('limits.min_call_interval', 'Minimum call interval (seconds)', 'number', 'Minimum spacing between API attempts.', 1),

@@ -29,7 +29,7 @@ def digest(text):
 def graph_error_page(error):
     if 'Legacy instance:' in str(error):
         explanation = ('This instance uses an older state format. To try the current workflow, '
-                       'enter a new directory under Instance directory, choose Open directory, '
+                       'select a parent folder in the directory tree and choose New instance, '
                        'then review Configuration and initialize it. '
                        'Reusing this older instance requires the explicit CLI migration command.')
     else:
