@@ -1,6 +1,6 @@
 """Render fixed-layout SVG documentation diagrams with the Python standard library.
 
-Run: python docs/diagrams/render.py
+Run: python docs/images/render.py
 Explicit coordinates keep feedback arrows from reordering nodes across renderers.
 """
 from pathlib import Path

@@ -1227,7 +1227,7 @@ A reflection request adds its self-authored role message to that conversation.
 When `finish_cycle` requests continuation and limits permit, the next cycle
 receives fresh context containing the saved graph rather than the old transcript.
 
-![Execution cycle](diagrams/runtime-host-model-1040x1000.svg)
+![Execution cycle](images/runtime-host-model-1040x1000.svg)
 
 The dashed arrow is a **Host** restart, not an edge in the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**. The model
 interprets the graph's procedures; the **Host** does not enforce their traversal.

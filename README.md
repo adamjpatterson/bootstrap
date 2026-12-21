@@ -20,6 +20,8 @@ This document is human-curated and written for human readers. Other documents in
 
 Bootstrap Graph represents both **instructions** and **data** as a connected graph structure in the context window. The graph is represented as [RDF](https://www.w3.org/RDF/) serialized in [Turtle](https://www.w3.org/TR/turtle) format. The application provides the LLM with tools that it can use to mutate this structure. The LLM may mutate both the _process_ (instructions) and the state (data) stored in the graph on each cycle.
 
+[![Bootstrap Graph control panel showing the instance tree, process graph, and Conversation sidebar.](https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/explorer.png)](https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/explorer.png)
+
 ### Application Components
 
 - **Graph:** A mutable [RDF](https://www.w3.org/RDF/) graph in [Turtle format](https://www.w3.org/TR/turtle/) containing instructions and state.
@@ -68,7 +70,7 @@ The **Process graph** is mutable. Changes to the graph allow the model to shape 
 
 ### Process instructions
 
-<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/diagrams/workflow-white-framed-760x880.svg" alt="Initial graph workflow" align="right" width="380" height="440">
+<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/workflow-white-framed-760x880.svg" alt="Initial graph workflow" align="right" width="380" height="440">
 
 The model’s **[Process instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-instructions)** are encoded in the editable **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** and guide the model’s workflow. The diagram shows the system bootstrap leading into the _initial_ editable workflow. The optional `init --purpose` argument sets the initial goal on the `q:Purpose` node in the **Process graph**. The model may revise its goal.
 
@@ -106,7 +108,7 @@ Local mode (i.e., the `--local` argument) does not provide that isolation.
 
 ### System instructions
 
-<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/diagrams/system-instructions-white-framed-560x510.svg" alt="Bootstrap instructions and System graph lead to the editable Process graph’s entry point" align="right" width="280" height="255">
+<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/system-instructions-white-framed-560x510.svg" alt="Bootstrap instructions and System graph lead to the editable Process graph’s entry point" align="right" width="280" height="255">
 
 The **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** comprise the **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)** and the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**-controlled **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**. They explain how to enter the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**, use tools, preserve information, and complete cycles. **They also instruct the model to develop its graph in each cycle.** It chooses
 what to add, revise, connect, consolidate, or remove, including changes to its own
