@@ -3,6 +3,7 @@ import json
 import tomllib
 import unittest
 from pathlib import Path
+from importlib.resources import files
 from urllib.error import HTTPError
 from bootstrap_graph.configuration import FIELDS, preview
 import test_web
@@ -34,7 +35,7 @@ class ConfigurationTests(unittest.TestCase):
                 preview(text,values)
 
     def test_schema_covers_bundled_settings_and_limits(self):
-        text=Path('src/bootstrap_graph/templates/runtime.example.toml').read_text()
+        text=files('bootstrap_graph').joinpath('templates/runtime.example.toml').read_text(encoding='utf-8')
         config=tomllib.loads(text)
         keys={key for key in config if key!='limits'}|{'limits.'+key for key in config['limits']}
         self.assertTrue(keys<={field['key'] for field in FIELDS})

@@ -4,7 +4,7 @@ import re
 import shutil
 import subprocess
 import unittest
-from pathlib import Path
+from importlib.resources import files
 from rdflib import Graph
 from bootstrap_graph.viewer import graph_data
 
@@ -34,7 +34,7 @@ class FilterTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'),'Optional Node runtime for visibility logic')
     def test_any_enabled_type_keeps_node_and_hiding_properties_keeps_relationships(self):
         data=graph_data(Graph().parse(data=FIXTURE,format='turtle'),'Types')
-        template=Path('src/bootstrap_graph/web_assets/viewer.html').read_text()
+        template=files('bootstrap_graph').joinpath('web_assets/viewer.html').read_text(encoding='utf-8')
         functions=re.search(r'function nodeTypes[^\n]+\nfunction nodeVisible[^\n]+',template).group()
         program='const assert=require("assert/strict");let hiddenTypes=new Set();\n'+functions+'\nconst data='+json.dumps(data)+''';
 const a=data.nodes.find(n=>n.term==='<urn:test:a>'), b=data.nodes.find(n=>n.term==='<urn:test:b>');

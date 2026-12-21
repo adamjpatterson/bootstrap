@@ -2,10 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bootstrap Graph · Control panel</title><link rel="stylesheet" href="style.css"></head>
 <body><div class="layout" id="layout">
 <aside id="instance-sidebar" class="instance-sidebar" aria-label="Instance sidebar">
-<div class="side-heading"><div class="brand"><h1>Bootstrap Graph</h1><span class="muted">Local control panel</span><span id="connection-status" class="muted" role="status">Connecting…</span></div><button id="toggle-instances" class="collapse-toggle" aria-label="Collapse Instance sidebar" aria-expanded="true" aria-controls="instance-summary instance-content instance-footer" title="Toggle Instance sidebar">‹</button></div>
+<div class="side-heading"><div class="brand"><h1>Bootstrap Graph</h1><span class="muted">Control panel</span><span id="connection-status" class="muted" role="status">Connecting…</span></div><button id="toggle-instances" class="collapse-toggle" aria-label="Collapse Instance sidebar" aria-expanded="true" aria-controls="instance-summary instance-content instance-footer" title="Toggle Instance sidebar">‹</button></div>
 <div id="instance-summary" class="instance-summary"><div><strong id="instance-title">Instance</strong><div class="muted path" id="instance-path"></div></div><span id="status" role="status">Connecting…</span></div>
 <div id="instance-content" class="sidebar-content">
-<h2>Instances</h2><label for="instances">Open instances</label><select id="instances"></select>
+<h2>Instances</h2><div class="instance-choices"><button id="browse-instance">Open instance</button><button id="new-instance">New instance</button></div><label for="instances">Recent instances</label><select id="instances"></select>
 <form id="open-form"><label for="home">Instance directory</label><input id="home" placeholder=".instances/my-inquiry" required><button>Open directory</button></form>
 <p class="muted">Use Configuration to prepare or review this instance.</p>
 <p class="muted" id="mode"></p><p class="muted">Review Configuration before starting. API credentials stay in the Host’s environment.</p>
@@ -16,6 +16,7 @@
 <main id="workspace">
 <div class="workspace-heading"><nav aria-label="Workspace views"><button data-tab="graph" aria-pressed="true">Graph</button><button data-tab="config" aria-pressed="false">Configuration</button><button data-tab="activity" aria-pressed="false">Activity</button></nav><span id="workspace-instance" class="muted"></span></div>
 <div id="notice" role="alert" hidden></div>
+<section id="welcome" class="tab" hidden><h2>Choose an instance</h2><p>Open an instance directory, or choose New instance to create one. You can review its settings in Configuration before initializing and starting it.</p><p>Directories are on the computer running the Host.</p></section>
 <section id="graph" class="tab"><iframe id="graph-frame" title="Process graph explorer" sandbox="allow-scripts allow-downloads"></iframe></section>
 <section id="config" class="tab" hidden><h2>Configuration</h2><p>Review settings before initializing or starting an instance. Settings are read-only during a run.</p>
 <div class="config-body"><p id="setup-summary"></p><details class="input-inventory"><summary>Instance files</summary><ul id="input-files"></ul></details>
@@ -32,5 +33,13 @@
 <div id="conversation-content" class="conversation-content">
 <details class="delivery-help"><summary>About messages</summary><p>Messages are queued until the next API request. The model decides what to retain in its graph. Queued messages remain in the Host’s memory and are not saved across a Host restart.</p></details>
 <div id="messages" aria-live="polite"><p class="muted empty-conversation">Model messages and questions appear here. Tool calls appear in Activity.</p></div>
-<div class="composers"><div id="request-context" hidden><strong>Reply requested</strong><p id="question-label"></p></div><form id="message-form"><label for="message">Send input to the instance</label><textarea id="message" rows="3" required placeholder="Add information or a question…"></textarea><button id="send-input" class="primary">Queue message</button><span class="muted">Ctrl+Enter to send</span></form></div></div><span class="rail-label" aria-hidden="true">Conversation</span></aside>
-</div><script src="activity-table.js"></script><script src="config-editor.js"></script><script src="app.js"></script></body></html>
+<div class="composers"><div id="request-context" hidden><strong>Reply requested</strong><p id="question-label"></p></div><form id="message-form"><label for="message">Send input to the instance</label><textarea id="message" rows="3" disabled required placeholder="Add information or a question…"></textarea><button id="send-input" class="primary" disabled>Queue message</button><span class="muted">Ctrl+Enter to send</span></form></div></div><span class="rail-label" aria-hidden="true">Conversation</span></aside>
+</div>
+<dialog id="directory-picker" aria-labelledby="directory-title"><form id="directory-form">
+<h2 id="directory-title">Open instance</h2><p>Browse directories on the Host.</p>
+<label for="directory-path">Directory path</label><div class="directory-path-row"><input id="directory-path" required><button id="directory-go" type="button">Go</button></div>
+<nav id="directory-crumbs" aria-label="Directory breadcrumbs"></nav><button id="directory-up" type="button">Parent directory</button>
+<p id="directory-error" role="alert" hidden></p><ul id="directory-list"></ul><p id="directory-note" class="muted"></p>
+<div id="directory-name-row" hidden><label for="directory-name">New instance directory name</label><input id="directory-name" autocomplete="off"></div>
+<div class="actions"><button id="directory-cancel" type="button">Cancel</button><button id="directory-choose" class="primary">Open this directory</button></div>
+</form></dialog><script src="activity-table.js"></script><script src="config-editor.js"></script><script src="app.js"></script></body></html>

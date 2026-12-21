@@ -2,7 +2,7 @@
 const base = new URL('./', window.location.href);
 const token = base.pathname.split('/').filter(Boolean)[0];
 const $ = id => document.getElementById(id);
-let selected = '', currentRevision = '', configDigest = '', active = false;
+let selected = null, currentRevision = '', configDigest = '', active = false;
 let recordRows = [], activityRequest = 0, activitySignature = null, eventRows = [], question = null, typedQuestion = null, lastConversation = '';
 let configPending=0,configLoadTicket=0;
 let generation = 0, savedConfig = '', hasConfig = false, draftRequest = null, configInfo = null, loadedConfigRevision = '';
@@ -20,12 +20,17 @@ async function api(path, data, home=selected) {
 }
 function task(fn) { return async event => { if(event) event.preventDefault(); try { notice(''); await fn(); } catch(error) {notice(error.message);} }; }
 function tab(name) {
+  if(!selected)name='welcome';
   document.querySelectorAll('.tab').forEach(node => node.hidden = node.id !== name);
-  document.querySelectorAll('nav button').forEach(node => node.setAttribute('aria-pressed',node.dataset.tab === name));
+  document.querySelectorAll('.workspace-heading nav button').forEach(node => node.setAttribute('aria-pressed',node.dataset.tab === name));
 }
-document.querySelectorAll('nav button').forEach(node => node.onclick = () => tab(node.dataset.tab));
+document.querySelectorAll('.workspace-heading nav button').forEach(node => node.onclick = () => tab(node.dataset.tab));
+function viewerId(){
+  // getRandomValues also works on HTTP connections outside localhost.
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),value=>value.toString(16).padStart(2,'0')).join('');
+}
 function refreshGraph() {
-  viewerRequest=crypto.randomUUID();viewerHome=selected;
+  viewerRequest=viewerId();viewerHome=selected;
   if (!hasConfig) {
     $('graph-frame').srcdoc='<p style="font:16px system-ui;padding:32px;color:#617188">Open an existing instance, or initialize this directory to view its starting graph.</p>';
     return;
@@ -44,18 +49,20 @@ window.addEventListener('message',event=>{
 });
 function configControls(){
   const locked=active||configEditor.busy||configPending>0;
+  for(const id of ['browse-instance','new-instance'])$(id).disabled=locked;
   configEditor.lock(locked);
   $('instances').disabled=locked;$('open-form').querySelector('button').disabled=locked;
-  $('initialize').disabled=locked||!configInfo||configInfo.ready;
+  $('initialize').disabled=locked||!selected||!configInfo||configInfo.ready;
   $('initialize').title=configInfo?.ready?'This instance already has its required inputs.':'Create missing starting inputs using the reviewed settings.';
   $('save-config').hidden=!configInfo?.exists;$('save-config').disabled=locked;
-  $('reload-config').disabled=locked;$('purpose').disabled=locked||!configInfo?.purpose_available;
+  $('reload-config').disabled=locked||!selected;$('purpose').disabled=locked||!configInfo?.purpose_available;
 }
 async function configurationTask(fn){
   configPending++;configControls();updateResume();
   try{return await fn();}finally{configPending--;configControls();updateResume();}
 }
 async function loadConfig() {
+  if(!selected){configLoadTicket++;configInfo=null;hasConfig=false;loadedConfigRevision='';return false;}
   const version=generation,ticket=++configLoadTicket,editVersion=configEditor.version,
         original=$('config-text').value,purpose=$('purpose').value;
   return configurationTask(async()=>{
@@ -81,6 +88,7 @@ function updateResume() {
   $('resume-help').hidden=$('start').disabled || $('resume').disabled;
 }
 async function records() {
+  if(!selected){recordRows=[];eventRows=[];renderEvents();updateResume();return;}
   const version=generation, request=++activityRequest, choice=$('records').value;
   const rows=await api('records');
   if(version!==generation || request!==activityRequest)return;
@@ -130,7 +138,7 @@ async function select(home) {
   });
 }
 $('open-form').onsubmit=task(()=>select($('home').value));
-$('instances').onchange=task(()=>select($('instances').value));
+$('instances').onchange=task(()=>{if($('instances').value)return select($('instances').value);});
 async function saveConfiguration(initializing){
   const home=selected,version=generation,digest=configDigest,
         purpose=$('purpose').disabled?null:$('purpose').value||null;
@@ -209,13 +217,14 @@ let applyingSnapshot = false;
 async function applySnapshot(value) {
   active=value.active;configControls();let appliedGeneration=generation;
   if(value.home!==selected){
+    const entering=!selected;
     generation++;appliedGeneration=generation;selected=value.home;currentRevision='';lastConversation='';
     recordRows=[];eventRows=[];activitySignature=null;$('records').value='';
     // Selection in another tab must not silently discard this tab's draft.
     if($('message').value)notice('The selected instance changed. Your draft remains; review its destination before sending.');
     draftRequest=null;question=null;typedQuestion=null;
-    $('purpose').value='';await loadConfig();refreshGraph();if(!hasConfig)tab('config');
-  } else if(value.configuration_revision!==loadedConfigRevision){
+    $('purpose').value='';await loadConfig();refreshGraph();if(entering||!hasConfig)tab(hasConfig?'graph':'config');
+  } else if(selected && value.configuration_revision!==loadedConfigRevision){
     hasConfig=value.inputs_ready;
     if(!configDirty())await loadConfig();
     else notice('Instance inputs changed on disk. Your configuration draft is preserved; reload before saving.');
@@ -223,12 +232,18 @@ async function applySnapshot(value) {
     if(appliedGeneration!==generation||value.home!==selected)return;
     active=value.active;
     $('status').textContent=active?(value.pending?'Waiting for you':value.stopping?'Pausing…':'Running'):value.result?`${value.result.status} · ${value.result.reason}`:value.exit_code?'Host stopped · see Activity':'Idle';$('status').dataset.active=active;
-    $('instance-title').textContent=selected.split('/').filter(Boolean).pop() || selected;$('instance-path').textContent=selected;
-    $('home').placeholder=selected;
-    $('workspace-instance').textContent=$('instance-title').textContent;$('workspace-instance').title=selected;
+    $('instance-title').textContent=selected?selected.split('/').filter(Boolean).pop() || selected:'No instance selected';$('instance-path').textContent=selected||'';
+    $('home').placeholder=selected||'Enter a Host directory path';
+    $('workspace-instance').textContent=$('instance-title').textContent;$('workspace-instance').title=selected||'';
     $('conversation-target').textContent=$('instance-title').textContent;
-    if(JSON.stringify([...$('instances').options].map(o=>o.value))!==JSON.stringify(value.homes)){$('instances').replaceChildren(...value.homes.map(home=>{const option=document.createElement('option');option.value=home;option.textContent=home;return option;}));}
-    $('instances').value=selected;
+    const recent=recentInstances(value.homes,selected);
+    if(JSON.stringify([...$('instances').options].map(o=>o.value))!==JSON.stringify(['',...recent])){
+      const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose an instance…';
+      $('instances').replaceChildren(placeholder,...recent.map(home=>{const option=document.createElement('option');option.value=home;option.textContent=home;return option;}));
+    }
+    $('instances').value=selected||'';
+    $('message').disabled=!selected;$('send-input').disabled=!selected;
+    if(!selected)tab('welcome');
     updateResume();
     configControls();$('stop').disabled=!active||value.stopping;
     $('mode').textContent=value.local?'Local mode · tools use your account.':'Separate-user mode · tools use the configured worker.';
@@ -329,3 +344,61 @@ window.addEventListener('resize',arrangeColumns);arrangeColumns();
 
 let columnStorage;try{columnStorage=window.localStorage;}catch(_){columnStorage={getItem:()=>null,setItem:()=>{}};}
 const activityTable=new BootstrapActivityTable.ActivityTable($('activity-table'),columnStorage);
+
+
+// Recent paths are browser preferences, never model context or instance state.
+function recentInstances(open, current){
+  let saved=[];try{saved=JSON.parse(localStorage.getItem('bootstrap-recent-instances')||'[]');}catch(_){}
+  if(!Array.isArray(saved))saved=[];
+  const paths=[...new Set([current,...open,...saved].filter(path=>typeof path==='string'&&path.length>0&&path.length<=8192))].slice(0,30);
+  try{localStorage.setItem('bootstrap-recent-instances',JSON.stringify(paths));}catch(_){}
+  return paths;
+}
+let directoryMode='open',directoryTicket=0,directoryEditVersion=0;
+$('directory-path').addEventListener('input',()=>directoryEditVersion++);
+async function browseDirectory(path){
+  const ticket=++directoryTicket,editVersion=directoryEditVersion;
+  try{
+    const value=await api('directories'+(path?'?path='+encodeURIComponent(path):''));
+    if(ticket!==directoryTicket||editVersion!==directoryEditVersion||!$('directory-picker').open)return;
+    $('directory-path').value=value.path;
+    $('directory-error').hidden=true;
+    $('directory-list').replaceChildren(...value.directories.map(entry=>{
+      const item=document.createElement('li'),button=document.createElement('button');
+      button.type='button';button.textContent=entry.name;button.onclick=()=>browseDirectory(entry.path);item.append(button);return item;
+    }));
+    $('directory-up').disabled=value.path===value.parent;$('directory-up').onclick=()=>browseDirectory(value.parent);
+    const root=document.createElement('button');root.type='button';root.textContent='/';root.onclick=()=>browseDirectory('/');
+    const crumbs=[root];let prefix='';
+    for(const part of value.path.split('/').filter(Boolean)){
+      prefix+='/'+part;const target=prefix,button=document.createElement('button');button.type='button';button.textContent=part;button.onclick=()=>browseDirectory(target);crumbs.push(button);
+    }
+    $('directory-crumbs').replaceChildren(...crumbs);
+    $('directory-note').textContent=value.truncated?'Showing the first 1,000 folders. Enter a path to reach another folder.':value.directories.length?'':'No subdirectories.';
+  }catch(error){if(ticket===directoryTicket&&editVersion===directoryEditVersion&&$('directory-picker').open){$('directory-error').textContent=error.message;$('directory-error').hidden=false;}}
+}
+function directoryPicker(mode){
+  directoryMode=mode;$('directory-title').textContent=mode==='new'?'New instance':'Open instance';
+  $('directory-name-row').hidden=mode!=='new';$('directory-name').required=mode==='new';
+  $('directory-choose').textContent=mode==='new'?'Create directory':'Open this directory';
+  $('directory-name').value='';$('directory-picker').showModal();browseDirectory(selected||undefined);
+}
+$('browse-instance').onclick=()=>directoryPicker('open');$('new-instance').onclick=()=>directoryPicker('new');
+$('directory-go').onclick=()=>browseDirectory($('directory-path').value);
+$('directory-path').onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();browseDirectory($('directory-path').value);}};
+$('directory-cancel').onclick=()=>{$('directory-picker').close();directoryTicket++;};
+$('directory-form').onsubmit=async event=>{
+  event.preventDefault();$('directory-choose').disabled=true;
+  try{
+    if(directoryMode==='new'){
+      if(configDirty()&&!window.confirm('Discard unsaved configuration edits?'))return;
+      // A typed path is usable without an extra Go click.
+      await api('create',{parent:$('directory-path').value,name:$('directory-name').value});
+      configEditor.formDirty=false;configEditor.changedFields.clear();configEditor.version++;
+      $('config-text').value=savedConfig;$('purpose').value='';loadedConfigRevision='';
+      await applySnapshot(await api('status'));tab('config');
+    }else await select($('directory-path').value);
+    $('directory-picker').close();directoryTicket++;
+  }catch(error){$('directory-error').textContent=error.message;$('directory-error').hidden=false;}
+  finally{$('directory-choose').disabled=false;}
+};

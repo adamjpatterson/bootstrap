@@ -30,7 +30,7 @@ test('a delayed raw-to-form conversion leaves newer raw edits intact',async()=>{
 test('a delayed configuration load cannot replace edits made while it was pending',async()=>{
  const source=fs.readFileSync(path.join(root,'app.js'),'utf8');let resolve;
  const nodes={'config-text':{value:'original'},purpose:{value:''}};
- const context=vm.createContext({$:id=>nodes[id],generation:0,configLoadTicket:0,configEditor:{version:0,load(){throw Error('must not overwrite');}},hasConfig:true,
+ const context=vm.createContext({$:id=>nodes[id],selected:'fixture',generation:0,configLoadTicket:0,configEditor:{version:0,load(){throw Error('must not overwrite');}},hasConfig:true,
   configurationTask:fn=>fn(),api:()=>new Promise(r=>resolve=r),notice:message=>context.message=message});
  vm.runInContext(source.slice(source.indexOf('async function loadConfig()'),source.indexOf('function selectedRecord()')),context);
  const pending=vm.runInContext('loadConfig()',context);nodes['config-text'].value='new edits';context.configEditor.version++;
