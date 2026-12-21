@@ -2,7 +2,8 @@
 
 Bootstrap Graph is a Python Host for fresh-context execution from a mutable RDF
 Process graph. Read README.md and MAINTENANCE.md before substantive changes.
-Development notes and working plans live in dev/.
+Use dev/README.md to find current plans, GUI terminology, and historical checks.
+Historical records are optional context, not standing development instructions.
 Consult docs/reference.md for the interface and docs/deployment.md for deployment.
 
 Files in src/bootstrap_graph/templates/ are application inputs. Do not execute

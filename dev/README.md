@@ -1,12 +1,15 @@
 # Development workspace
 
-These notes support agent-led development. Operator documentation lives in
-[docs/](../docs/). Development instructions remain in
-[MAINTENANCE.md](../MAINTENANCE.md).
+Agent-maintained notes for development. Operator documentation lives in
+[docs/](../docs/); standing instructions are in [MAINTENANCE.md](../MAINTENANCE.md).
 
+Read selectively:
+
+- [Current GUI work](gui-plans.md): priorities, implemented foundation, and deferred features.
 - [GUI terminology](gui-terminology.md): shared names for interface areas.
-- [GUI integration review](review-2026-12-20.md): findings, fixes, and verification boundaries.
-- [GUI plans](gui-plans.md): agreed changes, decisions, and verification scope.
+- [Integration review](review-2026-12-20.md): dated findings and corrections.
+- [Verification history](verification-history.md): prior checks and their limits;
+  optional reading when relevant to an investigation.
 
-Keep working plans and implementation notes here. Keep public usage guidance in
-the README and docs.
+Keep current plans distinct from historical observations. Do not turn old test
+counts, completed plans, or release preparation into standing instructions.

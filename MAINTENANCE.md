@@ -1,7 +1,8 @@
 # Agent development instructions
 
 This document is maintained by agents for agent-led development. It is not part
-of the Operator documentation.
+of the Operator documentation. Read the sections relevant to the change; historical
+verification is indexed separately in [dev/README.md](dev/README.md).
 
 ## Environment and verification
 
@@ -49,6 +50,9 @@ interface details in the reference rather than duplicating them here. Templates
 are not instructions for development agents.
 
 ## Identity and filesystem boundary
+
+Update repository knowledge graphs only when the Operator requests it or approves
+a proposed update; do not maintain them automatically after routine edits.
 
 The Host owns Operator inputs, the instance lock, migration intent, and execution
 records. The worker owns revision state and its workspace. Production uses root
@@ -167,20 +171,13 @@ cycle, not a Process graph edge. Include public docs in source distributions.
 Keep human-facing documentation conventional and useful over time: explain usage,
 configuration, behavior, and requirements. Do not add test reports, verification
 status, release-readiness notes, or development commentary to the README,
-reference, or deployment guide. Record those observations here instead. Research
+reference, or deployment guide. Record those observations in `dev/` instead. Research
 hypotheses and proposed experiments belong in `docs/research.md`.
 
 Before finishing a documentation change, check for statements that will become
 stale after a test or release. Replace temporary status with lasting operational
 guidance where needed; omit it otherwise. Keep version numbers only when they
 serve a concrete purpose, such as an installation pin or compatibility requirement.
-
-## Live verification record
-
-On 2026-12-20, the Operator reported a successful Bootstrap Graph 0.2.0 check
-through OpenRouter using `openai/gpt-4o-mini`: `read_state`, tool-result replay,
-and `finish_cycle` completed in two API calls with `model_requested_stop`.
-This check did not exercise graph mutation, reflection, or other models.
 
 ## Control panel implementation
 
@@ -202,16 +199,7 @@ The embedded viewer and graph-data layout are adapted from ttl-explorer under MI
 retain `web_assets/TTL-EXPLORER-LICENSE.txt`. The copy is intentionally bundled,
 without depending on ttl-explorer's private CLI module. Review upstream changes
 explicitly rather than copying them automatically. Public docs describe operation;
-record test observations here.
-
-On 2026-12-20, control-panel verification used synthetic model responses only.
-The 226-test suite passed in the checkout and a clean wheel installation. A
-standalone installed-wheel launch served the panel assets outside the checkout.
-A headless Chrome check rendered the embedded graph, submitted a human answer,
-and observed normal completion without browser script errors. Tests also cover
-real worker graph mutation, pause/resume without tool replay, input delivery
-across retries and spacing, and optimistic configuration writes. Separate-user
-panel deployment and a paid end-to-end GUI run have not been exercised.
+record test observations in `dev/verification-history.md`.
 
 The panel uses three viewport-height columns. Conversation is independent of
 workspace tabs; keep its composer anchored and its waiting indicator available
@@ -228,18 +216,10 @@ Keep column preferences browser-owned and validate stored values. Live updates
 replace table rows, so preserve expanded details by event identity. Column changes
 must not alter journal data, collection, or the surrounding page's scroll extent.
 
-On 2026-12-20, the Activity table refinement passed 229 tests in the checkout and
-a clean wheel installation, including the optional Node column-geometry cases.
-Headless Chrome checks exercised pointer/keyboard resizing, saved/live switching,
-expanded details during new events, browser reloads, and contained overflow in a
-narrow workspace. These checks used synthetic model responses, not paid calls.
-
 The Instance summary and footer sit outside `#instance-content`, so scrolling
 instance controls cannot hide identity/status or Start/Pause/Resume. Hide all three
 regions when collapsing that sidebar. At constrained widths, opening a sidebar
 prioritizes it over the other sidebar instead of immediately collapsing it again.
-The footer follow-up passed the 229-test suite and a synthetic browser check of
-button alignment, scrolling, collapse, Start/Pause, and short/narrow windows.
 
 ## Human messaging invariants
 
@@ -264,13 +244,6 @@ a later submission can queue it with a request reference. Queued input while idl
 must not launch an invocation. Distinguish explicit messages from ordinary public
 commentary without hiding either. Keep JSON stdout free of standalone sent prose.
 
-On 2026-12-20, human communication verification passed all 246 tests in both the
-checkout and a clean wheel installation. Wheel initialization, source archive
-rebuild, Twine validation, and documentation checks passed.
-Synthetic Chrome checks exercised send/request/reply/continue, reply links, the
-shared composer, retained late drafts, and pause/resume without duplicate sends.
-No paid model calls were used for these checks.
-
 ## Activity navigation
 
 Activity reads the selected invocation journal, avoiding a mixture of events from
@@ -281,12 +254,6 @@ against changed selections and instance switches. Do not rebuild an unchanged
 selector during live updates. Footer Resume availability uses the newest record’s paused checkpoint
 flag, independently of Activity selection; recheck the latest record on click.
 Full resume validation remains in the Host.
-
-On 2026-12-20, all 246 Python tests passed in the checkout and a clean wheel
-installation, including the optional Node navigation checks. Package builds,
-source archive rebuild, Twine validation, and documentation checks passed. A synthetic Chrome check covered empty, current/live, earlier selection,
-pause/resume, stable history during a new invocation, browser reload, table
-resizing, and contained scrolling. No paid calls were made.
 
 ## Live update transport
 
@@ -306,22 +273,6 @@ rendering coalesces bursts; preserve historical Activity selections and composer
 drafts. Connection status is distinct from execution status. Explicitly notify
 Host start and completion; thread liveness alone can race the final notification.
 
-On 2026-12-20, synthetic Chrome checks exercised Activity navigation, pause/resume,
-reload, resizing, offline/online reconnection, recovered queued input, retained
-drafts, and absence of idle polling. Transport tests cover multiple viewers,
-heartbeat/shutdown, buffer-gap reconnects, selection, capacity/origin checks, and
-closing a viewer while the Host is waiting for human input. No paid calls were used.
-
-SSE verification passed all 253 tests in the checkout and a clean wheel
-installation; wheel initialization, source archive rebuild, Twine validation, and documentation
-checks also passed.
-
-On 2026-12-20, consolidated footer controls passed the 253-test suite and Node
-navigation checks. Synthetic browser checks covered Start/Pause/Resume, latest-run
-resume independent of historical Activity selection, initialization enabling Start,
-button tooltips, and one-row fit at 240 px and 200 px sidebar widths. Builds and
-documentation checks passed. No paid API calls were used.
-
 ## Configuration editing and initialization
 
 `configuration.py` owns the form schema and TOML Kit round trips; validate through
@@ -339,19 +290,9 @@ than overwriting them on retry. Do not replace dangling links or unusable paths.
 SSE input revisions refresh clean drafts; preserve dirty drafts and require reload
 on conflicts. Start requires ready inputs; mutations remain blocked during a run.
 
-On 2026-12-20, Configuration form work passed all 264 tests in the checkout and
-an isolated wheel installation. Formal cases cover comments and numeric spelling,
-dotted/inline limits, invalid/unknown fields, defaults without writes, reviewed
-purpose/settings, partial input preservation, explicit config save, conflicts,
-raw repair, and active-state preservation. Synthetic Chrome checks exercised
-form/TOML round trips, comments, invalid draft retention, external-save conflicts,
-readonly running controls, graph preservation, and 1440/800/500 px layouts.
-Wheel initialization, source archive rebuild, Twine validation, and documentation
-checks passed. No paid calls were used.
-
 ## Viewer type filters
 
-Ported from Turtle Explorer 705fad0 (0.3.0 candidate), retaining the embedded left
+Ported from Turtle Explorer commit 705fad0, retaining the embedded left
 details pane, toolbar, and MIT attribution. Node metadata includes every declared
 RDF type with stable full identifiers; legacy kind/group still determine layout
 and color. Visibility uses any-enabled semantics, with separate Resource/Literal
@@ -363,16 +304,6 @@ filters per instance during its session, passes them into refreshed iframes, and
 accepts updates only from that iframe with the matching request ID and instance.
 Reject stale/foreign messages; do not grant the sandbox same-origin access.
 Show all, empty views, history, and SVG export must use the same visibility state.
-
-Offline Chrome checks covered multi-types, untyped nodes, retained predicate
-edges, search/details, empty views, URL reload/history, and filtered SVG output.
-Embedded checks covered a real synthetic graph revision, per-instance switching,
-stale message rejection, and contained layout. No paid API calls were used.
-
-Turtle Explorer passed 19 tests and artifact checks. Bootstrap Graph passed its
-264-test checkout suite plus two focused filter tests, then all 266 tests in a
-clean wheel installation. Wheel initialization, source rebuild, Twine validation,
-and documentation checks passed.
 
 ## Asynchronous browser boundaries
 
@@ -393,7 +324,6 @@ Use one snapshot application path for explicit selection and SSE. Reconnect the
 EventSource on cached-page restoration and ignore old source callbacks. Neither
 reconnection nor draft recovery may replay commands or tool calls.
 
-
 ## Server launch and directory selection
 
 `--serve` starts without a browser or selected instance. `--open` opts into browser
@@ -401,7 +331,8 @@ launch; `--bind` accepts an IP address and defaults to loopback; `--port` defaul
 to an available port. CLI commands still default to `.bootstrap`. Wildcard URLs
 print loopback for local use and explain published-address substitution. Never
 trust forwarded headers implicitly. Keep token paths, mutation token headers, and
-same-authority Origin validation on non-loopback binds.
+same-authority Origin validation on non-loopback binds. Viewer request IDs must
+also work on remote HTTP: use getRandomValues, not secure-context-only randomUUID.
 
 No-selection snapshots must remain usable over SSE. Reject instance operations
 until a home is selected. Directory browsing is read-only on the Host filesystem;
@@ -409,21 +340,6 @@ creation accepts a single final name under an existing parent and never reuses a
 existing path. Creation and selection require an idle panel. New directories have
 no inputs until Configuration initialization. Browser-owned recent paths are not
 model state; preserve configuration/message drafts and stale-request guards.
-
-
-TCP/sidebar verification on 2026-12-20 passed all 282 tests against an installed
-wheel from outside the checkout, plus 19 Node browser-logic cases. Two asset tests
-now read package resources instead of assuming the repository is the working
-directory. Real IPv4/IPv6, fixed-port, occupied-port, token, and Origin checks pass.
-Chrome exercised empty startup, opening ready inputs, new-directory creation,
-reviewed initialization, graph rendering, recent switching, reload, and contained
-1440/800/500 px layouts. The packaged UI also passed through a non-localhost HTTP
-hostname mapped to loopback; this simulates a published authority, not a container
-or proxy deployment. Viewer IDs use getRandomValues so remote HTTP does not depend
-on secure-context-only randomUUID. Delayed directory responses cannot replace typed
-paths. Builds and Twine checks pass; no paid calls or active instance edits occurred.
-That verification used the 0.3.0 release candidate.
-
 
 ## Directory tree
 
@@ -442,34 +358,3 @@ branches and show errors inline. Detect ancestor links when expanded, not throug
 an eager filesystem crawl. Use textContent for folder names. Preserve tree scroll
 and focus across updates; selecting a row should not rebuild it and disrupt
 pointer interactions. Browser-owned tree preferences never enter model context.
-
-
-Directory-tree verification on 2026-12-20 passed all 285 Python tests in the
-checkout and against an installed wheel from outside the checkout, plus 30 Node
-cases. Chrome checks exercised root precedence, lazy expansion, keyboard and
-pointer selection, literal folder labels, draft preservation, creation beneath
-the selected folder, root changes, reload, and recent shortcuts. A scripted
-request_message kept a run active while browsing remained available and switching
-and creation stayed disabled. Pause restored those actions. The packaged UI passed
-1440/800/500 px overflow checks. Builds and Twine validation passed. No paid model
-calls or existing private-instance changes were made. That verification used
-the 0.3.0 release candidate.
-
-
-## Release preparation: 0.3.0
-
-Release milestone tag: `bootstrap-graph-v0.3.0`. The existing candidate version
-is already 0.3.0; no further bump is needed. Preserve older `v*` tags. Public PyPI
-metadata reported 0.2.0 as the latest published version during preparation.
-
-All 285 tests passed against the release wheel installed outside the checkout.
-The wheel and source archive independently passed initialization and a scripted
-first run, including saved graph state, packaged GUI assets, and server binding.
-Twine validation passed. Exact UTF-8 README content, current viewer/tree assets,
-entry point, version metadata, and exclusion of private instance directories were
-checked in the artifacts. No paid model calls were used.
-
-The Operator performs the remaining PyPI upload with these explicit artifacts:
-`dist/bootstrap_graph-0.3.0-py3-none-any.whl` and
-`dist/bootstrap_graph-0.3.0.tar.gz`. Release preparation is not confirmation of
-publication; check PyPI before choosing a subsequent version.
