@@ -32,7 +32,8 @@ function refreshGraph() {
 function configControls(){
   const locked=active||configEditor.busy;
   configEditor.lock(locked);
-  $('initialize').hidden=Boolean(configInfo?.ready);$('initialize').disabled=locked||!configInfo;
+  $('initialize').disabled=locked||!configInfo||configInfo.ready;
+  $('initialize').title=configInfo?.ready?'This instance already has its required inputs.':'Create missing starting inputs using the reviewed settings.';
   $('save-config').hidden=!configInfo?.exists;$('save-config').disabled=locked;
   $('reload-config').disabled=locked;$('purpose').disabled=locked||!configInfo?.purpose_available;
 }
