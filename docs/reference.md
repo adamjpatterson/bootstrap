@@ -108,7 +108,12 @@ and refreshes when a new revision is saved. Before the first run, it displays th
 starting graph. Viewing the graph does not modify it. The explorer toolbar
 contains Refresh and Show/Hide details controls. Search and selected-node facts
 appear in its collapsible left details pane. You can inspect relationships and
-export the current view as SVG.
+export the current view as SVG. Click legend types to hide or show their nodes;
+**Show all** restores all types. A node with multiple types remains visible while
+any type is enabled. Hiding property nodes keeps relationship edges between
+visible resources. Search and RDF facts still include hidden nodes, and SVG
+exports reflect the filtered view. Type filters survive graph revision refreshes
+and are remembered separately for each open instance during the panel session.
 
 The panel receives live updates through a Server-Sent Events connection.
 **Connected** and **Reconnecting…** describe the browser connection, separately

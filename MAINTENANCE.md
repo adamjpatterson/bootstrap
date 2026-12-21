@@ -347,3 +347,28 @@ form/TOML round trips, comments, invalid draft retention, external-save conflict
 readonly running controls, graph preservation, and 1440/800/500 px layouts.
 Wheel initialization, source archive rebuild, Twine validation, and documentation
 checks passed. No paid calls were used.
+
+## Viewer type filters
+
+Ported from Turtle Explorer 705fad0 (0.3.0 candidate), retaining the embedded left
+details pane, toolbar, and MIT attribution. Node metadata includes every declared
+RDF type with stable full identifiers; legacy kind/group still determine layout
+and color. Visibility uses any-enabled semantics, with separate Resource/Literal
+categories. Filter nodes and incident edges, never edges merely because their
+predicate's node is hidden. Search/full facts still expose hidden resources.
+
+Filter state belongs to the view URL/history, not model state. The parent keeps
+filters per instance during its session, passes them into refreshed iframes, and
+accepts updates only from that iframe with the matching request ID and instance.
+Reject stale/foreign messages; do not grant the sandbox same-origin access.
+Show all, empty views, history, and SVG export must use the same visibility state.
+
+Offline Chrome checks covered multi-types, untyped nodes, retained predicate
+edges, search/details, empty views, URL reload/history, and filtered SVG output.
+Embedded checks covered a real synthetic graph revision, per-instance switching,
+stale message rejection, and contained layout. No paid API calls were used.
+
+Turtle Explorer passed 19 tests and artifact checks. Bootstrap Graph passed its
+264-test checkout suite plus two focused filter tests, then all 266 tests in a
+clean wheel installation. Wheel initialization, source rebuild, Twine validation,
+and documentation checks passed.

@@ -182,3 +182,12 @@ The form and TOML editor share a draft. TOML Kit preserves comments and formatti
 conversion errors leave the draft intact. Inventory/readiness revisions travel
 through SSE so other viewers can refresh without overwriting unsaved edits.
 Configuration stays locked during execution, with CAS checks on save/init.
+
+## Legend type filters
+
+Ported from Turtle Explorer commit 705fad0. Legend buttons toggle all declared RDF
+types, with any-enabled semantics for multi-typed nodes and categories for untyped
+resources/literals. Retain predicate edges between visible endpoints. History/URL
+filters, hidden search annotations, full facts, empty view, and SVG export agree.
+The parent panel remembers filters per instance. Sandboxed viewer messages must
+match both the iframe source and current viewer request ID to reject stale loads.
