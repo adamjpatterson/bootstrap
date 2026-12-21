@@ -40,6 +40,13 @@ class ConfigurationTests(unittest.TestCase):
         self.assertTrue(keys<={field['key'] for field in FIELDS})
         self.assertEqual(len(FIELDS),len({field['key'] for field in FIELDS}))
 
+    def test_large_integer_values_are_exposed_exactly_and_not_rewritten(self):
+        text='model="original"\nmax_records=9007199254740993 # exact integer\n'
+        result=preview(text,{'model':'changed'})
+        self.assertEqual(result['values']['max_records'],'9007199254740993')
+        self.assertEqual(tomllib.loads(result['text'])['max_records'],9007199254740993)
+        self.assertIn('# exact integer',result['text'])
+
 
 class ConfigurationHTTPTests(unittest.TestCase):
     setUp=test_web.WebTests.setUp
@@ -112,3 +119,29 @@ class ConfigurationHTTPTests(unittest.TestCase):
         body,headers=self.request('config-editor.js')
         self.assertIn(b'class ConfigurationEditor',body)
         self.assertIn('text/javascript',headers['Content-Type'])
+
+    def test_stale_browser_requests_cannot_mutate_another_selected_instance(self):
+        from urllib.parse import quote
+        original=self.panel.home
+        self.post('select',{'home':str(original.parent/'other')})
+        self.post('init',{})
+        before=self.configuration()['text']
+        header={'X-Bootstrap-Instance':quote(str(original),safe='')}
+        for route,payload in [('config',{'text':'model="wrong"','digest':self.configuration()['digest']}),('init',{}),('start',{}),('stop',{}),('message',{'text':'Wrong destination'}),('answer',{'id':'none','text':'Wrong destination'})]:
+            with self.subTest(route=route),self.assertRaises(HTTPError) as caught:
+                self.request('api/'+route,payload,header)
+            caught.exception.close()
+        with self.assertRaises(HTTPError) as caught:self.request('api/config',headers=header)
+        caught.exception.close()
+        with self.assertRaises(HTTPError) as caught:self.request('api/graph?home='+quote(str(original),safe=''))
+        caught.exception.close()
+        self.assertEqual(self.configuration()['text'],before)
+        self.assertEqual(self.panel.channel.snapshot()['queued'],0)
+        self.assertIsNone(self.panel.thread)
+
+    def test_encoded_non_ascii_instance_header_is_accepted(self):
+        from urllib.parse import quote
+        home=self.panel.home.parent/'instance-é-猫%'
+        self.post('select',{'home':str(home)})
+        body,_=self.request('api/config',headers={'X-Bootstrap-Instance':quote(str(home),safe='')})
+        self.assertIn('draft_text',json.loads(body))

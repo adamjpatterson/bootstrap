@@ -12,7 +12,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from pathlib import Path
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import urlsplit, parse_qs, unquote
 
 from .cli import absolute, atomic_write, instance_lock, main, validate_configuration, prepare_inputs, reject_pending_migration
 from .configuration import FIELDS, preview
@@ -380,6 +380,11 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             server.stream_slots.release()
 
+    def check_instance(self):
+        expected = self.headers.get('X-Bootstrap-Instance')
+        if expected is not None and unquote(expected, errors='strict') != str(self.server.panel.home):
+            raise ValueError('The selected instance changed; reload its state before continuing')
+
     def do_GET(self):
         try:
             route, query = self.route()
@@ -393,15 +398,22 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(self.server.panel.snapshot(int(query.get('after', ['0'])[0])))
             elif route == 'api/config':
                 with self.server.panel.lock:
+                    self.check_instance()
                     self.send(self.server.panel.configuration())
             elif route == 'api/records':
                 with self.server.panel.lock:
+                    self.check_instance()
                     self.send(self.server.panel.records())
             elif route == 'api/events':
-                self.send(self.server.panel.saved_events(query.get('record', [''])[0]))
+                with self.server.panel.lock:
+                    self.check_instance()
+                    self.send(self.server.panel.saved_events(query.get('record', [''])[0]))
             elif route == 'api/graph':
                 try:
                     with self.server.panel.lock:
+                        expected = query.get('home', [None])[0]
+                        if expected is not None and expected != str(self.server.panel.home):
+                            raise ValueError('The selected instance changed; refresh the graph')
                         state = self.server.panel.state()
                     html = render(state['graph'], 'Process graph', state.get('base_iri'), revision=state['revision'])
                 except (ValueError, TypeError, OSError, RuntimeError, SyntaxError) as error:
@@ -427,6 +439,8 @@ class Handler(BaseHTTPRequestHandler):
             panel = self.server.panel
             # Serialize mutations and selection so a request cannot cross instances.
             with panel.lock:
+                if route != 'api/select':
+                    self.check_instance()
                 if route == 'api/select':
                     panel.select(data.get('home'))
                 elif route == 'api/init':

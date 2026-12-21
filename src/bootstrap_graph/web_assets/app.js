@@ -4,13 +4,15 @@ const token = base.pathname.split('/').filter(Boolean)[0];
 const $ = id => document.getElementById(id);
 let selected = '', currentRevision = '', configDigest = '', active = false;
 let recordRows = [], activityRequest = 0, activitySignature = null, eventRows = [], question = null, typedQuestion = null, lastConversation = '';
+let configPending=0,configLoadTicket=0;
 let generation = 0, savedConfig = '', hasConfig = false, draftRequest = null, configInfo = null, loadedConfigRevision = '';
 const configEditor=new ConfigurationEditor(api,configControls);
 const viewerFilters=new Map();let viewerRequest='',viewerHome='';
 function configDirty(){return configEditor.formDirty || $('config-text').value!==savedConfig || Boolean(configInfo?.purpose_available && $('purpose').value);}
 function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
-async function api(path, data) {
+async function api(path, data, home=selected) {
   const options = data === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json','X-Bootstrap-Token':token},body:JSON.stringify(data)};
+  if(home&&!path.startsWith('status')){options.headers={...options.headers,'X-Bootstrap-Instance':encodeURIComponent(home)};}
   const response = await fetch(new URL('api/' + path, base), options);
   const value = await response.json();
   if (!response.ok) throw Error(value.error || 'Request failed');
@@ -29,7 +31,7 @@ function refreshGraph() {
     return;
   }
   $('graph-frame').removeAttribute('srcdoc');
-  const url=new URL('api/graph?viewer_id='+encodeURIComponent(viewerRequest),base);
+  const url=new URL('api/graph?viewer_id='+encodeURIComponent(viewerRequest)+'&home='+encodeURIComponent(selected),base);
   const filters=new URLSearchParams();for(const type of viewerFilters.get(selected)||[])filters.append('hide',type);url.hash=filters.toString();
   $('graph-frame').src=url;
 
@@ -41,29 +43,41 @@ window.addEventListener('message',event=>{
   viewerFilters.set(selected,[...value.hiddenTypes]);
 });
 function configControls(){
-  const locked=active||configEditor.busy;
+  const locked=active||configEditor.busy||configPending>0;
   configEditor.lock(locked);
+  $('instances').disabled=locked;$('open-form').querySelector('button').disabled=locked;
   $('initialize').disabled=locked||!configInfo||configInfo.ready;
   $('initialize').title=configInfo?.ready?'This instance already has its required inputs.':'Create missing starting inputs using the reviewed settings.';
   $('save-config').hidden=!configInfo?.exists;$('save-config').disabled=locked;
   $('reload-config').disabled=locked;$('purpose').disabled=locked||!configInfo?.purpose_available;
 }
+async function configurationTask(fn){
+  configPending++;configControls();updateResume();
+  try{return await fn();}finally{configPending--;configControls();updateResume();}
+}
 async function loadConfig() {
-  const version=generation,value=await api('config');if(version!==generation)return;
-  configInfo=value;loadedConfigRevision=value.revision;configDigest=value.digest;
-  savedConfig=value.draft_text;hasConfig=value.ready;configEditor.load(value);
-  $('setup-summary').textContent=value.ready?'Inputs are ready. Save configuration changes explicitly.':'Initialize creates missing inputs. Existing files and active graph state are preserved.';
-  $('input-files').replaceChildren(...value.inventory.map(item=>{const row=document.createElement('li');row.textContent=item.name+' · '+item.status;return row;}));
-  $('purpose-help').textContent=value.purpose_available?'Optional. Sets the purpose in the new starting graph.':'The starting graph or active state already exists. Configuration edits do not replace its purpose.';
-  configControls();updateResume();
+  const version=generation,ticket=++configLoadTicket,editVersion=configEditor.version,
+        original=$('config-text').value,purpose=$('purpose').value;
+  return configurationTask(async()=>{
+    const value=await api('config');if(version!==generation||ticket!==configLoadTicket)return false;
+    if(configEditor.version!==editVersion||$('config-text').value!==original||$('purpose').value!==purpose){
+      hasConfig=value.ready;notice('Configuration changed while loading. Your current draft was preserved; reload when ready.');return false;
+    }
+    configInfo=value;loadedConfigRevision=value.revision;configDigest=value.digest;
+    savedConfig=value.draft_text;hasConfig=value.ready;configEditor.load(value);
+    $('setup-summary').textContent=value.ready?'Inputs are ready. Save configuration changes explicitly.':'Initialize creates missing inputs. Existing files and active graph state are preserved.';
+    $('input-files').replaceChildren(...value.inventory.map(item=>{const row=document.createElement('li');row.textContent=item.name+' · '+item.status;return row;}));
+    $('purpose-help').textContent=value.purpose_available?'Optional. Sets the purpose in the new starting graph.':'The starting graph or active state already exists. Configuration edits do not replace its purpose.';
+    return true;
+  });
 }
 function selectedRecord() {
   return recordRows.find(row=>row.path===$('records').value) || (!$('records').value?recordRows[0]:null);
 }
 function updateResume() {
   const row=recordRows[0];
-  $('start').disabled=active || !hasConfig;
-  $('resume').disabled=active || !hasConfig || !row?.resumable;
+  $('start').disabled=active || configPending>0 || !hasConfig;
+  $('resume').disabled=active || configPending>0 || !hasConfig || !row?.resumable;
   $('resume-help').hidden=$('start').disabled || $('resume').disabled;
 }
 async function records() {
@@ -96,36 +110,56 @@ async function records() {
   if(signature!==activitySignature){activitySignature=signature;eventRows=events;renderEvents();}
 }
 async function resumeLatest() {
-  if(active)return;
-  const rows=await api('records'), latest=rows[0];
+  if(active||configPending)return;
+  const home=selected,version=generation;
+  const rows=await api('records',undefined,home), latest=rows[0];
+  if(home!==selected||version!==generation)throw Error('The selected instance changed; review its run controls.');
   if(!latest?.resumable)throw Error('The most recent run is not available to resume.');
-  await api('start',{resume:latest.path});
+  await api('start',{resume:latest.path},home);
 }
 $('records').onchange=task(records);
 async function select(home) {
-  if (configDirty() && !window.confirm('Discard unsaved configuration edits?')) return;
-  await api('select',{home}); generation++;selected=home;currentRevision='';eventRows=[];recordRows=[];activitySignature=null;$('records').value='';lastConversation='';question=null;typedQuestion=null;
-  draftRequest=null;$('message').value='';$('purpose').value='';renderEvents();await loadConfig();await records();refreshGraph();if(!hasConfig)tab('config');
+  if(configDirty()&&!window.confirm('Discard unsaved configuration edits?'))return;
+  return configurationTask(async()=>{
+    await api('select',{home});
+    const value=await api('status');
+    // Discard was approved for this selection, but keep a newly typed message.
+    configEditor.formDirty=false;configEditor.changedFields.clear();configEditor.version++;
+    $('config-text').value=savedConfig;$('purpose').value='';loadedConfigRevision='';
+    await applySnapshot(value);
+  });
 }
 $('open-form').onsubmit=task(()=>select($('home').value));
 $('instances').onchange=task(()=>select($('instances').value));
-$('initialize').onclick=task(async()=>{
-  const text=await configEditor.text();await api('init',{text,digest:configDigest,purpose:$('purpose').disabled?null:$('purpose').value || null});
-  await loadConfig();refreshGraph();notice('Instance inputs are ready.');
-});
-$('save-config').onclick=task(async()=>{
-  const text=await configEditor.text();await api('config',{text,digest:configDigest});await loadConfig();notice('Configuration saved.');
-});
+async function saveConfiguration(initializing){
+  const home=selected,version=generation,digest=configDigest,
+        purpose=$('purpose').disabled?null:$('purpose').value||null;
+  return configurationTask(async()=>{
+    const text=await configEditor.text();
+    if(home!==selected||version!==generation)throw Error('The selected instance changed; the current configuration was preserved.');
+    await api(initializing?'init':'config',{text,digest,...(initializing?{purpose}:{})},home);
+    if(home!==selected||version!==generation)return;
+    if(await loadConfig()){
+      if(initializing)refreshGraph();
+      notice(initializing?'Instance inputs are ready.':'Configuration saved.');
+    }
+  });
+}
+$('initialize').onclick=task(()=>saveConfiguration(true));
+$('save-config').onclick=task(()=>saveConfiguration(false));
 $('reload-config').onclick=task(async()=>{if(!configDirty() || window.confirm('Discard unsaved configuration edits?')){$('purpose').value='';await loadConfig();}});
 for(const mode of ['form','toml'])$('config-'+mode).onclick=task(()=>configEditor.switch(mode));
 $('start').onclick=task(async()=>{if(configDirty())throw Error('Save or reload your configuration edits before starting.');await api('start',{});});
 $('resume').onclick=task(resumeLatest);
 $('stop').onclick=task(async()=>{await api('stop',{});notice('Pause requested. Waiting for the current request and its tools to finish.');});
 $('message-form').onsubmit=task(async()=>{
-  const text=$('message').value, pending=(await api('status')).pending;
+  const text=$('message').value,home=selected,version=generation,status=await api('status');
+  if(home!==selected||version!==generation||status.home!==home)throw Error('The selected instance changed. Your message draft was preserved; review its destination.');
+  const pending=status.pending;
   const target=draftRequest || pending?.id;
-  if(pending && target===pending.id) await api('answer',{id:target,text});
-  else await api('message',{text,reply_to:draftRequest});
+  if(pending && target===pending.id) await api('answer',{id:target,text},home);
+  else await api('message',{text,reply_to:draftRequest},home);
+  if(home!==selected||version!==generation)return;
   if($('message').value===text){$('message').value='';draftRequest=null;typedQuestion=null;}
   else notice('Sent. Your newer edits remain in the composer.');
 });
@@ -173,9 +207,9 @@ function conversation(rows) {
 }
 let applyingSnapshot = false;
 async function applySnapshot(value) {
-  active=value.active;configControls();
+  active=value.active;configControls();let appliedGeneration=generation;
   if(value.home!==selected){
-    generation++;selected=value.home;currentRevision='';lastConversation='';
+    generation++;appliedGeneration=generation;selected=value.home;currentRevision='';lastConversation='';
     recordRows=[];eventRows=[];activitySignature=null;$('records').value='';
     // Selection in another tab must not silently discard this tab's draft.
     if($('message').value)notice('The selected instance changed. Your draft remains; review its destination before sending.');
@@ -186,7 +220,8 @@ async function applySnapshot(value) {
     if(!configDirty())await loadConfig();
     else notice('Instance inputs changed on disk. Your configuration draft is preserved; reload before saving.');
   }
-    active=value.active;selected=value.home;
+    if(appliedGeneration!==generation||value.home!==selected)return;
+    active=value.active;
     $('status').textContent=active?(value.pending?'Waiting for you':value.stopping?'Pausing…':'Running'):value.result?`${value.result.status} · ${value.result.reason}`:value.exit_code?'Host stopped · see Activity':'Idle';$('status').dataset.active=active;
     $('instance-title').textContent=selected.split('/').filter(Boolean).pop() || selected;$('instance-path').textContent=selected;
     $('home').placeholder=selected;
@@ -194,9 +229,8 @@ async function applySnapshot(value) {
     $('conversation-target').textContent=$('instance-title').textContent;
     if(JSON.stringify([...$('instances').options].map(o=>o.value))!==JSON.stringify(value.homes)){$('instances').replaceChildren(...value.homes.map(home=>{const option=document.createElement('option');option.value=home;option.textContent=home;return option;}));}
     $('instances').value=selected;
-    for(const id of ['instances']) $(id).disabled=active;
     updateResume();
-    configControls();$('stop').disabled=!active||value.stopping;$('open-form').querySelector('button').disabled=active;
+    configControls();$('stop').disabled=!active||value.stopping;
     $('mode').textContent=value.local?'Local mode · tools use your account.':'Separate-user mode · tools use the configured worker.';
     if(value.revision && value.revision!==currentRevision){currentRevision=value.revision;refreshGraph();}
     conversation(value.conversation);
@@ -207,11 +241,13 @@ async function applySnapshot(value) {
     if(question)$('question-label').textContent=question.question;
     await records();
 }
-const stream=new EventSource(new URL('api/stream',base));
-stream.onopen=()=>{$('connection-status').textContent='Connected';};
-stream.onerror=()=>{$('connection-status').textContent='Reconnecting…';};
-let pendingSnapshot=null;
-stream.addEventListener('snapshot',event=>{
+let stream=null,pendingSnapshot=null;
+function connectUpdates(){
+  stream?.close();$('connection-status').textContent='Connecting…';const source=new EventSource(new URL('api/stream',base));stream=source;
+  source.onopen=()=>{if(stream===source)$('connection-status').textContent='Connected';};
+  source.onerror=()=>{if(stream===source)$('connection-status').textContent='Reconnecting…';};
+  source.addEventListener('snapshot',event=>{
+  if(stream!==source)return;
   // Coalesce bursts instead of building an unbounded rendering queue.
   pendingSnapshot=JSON.parse(event.data);
   if(applyingSnapshot)return;
@@ -223,7 +259,10 @@ stream.addEventListener('snapshot',event=>{
     }}finally{applyingSnapshot=false;}
   })();
 });
-window.addEventListener('pagehide',()=>stream.close());
+}
+connectUpdates();
+window.addEventListener('pagehide',()=>{stream?.close();stream=null;pendingSnapshot=null;});
+window.addEventListener('pageshow',event=>{if(event.persisted)connectUpdates();});
 
 
 // Layout preferences belong to the human interface, never to model context.

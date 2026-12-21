@@ -79,5 +79,6 @@ def preview(text, values=None):
     current = {}
     for spec in FIELDS:
         table, _, name = spec['key'].rpartition('.')
-        current[spec['key']] = (parsed.get(table, {}) if table else parsed).get(name)
+        value = (parsed.get(table, {}) if table else parsed).get(name)
+        current[spec['key']] = str(value) if type(value) is int and abs(value) > 9007199254740991 else value
     return {'text': text, 'values': current}
