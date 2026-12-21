@@ -53,7 +53,7 @@ selected instance name also appears in the workspace and Conversation sidebar.
 
 | Name | Contents |
 | --- | --- |
-| **Explorer header** | Graph title, counts, compact revision, and legend |
+| **Explorer header** | Top row with title/counts/revision at left and toolbar at right; separate full-width type legend below |
 | **Explorer toolbar** | Show/Hide details, Refresh, navigation, zoom, view selection, and SVG export |
 | **Explorer details pane** | Collapsible search, display settings, and selected-node facts on the explorer's left side |
 | **Graph canvas** | Interactive nodes and relationships to the right of the details pane |

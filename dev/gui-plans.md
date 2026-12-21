@@ -191,3 +191,15 @@ resources/literals. Retain predicate edges between visible endpoints. History/UR
 filters, hidden search annotations, full facts, empty view, and SVG export agree.
 The parent panel remembers filters per instance. Sandboxed viewer messages must
 match both the iframe source and current viewer request ID to reject stale loads.
+
+## Stable graph header
+
+Status: implemented and verified in both viewers.
+
+Keep title/counts/revision and toolbar in a wrapping header-top row. The legend is
+a separate full-width sibling below that row; its population must not affect
+whether controls fit beside the title. At narrow widths the toolbar wraps above
+the legend, with related controls grouped. Preserve standalone and embedded
+sidebar differences. Tested short and 80-type legends at 1260/900/500/360 px,
+including filters, view changes, and SVG export; embedded outer scrolling stays
+contained. Existing Turtle Explorer and Bootstrap Graph suites pass.
