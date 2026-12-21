@@ -22,13 +22,31 @@ graph revisions are saved whenever the model updates its graph.
 ## Control panel
 
 ```bash
-bootstrap-graph --serve --home .bootstrap
+bootstrap-graph --serve --open
 ```
 
-The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** binds to `127.0.0.1` on an available port, prints the panel's
-address, and opens it in your browser. You can choose a fixed port with `--port`
-and omit automatic browser opening with `--no-open`. The printed address includes
-a random access token; use that full address to open another browser tab.
+The server listens on `127.0.0.1` and chooses an available port by default.
+`--open` also opens your browser; without it, the server prints its address and
+waits for connections. You can select a fixed port with `--port` and a listening
+IP address with `--bind`. Both IPv4 and IPv6 addresses are supported. The printed
+URL includes a random access token; use the full URL when opening the panel.
+
+```bash
+bootstrap-graph --serve --bind 0.0.0.0 --port 8080
+```
+
+This listens on all IPv4 interfaces, which is useful inside a container. Publish
+the container port to your computer’s loopback interface, for example with
+`-p 127.0.0.1:8080:8080` in your container launcher. Replace the printed URL’s host
+and port with the published address, keeping its token path. The server does not
+supply TLS or user authentication; deployments that need them can use a reverse
+proxy. Requests must keep their original Host and Origin in agreement. The server
+does not interpret forwarded headers.
+
+Instance paths refer to the filesystem where the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** runs. For containers, mount
+a persistent directory for instances and browse to that mount in the panel.
+`--home PATH` optionally selects a directory at launch. Without it, the panel
+shows a welcome view and does not create or select an instance.
 
 When started under a non-root account, the panel uses local execution. When
 started as root, it uses each instance's configured `worker_user`, following the
@@ -57,9 +75,18 @@ Conversation composer remains at the bottom of its sidebar.
 
 ### Instances and configuration
 
-You can open an instance by entering its directory. Opening a directory alone
-does not create files or make API requests. The panel uses instance-local inputs
-and `<home>/state`; CLI path overrides such as `--state-dir` are not applied.
+**Open instance** opens a directory picker with breadcrumbs, folders, and an
+editable path. You can also enter a directory directly in the sidebar. Opening
+an existing directory does not change its files or make model API requests.
+**New instance** asks for a parent directory and a new directory name. It creates
+an empty directory and selects Configuration; it does not initialize or start it.
+Existing paths are never overwritten. **Recent instances** remembers paths in
+your browser for this server address. Browser storage may be unavailable or cleared;
+you can always browse or enter a path again. A different server port has separate
+browser preferences. Instance selection is shared by tabs connected to the same
+server; one instance can run at a time.
+
+The panel uses instance-local inputs and `<home>/state`; CLI path overrides such as `--state-dir` are not applied.
 
 For a new directory, **Configuration** displays editable defaults. Review the
 model, API-key environment-variable name, call limits, and optional starting
@@ -358,10 +385,11 @@ arguments have no effect. The combinations listed after the table are rejected.
 | Argument | Default | Effect and relevant commands |
 | --- | --- | --- |
 | `-h`, `--help` | Not set | Show command usage and available options, then exit |
-| `--serve` | Off | Start the localhost control panel instead of a CLI command |
+| `--serve` | Off | Start the control panel server instead of a CLI command |
 | `--port NUMBER` | `0` (available port) | Select the control panel port; requires `--serve` |
-| `--no-open` | Off | Print the panel URL without opening a browser; requires `--serve` |
-| `--home PATH` | `.bootstrap` | Instance home; all commands; initially selected directory with `--serve` |
+| `--open` | Off | Open the panel in a browser; requires `--serve` |
+| `--bind ADDRESS` | `127.0.0.1` | Listening IPv4 or IPv6 address; requires `--serve` |
+| `--home PATH` | CLI: `.bootstrap`; GUI: none | Instance home; optionally selects a directory with `--serve` |
 | `--config PATH` | `<home>/runtime.toml` | Select an **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** configuration file directly; all commands; explicit files must exist and are not copied |
 | `--local` | Not set | Run worker operations as the current user; refuses root and cannot be combined with configured `worker_user` |
 | `--purpose TEXT` | Starting graph’s purpose | Set the initial `q:Purpose` description with `init` only; requires no existing seed or active state |
@@ -376,7 +404,7 @@ arguments have no effect. The combinations listed after the table are rejected.
 | `--verbose` | Off | Live progress for `run`; readable text on stderr, or full JSON events on stdout with `--json` |
 | `--json` | Off | JSON output for `run`; only the final result unless `--verbose` also streams live events; separate model text is suppressed |
 
-`--serve` accepts `--home`, `--local`, `--port`, and `--no-open`; it cannot be
+`--serve` accepts `--home`, `--local`, `--bind`, `--port`, and `--open`; it cannot be
 combined with a command or other command-specific options.
 
 `--instructions` and `--system-graph` are mutually exclusive. `migrate` requires

@@ -203,3 +203,38 @@ the legend, with related controls grouped. Preserve standalone and embedded
 sidebar differences. Tested short and 80-type legends at 1260/900/500/360 px,
 including filters, view changes, and SVG export; embedded outer scrolling stays
 contained. Existing Turtle Explorer and Bootstrap Graph suites pass.
+
+## Directed relationships and process exploration
+
+Status: planned; implementation deferred.
+
+Make evolving processes easier to understand when viewing Operation nodes.
+Every RDF triple is directed from subject to object. `q:next` is an
+application-defined property whose meaning is a process transition; its name is
+not a universal RDF convention. A mutated graph may introduce other properties.
+
+- Make edge direction visible with readable arrowheads, including reciprocal
+  edges and self-loops. Keep direction legible at different zoom levels.
+- Expose predicate labels on demand and let users select relationships by their
+  full predicate identifiers, alongside the existing node-type filters.
+- Allow exploration of process paths through selected predicates without
+  hard-coding `q:next` or treating every directed relationship as control flow.
+  Use available vocabulary definitions to explain meanings; leave ambiguous
+  process semantics for the Operator to interpret.
+- Keep filtering, navigation, counts, and SVG exports consistent. Visualization
+  controls must not change graph contents or model execution.
+
+Start with generic direction and predicate controls in Turtle Explorer, then
+integrate them into Bootstrap Graph. Evaluate a process-oriented layout separately
+once direction and relationship selection are usable. Check branches, cycles,
+reciprocal edges, self-loops, and newly introduced predicates.
+
+## Flexible server launch and instance selection
+
+Status: implemented and verified.
+
+Serving and browser opening are separate. TCP binding supports explicit addresses
+and ports; the default remains loopback. GUI startup without `--home` selects
+nothing. The sidebar opens or creates Host-side directories, with browser-owned
+recent paths. New directories lead to Configuration review and initialization.
+CLI initialization and execution retain their existing workflow.

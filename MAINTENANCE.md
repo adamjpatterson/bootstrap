@@ -31,7 +31,7 @@ in `docs/`. See `dev/README.md` for the development workspace index.
 - `src/bootstrap_graph/cli.py`: commands, input selection, initialization, migration.
 - `runtime.py`: API requests, cycle boundaries, checkpoints, and event journal.
 - `retries.py`: retry classification, header parsing, and exponential backoff.
-- `web.py`, `interaction.py`, `viewer.py`, and `web_assets/`: localhost panel, human inbox, and embedded viewer.
+- `web.py`, `interaction.py`, `viewer.py`, and `web_assets/`: TCP control panel, human inbox, and embedded viewer.
 - `configuration.py`: form schema and lossless TOML previews through TOML Kit.
 - `endpoints.py`: URL validation, normalization, and explicit endpoint selection.
 - `archives.py`: UTC archive naming and Host-owned record retention.
@@ -193,8 +193,9 @@ for tool completion and checkpoints an eligible `operator_stop` transcript.
 
 Use one running instance per panel. Read model-owned state through Executor, even
 when the panel Host is root. Keep instance locks and optimistic configuration
-writes. Browser requests must retain loopback Host/Origin checks and the random
-capability path; mutations also require its token header. Graph data must remain
+writes. Keep loopback Host checks strict by default. Explicit non-loopback binds
+accept published authorities, with same-authority HTTP/HTTPS Origin checks and the
+random capability path; mutations also require its token header. Graph data must remain
 escaped in the sandboxed viewer. Never interpolate it into the parent page as HTML.
 
 The embedded viewer and graph-data layout are adapted from ttl-explorer under MIT;
@@ -391,3 +392,34 @@ No header or view state changes worker permissions or model API controls.
 Use one snapshot application path for explicit selection and SSE. Reconnect the
 EventSource on cached-page restoration and ignore old source callbacks. Neither
 reconnection nor draft recovery may replay commands or tool calls.
+
+
+## Server launch and directory selection
+
+`--serve` starts without a browser or selected instance. `--open` opts into browser
+launch; `--bind` accepts an IP address and defaults to loopback; `--port` defaults
+to an available port. CLI commands still default to `.bootstrap`. Wildcard URLs
+print loopback for local use and explain published-address substitution. Never
+trust forwarded headers implicitly. Keep token paths, mutation token headers, and
+same-authority Origin validation on non-loopback binds.
+
+No-selection snapshots must remain usable over SSE. Reject instance operations
+until a home is selected. Directory browsing is read-only on the Host filesystem;
+creation accepts a single final name under an existing parent and never reuses an
+existing path. Creation and selection require an idle panel. New directories have
+no inputs until Configuration initialization. Browser-owned recent paths are not
+model state; preserve configuration/message drafts and stale-request guards.
+
+
+TCP/sidebar verification on 2026-12-20 passed all 282 tests against an installed
+wheel from outside the checkout, plus 19 Node browser-logic cases. Two asset tests
+now read package resources instead of assuming the repository is the working
+directory. Real IPv4/IPv6, fixed-port, occupied-port, token, and Origin checks pass.
+Chrome exercised empty startup, opening ready inputs, new-directory creation,
+reviewed initialization, graph rendering, recent switching, reload, and contained
+1440/800/500 px layouts. The packaged UI also passed through a non-localhost HTTP
+hostname mapped to loopback; this simulates a published authority, not a container
+or proxy deployment. Viewer IDs use getRandomValues so remote HTTP does not depend
+on secure-context-only randomUUID. Delayed directory responses cannot replace typed
+paths. Builds and Twine checks pass; no paid calls or active instance edits occurred.
+Retain the unpublished 0.3.0 candidate version.

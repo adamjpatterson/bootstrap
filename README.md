@@ -141,12 +141,13 @@ a terminal in your chosen working directory.
 You can initialize and run instances from a local web interface:
 
 ```bash
-bootstrap-graph --serve
+bootstrap-graph --serve --open
 ```
 
-The command opens your browser and prints the localhost address. You can select
-an instance directory, initialize its starting inputs, and review its configuration
-before starting. The panel displays the graph, model messages, human questions,
+The command starts the server, opens your browser, and prints its address.
+Choose **Open instance** to browse an existing directory, or **New instance** to
+choose a parent directory and name. Review Configuration, then initialize the
+instance before starting it. You can reopen recent instances from the sidebar. The panel displays the graph, model messages, human questions,
 and execution events. Set your API key in the environment before launching the panel.
 
 You can send information while the model is working. The panel queues it for the

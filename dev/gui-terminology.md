@@ -21,12 +21,12 @@ windows, an expanded sidebar overlays the workspace rather than squeezing it.
 
 | Name | Contents |
 | --- | --- |
-| **Application title** | “Bootstrap Graph” and “Local control panel” at the top of the sidebar |
+| **Application title** | “Bootstrap Graph” and “Control panel” at the top of the sidebar |
 | **Instance summary** | Selected instance name, path, and status near the top |
 | **Instance footer** | Anchored area at the bottom containing the run controls |
 | **Run controls** | Start, Pause, and Resume buttons with explanatory tooltips; Resume targets the latest run |
-| **Instance selector** | Previously opened instance directories |
-| **Directory controls** | Path field and Open directory button |
+| **Instance selector** | Recent instance paths stored in the browser |
+| **Directory controls** | Open instance, New instance, and direct path controls |
 
 There is no separate app-wide Header or center Run bar in this layout. The
 selected instance name also appears in the workspace and Conversation sidebar.
@@ -73,3 +73,10 @@ sidebar. Its controls and scrolling are separate from the app's column controls.
 
 Conversation is not a workspace tab. Its waiting-question indicator remains
 visible on the collapsed rail so a question does not disappear when it is hidden.
+
+### Instance directory picker
+
+**Open instance** browses Host-side directories. **New instance** chooses a parent
+and directory name, then opens Configuration. The modal directory picker contains
+an editable path, breadcrumbs, a parent button, folder list, and selection action.
+Recent instances are browser-owned shortcuts. Startup may have no selected instance.
