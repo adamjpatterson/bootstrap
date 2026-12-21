@@ -10,7 +10,7 @@ function fixture(){
  const requests=[];
  const context=vm.createContext({$,document:{createElement:()=>({append(){}})},
   api:route=>new Promise((resolve,reject)=>requests.push({route,resolve,reject})),encodeURIComponent});
- vm.runInContext(source.slice(source.indexOf("let directoryMode='open'"),source.indexOf('function directoryPicker(mode)')),context);
+ vm.runInContext(source.slice(source.indexOf("let directoryMode="),source.indexOf('function directoryPicker(mode)')),context);
  return {context,$,requests,browse:path=>vm.runInContext(`browseDirectory(${JSON.stringify(path)})`,context)};
 }
 const listing=path=>({path,parent:'/',directories:[],truncated:false});

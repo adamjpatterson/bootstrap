@@ -53,3 +53,16 @@ h1{font-size:18px;margin:0}h2{font-size:16px;margin:0 0 12px}p{margin:0 0 12px}l
 #directory-list button:hover{background:#eef3fb}#directory-error{color:#a22032}#directory-name{width:100%}
 
 #directory-picker button{overflow-wrap:anywhere;white-space:normal}#directory-list button{word-break:break-word}
+
+#instance-content{display:flex;flex-direction:column;gap:8px}#instance-content>h2{margin-bottom:0}
+.tree-tools{display:flex;gap:6px;flex-wrap:wrap}.tree-tools button{padding:5px 8px}
+#tree-root-path,#tree-selection{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;margin:0;font-size:11px}
+#directory-tree{flex:1 1 220px;min-height:140px;overflow:auto;border-block:1px solid #d9e1ee;padding:5px 0;background:#f8faff}
+#directory-tree ul{list-style:none;padding:0;margin:0}#directory-tree li{outline:none}
+.folder-row{display:flex;gap:5px;align-items:baseline;padding:4px 8px;cursor:default;white-space:nowrap;min-width:max-content}
+.folder-row:hover{background:#e9eff8}#directory-tree [aria-selected="true"]>.folder-row{background:#dce7fa}
+#directory-tree [role="treeitem"]:focus-visible>.folder-row{outline:2px solid #254fb8;outline-offset:-2px}
+.folder-disclosure{display:inline-block;width:14px;flex-shrink:0;cursor:pointer;color:#617188}
+.folder-status{font-size:11px;white-space:normal;overflow-wrap:anywhere;margin:4px 8px 8px 22px;color:#617188}
+.folder-status[role="alert"]{color:#a22032}#instance-content .instance-choices{margin:0;gap:6px}#instance-content .instance-choices button{font-size:12px;white-space:nowrap;padding:6px 4px;flex:1 1 0}
+#instance-content>label{margin:0}#instances{width:100%;flex-shrink:0}.instance-help{font-size:12px}.instance-help p{margin:8px 0}
