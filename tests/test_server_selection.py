@@ -187,6 +187,36 @@ class ServerSelectionTests(unittest.TestCase):
             with self.subTest(args=args), patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit):
                 main(args)
 
+    def test_browse_root_defaults_to_launch_directory_without_selecting_home(self):
+        panel = Panel(None, local=True)
+        self.assertEqual(panel.browse_root, Path.cwd().resolve())
+        self.assertFalse(panel.snapshot()['browse_root_explicit'])
+        self.assertIsNone(panel.snapshot()['home'])
+
+    def test_explicit_browse_root_is_validated_and_does_not_restrict_navigation(self):
+        folder = self.root/'folders'
+        folder.mkdir()
+        panel = Panel(None, local=True, browse_root=folder)
+        self.assertEqual(panel.snapshot()['browse_root'], str(folder))
+        self.assertTrue(panel.snapshot()['browse_root_explicit'])
+        self.assertEqual(panel.directories()['path'], str(folder))
+        self.assertEqual(panel.directories(str(self.root))['path'], str(self.root))
+        self.assertIsNone(panel.home)
+        for path in (self.root/'missing', self.root/'file.txt'):
+            if path.name == 'file.txt':
+                path.write_text('not a directory')
+            with self.subTest(path=path), self.assertRaises((ValueError, OSError)):
+                Panel(None, local=True, browse_root=path)
+
+    def test_browse_root_cli_dispatch_and_tree_asset(self):
+        with patch('bootstrap_graph.web.serve', return_value=0) as launch:
+            self.assertEqual(main(['--serve', '--browse-root', str(self.root)]), 0)
+            self.assertEqual(launch.call_args.kwargs['browse_root'], self.root)
+        with patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit):
+            main(['init', '--browse-root', str(self.root)])
+        with urlopen(self.server.url+'directory-tree.js', timeout=5) as response:
+            self.assertIn(b'class DirectoryTree', response.read())
+
     def test_invalid_bind_and_port_fail_before_serving(self):
         for port in (-1, 65536):
             with self.assertRaises(ValueError):

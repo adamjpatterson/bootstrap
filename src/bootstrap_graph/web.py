@@ -46,12 +46,16 @@ def graph_error_page(error):
 
 
 class Panel:
-    def __init__(self, home, local):
+    def __init__(self, home, local, browse_root=None):
         self.changes = threading.Condition()
         self.version = 0
         self.running = False
         self.lock = threading.RLock()
         self.local = local
+        self.browse_root_explicit = browse_root is not None
+        self.browse_root = absolute(browse_root if browse_root is not None else Path.cwd()).resolve(strict=True)
+        if not self.browse_root.is_dir():
+            raise ValueError("Browse root must be a directory")
         self.home = absolute(home) if home is not None else None
         self.homes = {str(self.home)} if self.home is not None else set()
         self.channels = {}
@@ -91,7 +95,7 @@ class Panel:
             raise ValueError('Open or create an instance first')
 
     def directories(self, path=None):
-        directory = absolute(path or Path.home()).resolve(strict=True)
+        directory = absolute(path or self.browse_root).resolve(strict=True)
         if not directory.is_dir():
             raise ValueError('Choose a directory')
         entries = []
@@ -322,7 +326,8 @@ class Panel:
             return {**snapshot, 'configuration_revision': configuration['revision'],
                     'inputs_ready': configuration['ready'], 'home': str(self.home) if self.home is not None else None, 'homes': sorted(self.homes),
                     'active': active, 'exit_code': self.exit_code, 'revision': revision,
-                    'local': self.local}
+                    'local': self.local, 'browse_root': str(self.browse_root),
+                    'browse_root_explicit': self.browse_root_explicit}
 
 
 class PanelServer(ThreadingHTTPServer):
@@ -450,9 +455,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             route, query = self.route()
-            if route in ('', 'app.js', 'activity-table.js', 'config-editor.js', 'style.css'):
+            if route in ('', 'app.js', 'activity-table.js', 'config-editor.js', 'directory-tree.js', 'style.css'):
                 name = {'': 'index.html'}.get(route, route)
-                content_type = {'index.html': 'text/html', 'app.js': 'text/javascript', 'activity-table.js': 'text/javascript', 'config-editor.js': 'text/javascript', 'style.css': 'text/css'}[name]
+                content_type = {'index.html': 'text/html', 'app.js': 'text/javascript', 'activity-table.js': 'text/javascript', 'config-editor.js': 'text/javascript', 'directory-tree.js': 'text/javascript', 'style.css': 'text/css'}[name]
                 self.send(files('bootstrap_graph').joinpath('web_assets', name).read_bytes(), content_type+'; charset=utf-8')
             elif route == 'api/stream':
                 self.stream()
@@ -542,10 +547,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send({'error': str(error)}, status=400)
 
 
-def serve(home=None, local=False, port=0, open_browser=False, bind="127.0.0.1"):
+def serve(home=None, local=False, port=0, open_browser=False, bind="127.0.0.1", browse_root=None):
     if not 0 <= port <= 65535:
         raise ValueError('Port must be between 0 and 65535')
-    panel = Panel(home, local)
+    panel = Panel(home, local, browse_root)
     with PanelServer(panel, port, bind) as server:
         address = f'[{bind}]' if ':' in bind else bind
         print(f'Listening on {address}:{server.server_port}', flush=True)

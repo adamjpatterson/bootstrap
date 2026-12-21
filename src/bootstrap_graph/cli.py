@@ -33,6 +33,7 @@ def parser():
     result.add_argument("--serve", action="store_true", help="Start the control panel server")
     result.add_argument("--port", type=int, help="Control panel port (default: choose an available port)")
     result.add_argument("--bind", help="Control panel listening IP address (default: 127.0.0.1)")
+    result.add_argument("--browse-root", type=Path, help="Initial GUI directory-tree root (default: remembered root or launch directory)")
     result.add_argument("--open", action="store_true", help="Open the control panel in a browser")
     result.add_argument("--home", type=Path, help="Instance home (CLI default: .bootstrap; GUI default: none)")
     result.add_argument("--config", type=Path, help="Override the instance runtime.toml")
@@ -282,18 +283,20 @@ def main(argv=None, *, interface=None):
                                 args.purpose, args.entry_point, args.instructions,
                                 args.system_graph, args.state_dir, args.log_dir,
                                 args.verbose, args.json)):
-            argument_parser.error("--serve accepts only --home, --local, --bind, --port, and --open")
+            argument_parser.error("--serve accepts only --home, --local, --bind, --port, --browse-root, and --open")
         from .web import serve
         try:
             return serve(args.home, local=args.local or os.geteuid() != 0,
-                         port=args.port or 0, bind=args.bind if args.bind is not None else "127.0.0.1", open_browser=args.open)
+                         port=args.port or 0,
+                         bind=args.bind if args.bind is not None else "127.0.0.1",
+                         open_browser=args.open, browse_root=args.browse_root)
         except (ValueError, OSError) as error:
             print(f"bootstrap-graph: {error}", file=sys.stderr)
             return 1
     if args.command is None:
         argument_parser.error("choose a command or --serve")
-    if args.port is not None or args.open or args.bind is not None:
-        argument_parser.error("--bind, --port, and --open require --serve")
+    if args.port is not None or args.open or args.bind is not None or args.browse_root is not None:
+        argument_parser.error("--bind, --port, --browse-root, and --open require --serve")
     args.home = args.home or Path(".bootstrap")
     report = interface.report if interface is not None else print
     try:
