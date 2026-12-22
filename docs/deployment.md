@@ -211,7 +211,7 @@ sudo /usr/bin/python3 -m venv /opt/bootstrap-graph/venv
 The following command installs the application and its dependencies into that environment:
 
 ```bash
-sudo /opt/bootstrap-graph/venv/bin/python -m pip install 'bootstrap-graph==0.2.0'
+sudo /opt/bootstrap-graph/venv/bin/python -m pip install 'bootstrap-graph==0.5.0'
 ```
 
 You can replace the version number with the version you intend to deploy. The

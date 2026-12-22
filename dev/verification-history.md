@@ -302,3 +302,35 @@ containers, volumes, and networks were removed. The local image tags remain for
 Operator use. No paid API calls, real credentials, existing instances, or VPN
 settings were involved. VPN routing/authentication remain deployment-specific
 future work. The native regression suite passed all 315 tests.
+
+## Default action routing and provider diagnostics — 2026-12-22
+
+The bundled Act procedure now identifies reads, saves, and checks as actions.
+Preserve identifies information to retain and routes required tools through Act,
+so results return through Reflect. Topology, editable procedures, and existing
+instance inputs/state are unchanged. The README and execution reference describe
+the same route; no diagram edges changed.
+
+API errors retain allowlisted request_id, error_code, error_param, and error_message
+when available. Diagnostics redact configured credentials, credential-shaped
+strings, and credential values found in the Host environment before truncation.
+Messages are capped at 2048 characters, other fields at 256, and control characters
+are removed. Unknown error bodies and raw SDK exception text remain omitted.
+Activity summaries and readable progress expose the same saved diagnostics.
+Retry classification, limits, and pause/resume behavior are unchanged.
+
+All 321 Python tests passed, including Node-backed browser logic tests, SDK mock
+transport credential redaction, nested compatible-provider bodies, diagnostic
+limits, and non-retry of HTTP 400. Wheel and source builds passed Twine validation.
+A wheel installed with its declared dependencies into a disposable virtual
+environment outside the checkout loaded version 0.5.0, the revised graph, and
+diagnostics, and completed CLI initialization.
+The release image passed the scripted Docker integration diagnostic: real worker
+permissions, initialization, graph mutation, messaging, persistence, graceful
+shutdown, and resume without completed-tool replay. Disposable containers and
+volumes were removed; the running deployment was unchanged. No paid model calls
+were made during release checks.
+
+Version 0.5.0 is set through Hatch's single-source version mechanism. The minor
+release includes the previously committed container/worker-user interface. The
+Operator performs PyPI upload; no GitHub Release or release ZIP is created.

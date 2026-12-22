@@ -10,11 +10,9 @@ implementation instructions.
 1. Finish the Operator’s documentation refinements and minor GUI polish. Preserve
    their wording choices and agree on any consequential wording changes.
 2. Refresh the README screenshot after the intended visual refinements.
-3. Design a container deployment with networking through the Operator’s VPN.
-   The Operator reports VPN authentication and a VPN router are ready. Container
-   VPN integration remains outstanding. Basic container implementation and checks
-   are recorded in verification history; keep machine-specific routing outside
-   the repository.
+3. Maintain container deployment and the Host/worker boundary. Keep provider-specific
+   VPN routing and credentials in deployment configuration outside the application
+   repository; use the generic image and Compose setup as the shared foundation.
 4. Use the application on sustained tasks and record what actually happens.
    Existing graph mutation and handoff checks establish mechanics; they do not
    establish improved reasoning or long-term self-direction.
