@@ -1,6 +1,7 @@
 """TCP control panel using the same Host entry point and worker boundary as the CLI."""
 import hashlib
 import ipaddress
+import sys
 from html import escape
 import json
 import os
@@ -229,37 +230,10 @@ class Panel:
                 'base_iri': seed.as_uri()}
 
     def records(self):
+        from .records import list_records
         self.require_home()
         directory = self.home/self.settings().get('log_dir', 'records')
-        if not directory.is_dir():
-            return []
-        records = []
-        for folder in sorted(directory.iterdir(), reverse=True):
-            if not folder.is_dir() or not (folder/'events.jsonl').is_file():
-                continue
-            resumable = False
-            try:
-                checkpoint = json.loads((folder/'checkpoint.json').read_text(encoding='utf-8'))
-                resumable = checkpoint.get('status') == 'paused'
-            except (OSError, ValueError):
-                pass
-            created_at = None
-            status = 'unknown'
-            try:
-                metadata = json.loads((folder/'record.json').read_text(encoding='utf-8'))
-                created_at = metadata.get('created_at')
-                if not isinstance(created_at, (int, float)) or isinstance(created_at, bool):
-                    created_at = None
-                status = metadata.get('status', 'unknown')
-                if status not in ('running', 'paused', 'stopped', 'interrupted', 'error'):
-                    status = 'unknown'
-            except (OSError, ValueError, AttributeError):
-                pass
-            records.append({'path': str(folder), 'name': folder.name, 'resumable': resumable,
-                            'created_at': created_at, 'status': status})
-            if len(records) == 30:
-                break
-        return records
+        return list_records(directory, self.home, limit=30)
 
     def saved_events(self, record):
         with self.lock:
@@ -469,6 +443,10 @@ class Handler(BaseHTTPRequestHandler):
                 with self.server.panel.lock:
                     self.check_instance()
                     self.send(self.server.panel.configuration())
+            elif route == 'api/state':
+                with self.server.panel.lock:
+                    self.check_instance()
+                    self.send(self.server.panel.state())
             elif route == 'api/records':
                 with self.server.panel.lock:
                     self.check_instance()
@@ -531,7 +509,9 @@ class Handler(BaseHTTPRequestHandler):
                     panel.channel.stop()
                 elif route == 'api/message':
                     panel.require_home()
-                    panel.channel.enqueue(data.get('text'), data.get('reply_to'))
+                    message = panel.channel.enqueue(data.get('text'), data.get('reply_to'))
+                    self.send({'ok': True, 'message': message})
+                    return
                 elif route == 'api/answer':
                     panel.require_home()
                     panel.channel.answer(data.get('id'), data.get('text'))
@@ -547,15 +527,20 @@ class Handler(BaseHTTPRequestHandler):
             self.send({'error': str(error)}, status=400)
 
 
-def serve(home=None, local=False, port=0, open_browser=False, bind="127.0.0.1", browse_root=None):
+def serve(home=None, local=False, port=0, open_browser=False, bind="127.0.0.1", browse_root=None, json_output=False):
     if not 0 <= port <= 65535:
         raise ValueError('Port must be between 0 and 65535')
     panel = Panel(home, local, browse_root)
     with PanelServer(panel, port, bind) as server:
         address = f'[{bind}]' if ':' in bind else bind
-        print(f'Listening on {address}:{server.server_port}', flush=True)
-        print(f'Control panel: {server.url}', flush=True)
-        if ipaddress.ip_address(bind).is_unspecified:
+        if json_output:
+            print(json.dumps({'event': 'server_started', 'url': server.url,
+                              'api_url': server.url + 'api/', 'token': server.token,
+                              'bind': bind, 'port': server.server_port}), flush=True)
+        else:
+            print(f'Listening on {address}:{server.server_port}', flush=True)
+            print(f'Control panel: {server.url}', flush=True)
+        if not json_output and ipaddress.ip_address(bind).is_unspecified:
             print('For remote or container access, replace the URL host and port with the published address; keep its path.', flush=True)
         if open_browser:
             webbrowser.open(server.url)
@@ -564,6 +549,6 @@ def serve(home=None, local=False, port=0, open_browser=False, bind="127.0.0.1", 
         except KeyboardInterrupt:
             panel.channel.stop()
             if panel.thread is not None and panel.thread.is_alive():
-                print('Waiting for the current request and tools to finish…', flush=True)
+                print('Waiting for the current request and tools to finish…', file=sys.stderr, flush=True)
                 panel.thread.join()
     return 0

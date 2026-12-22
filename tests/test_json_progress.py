@@ -140,25 +140,25 @@ class JSONConsoleTests(unittest.TestCase):
                 code, stdout, stderr = self.run_cli(model, flags)
                 lines = [json.loads(line) for line in stdout.splitlines()]
                 self.assertEqual(code, 0)
-                self.assertIn('Which topic should we use?', stderr)
+                self.assertNotIn('Which topic should we use?', stderr)
                 outcomes = [event for event in self.events(lines[-1]) if event['event'] == 'tool_result']
                 self.assertEqual(outcomes[0]['result']['result']['status'], 'unavailable')
 
-    def test_answered_human_question_preserves_answer_in_json_tool_result(self):
-        answer = 'First line\n"second line"'
-        def human(question, timeout, stdout):
-            print(question, file=stdout)
-            return {'status': 'answered', 'answer': answer}
-        with patch('bootstrap_graph.cli.ask_human', side_effect=human):
-            code, stdout, stderr = self.run_cli(ScriptedModel([
-                response(tool('ask_human', {'question': 'Your answer?'})),
-                response(finish(False)),
-            ]), ['--verbose', '--json'])
+    def test_request_message_never_reads_terminal_input(self):
+        class Terminal:
+            def isatty(self):
+                raise AssertionError("CLI must not inspect stdin")
+            def readline(self):
+                raise AssertionError("CLI must not read stdin")
+        code, stdout, stderr = self.run_cli(ScriptedModel([
+            response(tool('request_message', {'message': 'Your answer?'})),
+            response(finish(False)),
+        ]), ['--verbose', '--json'], stdin=Terminal())
         self.assertEqual(code, 0)
         lines = [json.loads(line) for line in stdout.splitlines()]
         outcome = next(event for event in lines if event['event'] == 'tool_result')
-        self.assertEqual(outcome['result']['result']['answer'], answer)
-        self.assertIn('Your answer?', stderr)
+        self.assertEqual(outcome['result']['result']['status'], 'unavailable')
+        self.assertNotIn('Your answer?', stderr)
 
     def test_pause_has_a_final_result_event(self):
         code, stdout, _ = self.run_cli(ScriptedModel([RuntimeError('failed')]), ['--verbose', '--json'])

@@ -171,13 +171,13 @@ class EndpointCLITests(unittest.TestCase):
                 self.assertEqual(main(['run', '--local', '--home', temp, '--json']), 2)
             paused = json.loads(stdout.getvalue())
             config.write_text(settings.replace('first.test', 'second.test'))
-            with patch('sys.stdout', io.StringIO()), patch('sys.stderr', stderr), \
+            with patch('sys.stdout', io.StringIO()) as errors, patch('sys.stderr', stderr), \
                  patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy'}), \
                  patch('bootstrap_graph.cli.OpenAIModel') as client:
                 self.assertEqual(main(['run', '--local', '--home', temp,
                                        '--resume', paused['records'], '--json']), 1)
                 client.assert_not_called()
-            self.assertIn('same API endpoint', stderr.getvalue())
+            self.assertIn('same API endpoint', json.loads(errors.getvalue())['error']['message'])
             self.assertEqual((home/'work/marker').read_text(), 'once')
 
     def test_cli_rejects_invalid_url_before_client_creation(self):

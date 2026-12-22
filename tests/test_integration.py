@@ -1,11 +1,8 @@
 import io
 import json
 import os
-import pty
 import tempfile
-import termios
 import threading
-import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -15,7 +12,6 @@ from test_runtime import RequestModel
 
 from bootstrap_graph.cli import main
 from bootstrap_graph.executor import Executor
-from bootstrap_graph.human import ask_human
 from bootstrap_graph.host_graph import compile_host_graph
 from bootstrap_graph.runtime import Journal, Limits, OpenAIModel, Runtime
 from bootstrap_graph.worker import parse_graph
@@ -133,62 +129,3 @@ class APITests(unittest.TestCase):
         self.assertFalse(requests[0]['parallel_tool_calls'])
         self.assertNotIn('previous_response_id', requests[0])
         self.assertEqual(requests[0]['max_output_tokens'], 1024)
-
-
-class HumanTests(unittest.TestCase):
-    def test_typing_suspends_timeout_and_terminal_settings_are_restored(self):
-        master, slave = pty.openpty()
-        self.addCleanup(os.close, master)
-        stream = os.fdopen(slave, 'r')
-        self.addCleanup(stream.close)
-        original = termios.tcgetattr(slave)
-        result = []
-        errors = []
-        def run():
-            try:
-                result.append(ask_human('test', timeout=0.3, stdin=stream, stdout=io.StringIO()))
-            except Exception as error:
-                errors.append(error)
-        thread = threading.Thread(target=run, daemon=True)
-        thread.start()
-        # Wait until noncanonical input is configured, rather than guessing startup latency.
-        deadline = time.monotonic()+2
-        while termios.tcgetattr(slave)[3] & termios.ICANON and time.monotonic() < deadline:
-            time.sleep(0.001)
-        os.write(master, 'é'.encode())
-        time.sleep(0.4)
-        still_waiting = thread.is_alive()
-        os.write(master, b'\n')
-        thread.join(2)
-        self.assertTrue(still_waiting)
-        self.assertFalse(thread.is_alive())
-        self.assertEqual(errors, [])
-        self.assertEqual(result, [{'status': 'answered', 'answer': 'é'}])
-        self.assertEqual(termios.tcgetattr(slave), original)
-
-    def test_default_prompt_waits_for_enter_and_accepts_a_blank_answer(self):
-        master, slave = pty.openpty()
-        self.addCleanup(os.close, master)
-        stream = os.fdopen(slave, 'r')
-        self.addCleanup(stream.close)
-        ready = threading.Event()
-        class Output(io.StringIO):
-            def flush(self):
-                ready.set()
-        result = []
-        thread = threading.Thread(target=lambda: result.append(ask_human(
-            'test', stdin=stream, stdout=Output())), daemon=True)
-        thread.start()
-        self.assertTrue(ready.wait(2))
-        self.assertTrue(thread.is_alive())
-        os.write(master, b'\n')
-        thread.join(2)
-        self.assertFalse(thread.is_alive())
-        self.assertEqual(result, [{'status': 'answered', 'answer': ''}])
-
-    def test_idle_terminal_times_out(self):
-        master, slave = pty.openpty()
-        self.addCleanup(os.close, master)
-        with os.fdopen(slave, 'r') as stream:
-            result = ask_human('test', timeout=0.01, stdin=stream, stdout=io.StringIO())
-        self.assertEqual(result['status'], 'timeout')

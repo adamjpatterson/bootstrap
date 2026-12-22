@@ -16,7 +16,6 @@ from .executor import Executor
 from .archives import archive_name, prune_records, validate_count
 from .defaults import template_path
 from .progress import JSONProgress, Progress
-from .human import ask_human
 from .reflection import validate_reflection_roles
 from .host_graph import BOOTSTRAP_TEMPLATE, compile_host_graph
 from .retries import RetryPolicy
@@ -27,29 +26,167 @@ def absolute(path):
     return Path(path).expanduser().absolute()
 
 
-def parser():
-    result = argparse.ArgumentParser(prog="bootstrap-graph", description="Bootstrap fresh model contexts from a mutable graph")
-    result.add_argument("command", nargs="?", choices=("init", "inspect", "run", "migrate", "adopt-system-graph"))
-    result.add_argument("--serve", action="store_true", help="Start the control panel server")
-    result.add_argument("--port", type=int, help="Control panel port (default: choose an available port)")
-    result.add_argument("--bind", help="Control panel listening IP address (default: 127.0.0.1)")
-    result.add_argument("--browse-root", type=Path, help="Initial GUI directory-tree root (default: remembered root or launch directory)")
-    result.add_argument("--open", action="store_true", help="Open the control panel in a browser")
-    result.add_argument("--home", type=Path, help="Instance home (CLI default: .bootstrap; GUI default: none)")
-    result.add_argument("--config", type=Path, help="Override the instance runtime.toml")
-    result.add_argument("--resume", type=Path, help="Resume a paused invocation from its records directory")
-    result.add_argument("--workspace", type=Path, help="Shell workspace (default: <home>/work)")
-    result.add_argument("--graph", type=Path, help="Initial graph file; defaults to a local or bundled graph.ttl")
-    result.add_argument("--purpose", help="Initial purpose for a new instance (init only)")
-    result.add_argument("--entry-point", help="Absolute operation IRI for an explicit legacy migration")
+class CollectOption(argparse.Action):
+    """Accumulate repeated filters across the root parser and a subcommand."""
+
+    def __call__(self, parser, namespace, value, option_string=None):
+        values = parser.repeated_options[self.dest]
+        values.append(value)
+        setattr(namespace, self.dest, values.copy())
+
+
+class CLIParser(argparse.ArgumentParser):
+    """Keep options usable before or after commands, with focused command help."""
+
+    def parse_args(self, args=None, namespace=None):
+        arguments = list(sys.argv[1:] if args is None else args)
+        # Subparser errors use the same output contract as the root parser.
+        self.json_errors = "--json" in arguments
+        self.repeated_options = {"event": [], "tool": []}
+        for child in getattr(self, "command_parsers", {}).values():
+            child.json_errors = self.json_errors
+            child.repeated_options = self.repeated_options
+        parsed = super().parse_args(arguments, namespace)
+        if parsed.instructions is not None and parsed.system_graph is not None:
+            self.error("--instructions and --system-graph are mutually exclusive")
+        return parsed
+
+    def error(self, message):
+        if getattr(self, "json_errors", False):
+            report_error(ValueError(message), True)
+            self.exit(2)
+        super().error(message)
+
+
+def report_error(error, as_json=False):
+    if as_json:
+        JSONProgress()({"status": "error", "error": {"type": type(error).__name__, "message": str(error)}})
+    else:
+        print(f"bootstrap-graph: {error}", file=sys.stderr)
+
+
+def records_directory(home, config_path, config, override=None):
+    """Use the same records location for execution and read-only inspection."""
+    if override is not None:
+        return absolute(override)
+    configured = config.get("log_dir")
+    if configured is None:
+        return home / "records"
+    if not isinstance(configured, str) or not configured.strip():
+        raise ValueError("log_dir must be nonempty text")
+    return absolute(config_path.parent / configured)
+
+
+def inspect_records(args):
+    from .records import list_records, select_record, events, summarize
+    if args.limit < 0 or (args.cycle is not None and args.cycle < 1):
+        raise ValueError("--limit must be nonnegative and --cycle must be positive")
+    if any((args.resume, args.workspace, args.graph, args.purpose, args.entry_point,
+            args.instructions, args.system_graph, args.state_dir, args.local, args.verbose)):
+        raise ValueError("Record inspection does not accept execution or initialization options")
+    if args.command == "runs" and (args.record or args.cycle is not None or args.event or args.tool):
+        raise ValueError("runs accepts --limit but no event or record selection")
+    if args.command == "summary" and (args.cycle is not None or args.event or args.tool or args.limit):
+        raise ValueError("summary accepts --record but no event filters")
+    home = absolute(args.home)
+    config_path = absolute(args.config) if args.config else home / "runtime.toml"
+    if args.log_dir is not None:
+        directory = absolute(args.log_dir)
+    else:
+        if args.config and not config_path.is_file():
+            raise ValueError(f"Configuration does not exist: {config_path}")
+        config = tomllib.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
+        directory = records_directory(home, config_path, config)
+    records = list_records(directory, home)
+    output = JSONProgress()
+    if args.command == "runs":
+        output(records[:args.limit] if args.limit else records)
+    else:
+        record = select_record(records, args.record)
+        if args.command == "summary":
+            output(summarize(record))
+        else:
+            for event in events(record["path"], cycle=args.cycle, kinds=args.event,
+                                tools=args.tool, limit=args.limit):
+                output(event)
+                if not output.enabled:
+                    break
+    return 0
+
+
+COMMAND_OPTIONS = {
+    "init": {"local", "workspace", "state_dir", "purpose", "graph", "instructions", "system_graph"},
+    "inspect": {"local", "workspace", "state_dir"},
+    "run": {"local", "workspace", "state_dir", "resume", "instructions", "system_graph", "log_dir", "verbose"},
+    "migrate": {"local", "workspace", "state_dir", "instructions", "entry_point"},
+    "adopt-system-graph": {"local", "workspace", "state_dir", "system_graph"},
+    "runs": {"log_dir", "limit"},
+    "summary": {"log_dir", "record"},
+    "events": {"log_dir", "record", "cycle", "event", "tool", "limit"},
+}
+
+
+def add_options(result, allowed=None):
+    def add(*flags, group=None, **kwargs):
+        destination = flags[0].removeprefix("--").replace("-", "_")
+        # Keep legacy option placement and application validation, while showing
+        # only relevant options in each command's help.
+        if allowed is not None and destination not in allowed:
+            kwargs["help"] = argparse.SUPPRESS
+        (group if group is not None else result).add_argument(
+            *flags, default=argparse.SUPPRESS, **kwargs)
+
+    add("--record", help="Saved invocation name or path (default: most recent)")
+    add("--cycle", type=int, help="Select events from this cycle")
+    add("--event", action=CollectOption, help="Select an event type; repeat to include more")
+    add("--tool", action=CollectOption, help="Select a tool and its results; repeat to include more")
+    add("--limit", type=int, help="Maximum records or matching events (0: all)")
+    add("--serve", action="store_true", help="Start the control panel server")
+    add("--port", type=int, help="Control panel port (default: choose an available port)")
+    add("--bind", help="Control panel listening IP address (default: 127.0.0.1)")
+    add("--browse-root", type=Path, help="Initial GUI directory-tree root (default: remembered root or launch directory)")
+    add("--open", action="store_true", help="Open the control panel in a browser")
+    add("--home", type=Path, help="Instance home (CLI default: .bootstrap; GUI default: none)")
+    add("--config", type=Path, help="Override the instance runtime.toml")
+    add("--resume", type=Path, help="Resume a paused invocation from its records directory")
+    add("--workspace", type=Path, help="Shell workspace (default: <home>/work)")
+    add("--graph", type=Path, help="Initial graph file; defaults to a local or bundled graph.ttl")
+    add("--purpose", help="Initial purpose for a new instance (init only)")
+    add("--entry-point", help="Absolute operation IRI for an explicit legacy migration")
     instruction_source = result.add_mutually_exclusive_group()
-    instruction_source.add_argument("--instructions", type=Path, help="Use legacy Markdown instructions")
-    instruction_source.add_argument("--system-graph", type=Path, help="Use an operator-owned System graph")
-    result.add_argument("--state-dir", type=Path, help="Override <home>/state")
-    result.add_argument("--log-dir", type=Path, help="Override <home>/records")
-    result.add_argument("--verbose", action="store_true", help="Print live cycle, API, and tool progress; --json selects JSON Lines on stdout")
-    result.add_argument("--json", action="store_true", help="Use JSON output; with --verbose, stream complete events as JSON Lines on stdout")
-    result.add_argument("--local", action="store_true", help="Same-user controlled tests; refuses root")
+    add("--instructions", type=Path, help="Use legacy Markdown instructions", group=instruction_source)
+    add("--system-graph", type=Path, help="Use an operator-owned System graph", group=instruction_source)
+    add("--state-dir", type=Path, help="Override <home>/state")
+    add("--log-dir", type=Path, help="Override <home>/records")
+    add("--verbose", action="store_true", help="Print live cycle, API, and tool progress; --json selects JSON Lines on stdout")
+    add("--json", action="store_true", help="Machine-readable output and errors; run --verbose streams complete JSON events")
+    add("--local", action="store_true", help="Same-user controlled tests; refuses root")
+
+
+def parser():
+    result = CLIParser(prog="bootstrap-graph", description="Bootstrap fresh model contexts from a mutable graph")
+    add_options(result)
+    commands = result.add_subparsers(dest="command", title="commands")
+    result.command_parsers = {}
+    for name, options in COMMAND_OPTIONS.items():
+        child = commands.add_parser(name, description={
+            "init": "Prepare instance inputs for review without starting the model.",
+            "inspect": "Read the current Process graph and its revision metadata.",
+            "run": "Run from the saved graph, or resume a paused conversation.",
+            "migrate": "Explicitly migrate legacy graph state.",
+            "adopt-system-graph": "Install graph-form System instructions for an existing instance.",
+            "runs": "List this instance's invocation records without starting a worker or model.",
+            "summary": "Recompute one invocation's outcomes and counts from its saved journal.",
+            "events": "Read complete journal events, optionally filtered by cycle, type, or tool.",
+        }[name])
+        add_options(child, options | {"home", "config", "json"})
+        result.command_parsers[name] = child
+    # Root defaults survive subparser parsing; options work before or after a command.
+    result.set_defaults(**{name: None for name in (
+        "home", "config", "record", "cycle", "port", "bind", "browse_root", "resume",
+        "workspace", "graph", "purpose", "entry_point", "instructions", "system_graph", "state_dir", "log_dir")})
+    result.set_defaults(serve=False, open=False, verbose=False, json=False, local=False,
+                        event=[], tool=[], limit=0)
     return result
 
 
@@ -282,16 +419,17 @@ def main(argv=None, *, interface=None):
         if args.command or any((args.config, args.resume, args.workspace, args.graph,
                                 args.purpose, args.entry_point, args.instructions,
                                 args.system_graph, args.state_dir, args.log_dir,
-                                args.verbose, args.json)):
-            argument_parser.error("--serve accepts only --home, --local, --bind, --port, --browse-root, and --open")
+                                args.verbose, args.record, args.cycle, args.event, args.tool, args.limit)):
+            argument_parser.error("--serve accepts only --home, --local, --bind, --port, --browse-root, --open, and --json")
         from .web import serve
         try:
             return serve(args.home, local=args.local or os.geteuid() != 0,
                          port=args.port or 0,
                          bind=args.bind if args.bind is not None else "127.0.0.1",
-                         open_browser=args.open, browse_root=args.browse_root)
+                         open_browser=args.open, browse_root=args.browse_root,
+                         **({"json_output": True} if args.json else {}))
         except (ValueError, OSError) as error:
-            print(f"bootstrap-graph: {error}", file=sys.stderr)
+            report_error(error, args.json)
             return 1
     if args.command is None:
         argument_parser.error("choose a command or --serve")
@@ -300,6 +438,10 @@ def main(argv=None, *, interface=None):
     args.home = args.home or Path(".bootstrap")
     report = interface.report if interface is not None else print
     try:
+        if args.command in ("runs", "summary", "events"):
+            return inspect_records(args)
+        if args.record or args.cycle is not None or args.event or args.tool or args.limit:
+            raise ValueError("--record, --cycle, --event, --tool, and --limit are record-inspection options")
         if args.purpose is not None:
             if args.command != "init":
                 raise ValueError("--purpose is only available with init")
@@ -388,9 +530,7 @@ def main(argv=None, *, interface=None):
         key = os.environ.get(config.get("api_key_env", "OPENAI_API_KEY"))
         if not key:
             raise ValueError("The configured API key environment variable is not set")
-        configured_logs = config.get("log_dir")
-        log_dir = absolute(args.log_dir) if args.log_dir else (
-            absolute(config_path.parent / configured_logs) if configured_logs else home / "records")
+        log_dir = records_directory(home, config_path, config, args.log_dir)
         log_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         # Operator-owned home lock is independent of the configurable records directory.
         with instance_lock(home):
@@ -424,9 +564,6 @@ def main(argv=None, *, interface=None):
             emit = interface.emit if interface is not None else (
                 (lambda text: None) if args.json else (progress.line if progress is not None else print))
             human_options = {}
-            if args.json:
-                # Keep prompts off the machine-readable output stream.
-                human_options["human"] = lambda question, timeout: ask_human(question, timeout, stdout=sys.stderr)
             if interface is not None:
                 human_options.update(human=interface.ask, request=interface.request, send=lambda text: None,
                                      inbox=interface.drain,
@@ -472,5 +609,8 @@ def main(argv=None, *, interface=None):
                 report(json.dumps(payload))
             return 2 if result["status"] == "paused" else 0
     except (ValueError, TypeError, OSError, RuntimeError) as error:
-        report(f"bootstrap-graph: {error}", file=sys.stderr)
+        if interface is not None:
+            report(f"bootstrap-graph: {error}", file=sys.stderr)
+        else:
+            report_error(error, args.json)
         return 1
