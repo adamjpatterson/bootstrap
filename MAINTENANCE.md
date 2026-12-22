@@ -30,6 +30,7 @@ Development notes and working plans belong in `dev/`; keep Operator documentatio
 in `docs/`. See `dev/README.md` for the development workspace index.
 
 - `src/bootstrap_graph/cli.py`: commands, input selection, initialization, migration.
+- `records.py`: read-only invocation listing, event filtering, and summaries.
 - `runtime.py`: API requests, cycle boundaries, checkpoints, and event journal.
 - `retries.py`: retry classification, header parsing, and exponential backoff.
 - `web.py`, `interaction.py`, `viewer.py`, and `web_assets/`: TCP control panel, human inbox, and embedded viewer.
@@ -232,8 +233,10 @@ prioritizes it over the other sidebar instead of immediately collapsing it again
 
 Advertise `request_message` and `send_message`; retain `ask_human` only as an
 unadvertised handler for existing inputs and transcripts. Do not rewrite Operator
-inputs or developed graphs when upgrading. The internal terminal reader may keep
-its Python `ask_human` name; it is not an advertised model tool.
+inputs or developed graphs when upgrading. The default `human.ask_human` callback is non-interactive: return `unavailable`
+without terminal access, regardless of TTY status or output flags. GUI and
+headless API runs inject the Interaction callbacks; preserve their waiting,
+typing, and messaging behavior. Do not restore terminal prompting in direct runs.
 
 Expose queued human input in a user-role JSON envelope with its Host-assigned ID.
 Only human IDs delivered to the same instance are valid send reply references.
@@ -376,3 +379,25 @@ branches and show errors inline. Detect ancestor links when expanded, not throug
 an eager filesystem crawl. Use textContent for folder names. Preserve tree scroll
 and focus across updates; selecting a row should not rebuild it and disrupt
 pointer interactions. Browser-owned tree preferences never enter model context.
+
+## CLI inspection and API clients
+
+Keep `runs`, `summary`, and `events` read-only and independent of Executor, API
+credentials, and execution-configuration validation. Explicit `--log-dir` must
+allow inspection even with malformed runtime.toml. Match tool IDs together with
+cycle numbers; do not infer API purpose from adjacency. Preserve full payloads.
+Use `record.json.instance_home` for shared-log ownership; the home’s own records
+directory also accepts unknown legacy or relocated records. GUI readers remain bounded.
+
+Keep command-specific help and structured `--json` errors aligned with
+`docs/reference.md`. `--serve --json` prints one connection descriptor on stdout;
+other server diagnostics must not corrupt it. Maintain `docs/api.md` alongside
+HTTP/SSE routes. `api/state` uses the same Executor boundary as the viewer. A
+queued-message acknowledgement is not delivery to the model and never starts a run.
+
+Execution and inspection must share records-path resolution: default to
+`<home>/records`; resolve a configured relative `log_dir` beside its selected
+configuration. Preserve repeated `--event` / `--tool` values across root and
+subcommand parsers. Tool filters correlate human reply IDs and delivery notices
+as well as native call IDs. Do not report unreadable or non-directory record
+paths as empty histories. Include pipeline-friendly examples in the reference.

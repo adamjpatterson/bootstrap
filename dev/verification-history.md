@@ -209,3 +209,61 @@ and documentation/diff checks. The bug fix is versioned 0.4.1. Chrome verified a
 another after a complete Host restart, using a temporary scripted instance.
 No paid calls or existing instance changes were made. Separate-user deployment
 of the new index was not exercised. Reflection behavior was not changed.
+
+## Non-interactive CLI and Host API — 2026-12-21
+
+Direct CLI runs no longer read or prompt on a terminal. Both `request_message`
+and the unadvertised `ask_human` compatibility handler return `unavailable` unless
+an interaction callback is injected. GUI/headless HTTP clients retain the same
+question, typing, answer, queue, linked-reply, pause, and resume machinery.
+No Process graph, System graph, or developed instance was changed.
+
+Added `runs`, `summary`, and `events` for read-only investigation without model
+credentials or worker startup. Tool filters correlate cycle/call IDs; summaries
+recompute recorded counts without attributing model reasoning. Shared log readers
+check instance ownership; the private home records directory retains visibility
+of legacy and relocated records. Full CLI journals and bounded GUI retrieval
+remain distinct. Incomplete final lines are skipped; complete malformed lines
+are reported by CLI inspection. JSON errors and command-specific help are covered.
+
+`--serve --json` emits a connection descriptor for external clients. The API now
+also exposes current graph JSON and returns queued-message IDs immediately.
+`docs/api.md` specifies routes, snapshots, selection guards, configuration digests,
+message lifetime, and an executable-style standard-library example. This does not
+add a new execution engine, durable inbox, or remote-authentication layer.
+
+Scripted HTTP integration verified a request/answer/send/finish exchange without
+a browser. A real temporary subprocess verified startup discovery, JSON-only
+stdout, successful status retrieval, and clean shutdown. Existing SSE and GUI
+regressions remain part of the suite. No paid model calls were made. The Reflect
+investigation is still outstanding; this refactor improves access to its evidence
+without enforcing graph traversal.
+
+Final checks passed: 304 Python tests, 30 Node cases, wheel/source builds, Twine,
+and local documentation links/anchors. A wheel installed into a temporary target
+outside the checkout successfully loaded packaged code, initialized an instance,
+listed empty records, and displayed the new command help. API documentation is
+included in the source archive. Changes remain uncommitted for review; the
+package version and publication state were not changed.
+
+## CLI workflow review — 2026-12-21
+
+Reviewed direct execution, JSON/JSONL streams, exit statuses, saved-state and
+journal inspection, and the HTTP/SSE route for live interaction. Found and fixed
+four concrete inspection gaps: alternate-config default record paths differed
+from execution; root/subcommand repeated filters dropped earlier values; human
+replies and failed-delivery notices were missing from their tool-filtered view;
+unreadable/non-directory record paths could be reported as empty histories.
+Regression tests cover these cases, including parser reuse and no worker/model
+startup. The reference now includes `jq` pipelines and Bash `pipefail`.
+
+No additional CLI control layer was introduced. Live message delivery and
+cooperative pause/resume remain available through the documented Host API;
+direct runs and read-only inspection retain their distinct responsibilities.
+
+Review verification passed: 308 Python tests and valid wheel/source builds with
+Twine checks. Real installed-wheel subprocesses piped `runs`, `summary`, and
+filtered `events` through `/usr/bin/jq`; alternate configuration and split repeated
+filters selected the expected records and events. No paid calls or existing
+instance changes occurred. Review fixes remain uncommitted with the preceding
+CLI/API work.

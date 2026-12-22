@@ -13,6 +13,7 @@ graph revisions are saved whenever the model updates its graph.
 ## Contents
 
 - [Control panel](#control-panel)
+- [Host API](api.md)
 - [Activity events](#activity-events)
 - [Commands](#commands)
 - [Command-line arguments](#command-line-arguments)
@@ -54,6 +55,10 @@ started as root, it uses each instance's configured `worker_user`, following the
 same identity rules as the CLI. `--local` explicitly selects local execution and
 still refuses root when worker operations are requested. The panel does not
 change filesystem permissions or configure account separation.
+
+For programmatic clients, `bootstrap-graph --serve --json` prints the connection
+URL, API base URL, token, listening address, and port as one JSON object. See the
+[Host API reference](api.md) for HTTP routes, message handling, and SSE snapshots.
 
 ### Layout and resizing
 
@@ -402,12 +407,13 @@ no `human_reply_received`; inspect the request's `tool_result` for its status.
 | Event | Where it appears | What it means |
 | --- | --- | --- |
 | `host_notice` | Live GUI Activity | A Host diagnostic or notice, with its text in `text` |
+| `server_started` | Server startup with `--serve --json` | Connection descriptor with `url`, `api_url`, `token`, `bind`, and `port`; see the [Host API](api.md) |
 | `result` | JSON console output with `--verbose --json` | Final invocation summary, with `status`, `reason`, `calls`, `cycles`, `home`, and `records`; interruption summaries omit `cycles` |
 
-These two event types are not written to `events.jsonl`. A `host_notice` can
+These event types are not written to `events.jsonl`. A `host_notice` can
 include startup information, an error, or a final status. It is not a model
 message or a tool result. The console-only `result` summarizes the invocation;
-ordinary `--json` output provides the summary without an event label.
+ordinary `run --json` output provides the summary without an event label.
 
 ### Example: a graph update followed by stopping
 
@@ -456,6 +462,9 @@ model requests and do not require an API key or configured model.
 | --- | --- |
 | `init` | Prepare **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** input files for you to review before running the instance |
 | `run` | Start from the saved graph, create it from the starting graph on the first run, or resume a supported pause |
+| `runs` | List saved invocation records as JSON without starting a worker or model |
+| `summary` | Summarize one invocation’s outcomes, API attempts, tools, and cycles as JSON |
+| `events` | Read and filter saved journal events as JSON Lines |
 | `inspect` | Print the current saved **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** and revision metadata as JSON |
 | `migrate` | Explicitly convert legacy state with an editable bootstrap command to graph-only state |
 | `adopt-system-graph` | Install graph-form **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** for an existing graph-only instance |
@@ -534,6 +543,71 @@ locations as JSON. The working graph must already exist; `init` alone prepares
 only the input files. This command does not call the model or print execution logs.
 You can select a different state directory with `--state-dir`. If you supply
 `--workspace`, the returned workspace location reflects that choice.
+
+### Inspect invocation records
+
+You can inspect saved activity without an API key, a worker account, or a running
+server. These commands read records without changing the instance.
+
+```bash
+bootstrap-graph runs --home .bootstrap --json
+bootstrap-graph summary --home .bootstrap --record INVOCATION_NAME --json
+bootstrap-graph events --home .bootstrap --cycle 2 --tool reflect --json
+bootstrap-graph events --home .bootstrap --event api_request --limit 1 --json
+```
+
+`runs` returns an array, ordered by directory name from newest to oldest. Each
+entry contains `name`, `path`, `created_at`, stored `status`, and `resumable`.
+The resume flag identifies a candidate; the Host still checks eligibility before
+resuming. Stored status does not prove that a process is currently active.
+
+`summary` and `events` use the most recent invocation unless you choose one with
+`--record NAME_OR_PATH`. The name or path must belong to the instance’s records.
+A summary includes `record`, `event_counts`, `tool_counts`, `api_attempts`,
+`cycles`, `revisions`, `failed_tools`, and `last_outcome`. These are recomputed
+from saved events; they do not assess factual accuracy or graph reasoning.
+
+`events` prints complete journal objects, one per line, in their original order.
+You can select a cycle with `--cycle`, repeat `--event` to include several event
+types, or repeat `--tool` to include several tools. Different filter groups are
+combined: `--cycle 2 --tool reflect` selects reflection events from cycle two.
+Tool filters match native call IDs to results and related events, including
+answers linked to a human request and failed delivery notices. They do not
+attribute neighboring API requests to a tool. Repeated filters accumulate even
+when you place some options before the command name and others after it.
+
+`--limit N` selects the newest N records for `runs`, or the last N matching events
+for `events`; zero, the default, leaves the result unlimited. Event output stays
+in chronological journal order. An incomplete final line is skipped while a run
+is writing; a malformed complete line produces an error.
+
+All three commands use `log_dir` from the selected configuration. A relative
+`log_dir` is resolved beside that configuration file. Without `log_dir`, records
+come from `<home>/records`, even when you select another configuration with
+`--config`. You can also specify `--log-dir` directly to inspect records when the
+configuration needs repair. An unreadable records directory, or a path that is
+not a directory, produces an error rather than an empty result. A shared log
+directory includes only records whose ownership metadata matches the selected
+instance. The instance’s own `records` directory also accepts legacy
+records and records saved before a relocation.
+
+Successful inspection output is always JSON or JSON Lines. Adding `--json` also
+makes argument and operational errors machine-readable. You can use command-specific
+help, for example `bootstrap-graph events --help`, to see its options.
+
+You can pipe these results into `jq`. In Bash, `pipefail` ensures a failed CLI
+command is not hidden by a successful filter:
+
+```bash
+set -o pipefail
+bootstrap-graph runs --home .bootstrap --json | jq '.[] | {name, status, resumable}'
+bootstrap-graph summary --home .bootstrap --json | jq '{api_attempts, failed_tools, last_outcome}'
+bootstrap-graph events --home .bootstrap --event tool_result --json | jq 'select(.result.ok == false)'
+```
+
+For live control and message exchange, an agent can use the [Host API](api.md).
+Direct CLI runs remain non-interactive; inspection commands do not attach to or
+control an independently running Host.
 
 ### `migrate`
 
@@ -638,8 +712,13 @@ arguments have no effect. The combinations listed after the table are rejected.
 | `--state-dir PATH` | `<home>/state` | State location for `run`, `inspect`, `migrate`, and `adopt-system-graph`; there is no equivalent TOML setting |
 | `--log-dir PATH` | Configured `log_dir`, otherwise `<home>/records` | Records parent directory for `run` |
 | `--resume PATH` | Not set | Records directory for a supported pause; only `run` |
+| `--record` | Most recent | Invocation name or path for `summary` and `events` |
+| `--cycle` | All | Positive cycle number for `events` |
+| `--event` | All | Event type for `events`; repeat to include several |
+| `--tool` | All | Native tool name for `events`; repeat to include several |
+| `--limit` | `0` | Maximum records for `runs` or last matching events for `events`; `0` is unlimited |
 | `--verbose` | Off | Live progress for `run`; readable text on stderr, or full JSON events on stdout with `--json` |
-| `--json` | Off | JSON output for `run`; only the final result unless `--verbose` also streams live events; separate model text is suppressed |
+| `--json` | Off | Machine-readable errors; for `run`, final JSON or live events with `--verbose`; for `--serve`, one JSON connection descriptor |
 
 `--serve` accepts `--home`, `--local`, `--bind`, `--port`, `--browse-root`, and `--open`; it cannot be
 combined with a command or other command-specific options.
@@ -911,7 +990,7 @@ waits before typing begins.
 | `min_call_interval` | number | `1.0` | Nonnegative, finite seconds between the starts of model requests within an invocation |
 | `max_output_tokens` | integer | `4096` | Positive output-token limit supplied to the API for each model request |
 | `max_input_bytes` | integer | `1000000` | Positive limit on the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)**’s UTF-8 JSON size calculation for instructions, conversation, and tool definitions before a model request |
-| `human_timeout` | number | `0.0` | Nonnegative, finite seconds to wait for typing to begin; `0` waits without a timer; once typing begins, the timer stops |
+| `human_timeout` | number | `0.0` | GUI/API requests: seconds to wait for typing to begin; `0` waits without a timer; typing suspends the timer. Direct CLI requests return `unavailable` immediately |
 
 A call means one API request to the model. That request can produce tool calls;
 the tools themselves do not each count as another API request. A cycle can include
@@ -1148,8 +1227,9 @@ a filesystem sandbox. See [separate-user deployment](deployment.md).
 
 ### `request_message`
 
-This tool displays a request in the Conversation sidebar or the Operator's
-terminal and waits for a response. It does not end the cycle.
+This tool requests input through the Conversation sidebar or a connected API
+client and waits for a response. Direct CLI runs return `unavailable` immediately.
+The tool does not end the cycle.
 
 #### Arguments
 
@@ -1177,11 +1257,12 @@ successful results reporting those statuses, not tool errors.
 
 #### Errors and behavior
 
-With `human_timeout = 0`, the tool waits for submission. A positive timeout applies
-until typing begins; the human can then finish without that deadline. In the
-terminal, Enter submits and Ctrl-D on an empty line skips. In the panel, the main
-composer becomes **Send reply** while the request is waiting. Pause releases it
-with `unavailable` before the Host checkpoints the completed tool result.
+In a direct CLI run, the tool immediately returns `unavailable`; it never reads
+terminal input. For conversation, use the GUI or a [Host API client](api.md).
+With either interface, `human_timeout = 0` waits for submission. A positive timeout
+applies until typing begins; the answer can then be completed without that deadline.
+The panel’s main composer becomes **Send reply** while the request is waiting.
+Pause releases it with `unavailable` before the Host checkpoints the tool result.
 
 A late reply can be queued with its request reference. If a request ends while
 you submit, your draft remains available; it is not silently discarded. Queued
@@ -1534,9 +1615,11 @@ can use browser automation, but no persistent browser tool is bundled. The
 workspace is a starting directory, not a filesystem sandbox. See
 [deployment](deployment.md) for account boundaries.
 
-Human prompts wait for Enter by default. Ctrl-D on an empty line skips input.
-A positive `human_timeout` applies only until typing begins. Noninteractive input
-returns `unavailable`. The model chooses what to retain from the answer.
+Direct CLI runs are non-interactive, including when launched from a terminal.
+`request_message` immediately returns `unavailable`; `send_message` remains
+recorded and follows the selected console output mode. GUI and HTTP/SSE clients
+can exchange messages through the [Host API](api.md). The model chooses what to
+retain from an answer.
 
 ### Records and progress
 
@@ -1590,12 +1673,14 @@ reading or for another application:
 | --- | --- | --- |
 | Neither flag | Public model text, when present, followed by the final JSON result | Records path and diagnostics |
 | `--verbose` | Final JSON result | Readable progress, public model text, records path, and diagnostics |
-| `--json` | Final JSON result only | Records path, diagnostics, and human questions |
-| `--verbose --json` | Live events as JSON Lines, followed by a `result` event | Records path, diagnostics, and human questions |
+| `--json` | Final JSON result only | Records path and diagnostics |
+| `--verbose --json` | Live events as JSON Lines, followed by a `result` event | Records path and diagnostics |
 
-Without `--json`, human questions use the normal interactive output. With
-`--json`, questions go to stderr and answers still come from terminal input.
-If no interactive input is available, `request_message` returns `unavailable`.
+No CLI output mode prompts for terminal input. With `--json`, argument errors
+print an object containing `status: "error"` and `error.type` / `error.message`,
+then exit with code 2. Operational errors use the same object and exit with code 1.
+For a streaming run, an error object can follow earlier journal events. An
+inspection stream can likewise end with an error after earlier valid events.
 
 Readable verbose output summarizes cycle and API activity, tool requests, shell
 output, revisions, reflection prompts, and stopping reasons. Long previews are
@@ -1612,8 +1697,8 @@ fields: `status`, `reason`, `calls`, `cycles`, `home`, and `records`. If the run
 interrupted, its JSON result uses `status: "interrupted"` and omits `cycles`.
 This final summary is console output only; it is not added to `events.jsonl`.
 Using `--json` alone returns the final result without the event label or timestamp.
-Configuration or startup errors are reported on stderr and may end the command
-before a final result is available.
+Configuration or startup errors use the JSON error object described above and
+may end the command before a final run result is available.
 
 You can pipe the live JSON to another program. For example, `tee` saves a copy
 while leaving the events visible in the terminal:
@@ -1673,12 +1758,12 @@ The command's exit status tells you how it ended:
 
 | Exit status | Meaning |
 | --- | --- |
-| `0` | The run completed |
-| `1` | A configuration or startup error prevented execution |
+| `0` | The command completed |
+| `1` | An operational error, such as invalid configuration or unreadable records |
 | `2` | The run paused, or command-line arguments were invalid |
 | `130` | The run was interrupted |
 
-Invalid command-line arguments produce an error on stderr before a run starts;
-they do not create a recorded pause. The final JSON counts calls and cycles for
-this invocation only. Its `cycles` count includes a cycle that started but paused
+Invalid command-line arguments produce a diagnostic on stderr, or a JSON error
+on stdout when `--json` is selected; they do not create a recorded pause. The
+final JSON counts calls and cycles for this invocation only. Its `cycles` count includes a cycle that started but paused
 before completion.

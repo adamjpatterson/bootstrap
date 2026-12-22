@@ -30,6 +30,8 @@ features merely because a completed implementation plan once mentioned them.
 - `request_message` and `send_message`, with reply IDs and continuation support.
 - Embedded type filters and a toolbar independent of legend population.
 - GUI-first README and separate CLI/reference documentation.
+- Non-interactive direct runs, read-only invocation inspection, and a documented
+  HTTP/SSE API shared by GUI and headless clients.
 
 For prior checks and their limits, use [verification history](verification-history.md)
 and the dated [integration review](review-2026-12-20.md).

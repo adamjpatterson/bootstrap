@@ -264,6 +264,7 @@ explains how those limits work.
 The following documents are agent-authored and maintained. Their level of preparation for human readers varies.
 
 - [Operator reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md): commands, arguments, configuration, tools, and execution behavior.
+- [Host API](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/api.md): HTTP control, messages, and live activity for other applications and agents.
 - [Research questions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/research.md): what continued graph revision might enable.
 - [Separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md): installation, ownership, configuration, and permission checks.
 
