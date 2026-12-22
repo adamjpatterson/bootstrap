@@ -370,9 +370,13 @@ rerunning completed tools. See [API retries](#api-retries) for the delay policy.
 
 ### Tools, graph saves, and reflection
 
+For `update_state`, the Host records its revision precondition as
+`tool_requested.expected_revision`. The original model arguments stay unchanged
+in `tool.arguments`.
+
 | Event | What it means | Fields to inspect |
 | --- | --- | --- |
-| `tool_requested` | The Host is about to process one tool call from the model's response | `cycle`, `tool.name`, `tool.call_id`, `tool.arguments` |
+| `tool_requested` | The Host is about to process one tool call from the model's response | `cycle`, `tool.name`, `tool.call_id`, `tool.arguments`; `expected_revision` for graph saves |
 | `tool_result` | The Host produced a success or error response for that tool call | `cycle`, `call_id`, `duration_seconds`, `result` |
 | `reflection_queued` | The Host appended the model's self-authored reflection prompt after resolving the response's tool calls | `cycle`, `source_call_id`, `role`, `prompt`, `authored_by` |
 
@@ -1142,16 +1146,19 @@ unreadable, or invalid, the tool returns an error.
 
 ### `update_state`
 
-This tool saves a new graph revision.
+This tool saves a new graph revision. The model supplies its edit and the reason
+for saving it. The Host supplies the revision check automatically, using the graph
+already provided to the model. The model does not need to copy a revision ID or
+call `read_state` just to obtain one.
 
 #### Arguments
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `expected_revision` | string | Revision returned by the latest state read or update |
 | `add_turtle` | string or null | Triples to add |
 | `remove_turtle` | string or null | Exact existing triples to remove |
-| `graph_turtle` | string or null | Complete replacement graph, instead of a patch |
+| `set_turtle` | string or null | Complete new values for each subject/property pair in these triples; replaces their old values |
+| `graph_turtle` | string or null | Complete replacement graph, instead of the other edit modes |
 | `reason` | string | Reason for saving this revision |
 
 #### Returned fields
@@ -1166,17 +1173,30 @@ The following example adds a retained finding:
 
 ```json
 {
-  "expected_revision": "REVISION_FROM_READ_STATE",
   "add_turtle": "@prefix q: <urn:bootstrap:> . q:Continuation q:finding q:Finding01 . q:Finding01 q:description \"The inspected file contains three operations.\" .",
   "remove_turtle": null,
+  "set_turtle": null,
   "graph_turtle": null,
   "reason": "Retain the inspected operation count"
 }
 ```
 
+To replace a summary without repeating its old text, you can use `set_turtle`:
+
+```json
+{
+  "add_turtle": null,
+  "remove_turtle": null,
+  "set_turtle": "@prefix q: <urn:bootstrap:> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . q:Continuation rdfs:comment \"The implementation is saved; verification is next.\" .",
+  "graph_turtle": null,
+  "reason": "Replace the continuation summary"
+}
+```
+
 #### Errors and behavior
 
-An update can add and remove triples (a patch) or replace the complete graph.
+Choose one edit mode: an add/remove patch, `set_turtle`, or a complete graph
+replacement. Do not combine the modes.
 Each Turtle snippet needs its own prefix declarations. Relative RDF links use
 the saved base IRI, which initially points to the original graph file's location.
 
@@ -1184,9 +1204,18 @@ For a patch, the tool removes the specified triples before adding new ones.
 Adding a triple already in the graph leaves one copy. Trying to remove a triple
 that is not there causes the update to fail.
 
+With `set_turtle`, the worker replaces all existing values for each subject/property
+pair named in the supplied triples. If a pair has no existing values, it adds the
+new ones. Other pairs stay untouched. You can supply several new values for one
+pair in the same call. This mode avoids copying long old values; it does not guess
+which properties should change. Blank nodes cannot appear in the supplied set
+triples. To remove values without replacing them, use an exact removal patch or
+a complete graph replacement.
+
 You can provide `graph_turtle` for a complete replacement; in that case,
-`add_turtle` and `remove_turtle` must be null. Blank nodes are supported in replacements but rejected in
-patches because their identifiers do not reliably identify nodes across parses.
+`add_turtle`, `remove_turtle`, and `set_turtle` must be null. Blank nodes are
+supported in complete replacements but rejected in patches and property sets
+because their identifiers do not reliably identify nodes across parses.
 RDFLib serialization can reorder and reformat patched graphs. Replacement text
 retains its supplied layout, with a saved base declaration prepended where needed.
 
@@ -1203,10 +1232,14 @@ the [retention setting](#revision-retention).
 Saving does not end the cycle or replace its current conversation. The next fresh
 cycle receives the latest saved graph.
 
-A revision conflict means another update changed the active revision. Read the
-state again and reconsider the edit before retrying. Invalid Turtle, an invalid
-entry point or empty resulting graph, blank-node patches, absent removal triples, or mixing
-replacement text with a nonempty patch also return errors without activating the
+If the saved graph has changed since the snapshot supplied to the model, the
+worker rejects the save. The Host does not silently apply the edit to that newer
+graph. Use `read_state` to see the current graph, then reconsider the edit before
+retrying. A successful read or save supplies the snapshot for the next model
+response. Calls chosen together in one response share the same revision check;
+wait for a save's result before issuing another save. Invalid Turtle, an invalid
+entry point or empty resulting graph, blank nodes in patches/property sets, absent
+removal triples, or mixing edit modes also return errors without activating the
 proposed revision.
 
 ### `shell`
@@ -1480,7 +1513,7 @@ for `update_state`, they describe the revision just saved.
 
 | Field | Type | When present | Meaning |
 | --- | --- | --- | --- |
-| `revision` | string | Always | Identifier of this saved revision; use as `expected_revision` for the next update |
+| `revision` | string | Always | Identifier of this saved revision, available for inspection and history; the Host manages save preconditions |
 | `parent` | string or null | Always | Previous revision’s identifier; `null` for the initial import |
 | `reason` | string | Always | Reason recorded when the revision was saved |
 | `base_iri` | string or null | Always | Base IRI for relative RDF links; initially the original graph file’s IRI; may be `null` when state was created without a base |

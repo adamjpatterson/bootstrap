@@ -54,7 +54,8 @@ host:Persistence a host:Instruction ;
 tool calls. Only the saved graph carries information into the next cycle;
 previous conversation and tool results are not automatically included. Record
 retained knowledge and procedures as triples. Use `update_state` to save revisions
-immediately without ending the cycle. Use `read_state` for the current revision.""" .
+immediately without ending the cycle. The Host manages revision checks. Use
+`read_state` to refresh the saved graph when needed.""" .
 
 host:CycleCompletion a host:Instruction ;
     rdfs:label "Cycle completion" ;

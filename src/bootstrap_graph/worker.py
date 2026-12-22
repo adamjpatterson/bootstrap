@@ -254,14 +254,28 @@ def state_action(request):
             raise ValueError("Revision conflict: read_state before retrying")
         graph = parse_graph(state["graph"], base=state.get("base_iri"))
         replacement = args.get("graph_turtle")
+        values = args.get("set_turtle")
         add = args.get("add_turtle") or ""
         remove = args.get("remove_turtle") or ""
         if replacement is not None:
-            if add or remove:
-                raise ValueError("Use graph_turtle or a patch, not both")
+            if add or remove or values is not None:
+                raise ValueError("Use graph_turtle, set_turtle, or an add/remove patch, not a combination")
             parse_graph(replacement, base=state.get("base_iri"))
             base = state.get("base_iri")
             graph_text = (f"@base <{base}> .\n" if base else "") + replacement
+        elif values is not None:
+            if add or remove:
+                raise ValueError("Use set_turtle alone, not with add/remove patches")
+            specified = parse_graph(values, base=state.get("base_iri"))
+            if any(isinstance(term, BNode) for triple in specified for term in triple):
+                raise ValueError("Blank nodes require graph_turtle replacement")
+            # The model chooses the keys and their complete new value sets;
+            # matching old values is mechanical work under the revision lock.
+            for subject, predicate in {(s, p) for s, p, _ in specified}:
+                graph.remove((subject, predicate, None))
+            for triple in specified:
+                graph.add(triple)
+            graph_text = graph.serialize(format="turtle", base=state.get("base_iri"))
         elif add or remove:
             patches = []
             for text in (remove, add):

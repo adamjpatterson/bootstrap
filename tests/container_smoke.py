@@ -80,9 +80,8 @@ class Handler(BaseHTTPRequestHandler):
         elif 'update_state' not in calls:
             answer = result('request_message')['answer']
             name, args = 'update_state', {
-                'expected_revision': result('read_state')['revision'],
-                'add_turtle': '<urn:bootstrap:ContainerTrial> <urn:bootstrap:note> ' + json.dumps(answer) + ' .',
-                'remove_turtle': None, 'graph_turtle': None, 'reason': 'Save the human-supplied marker.'}
+                'set_turtle': '<urn:bootstrap:ContainerTrial> <urn:bootstrap:note> ' + json.dumps(answer) + ' .',
+                'add_turtle': None, 'remove_turtle': None, 'graph_turtle': None, 'reason': 'Save the human-supplied marker.'}
         elif 'send_message' not in calls:
             result('update_state')
             answer = result('request_message')

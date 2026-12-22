@@ -273,6 +273,8 @@ class Runtime:
                 messages = [{"role": "user", "content": state["graph"]}]
                 self.journal.event("cycle_started", cycle=cycle, revision=state["revision"],
                                    graph=state["graph"])
+            # Track snapshots supplied in context, not the newest state on disk.
+            visible_revision = state["revision"]
             retries = 0
             retry_deadline = 0
             for step in range(self.limits.max_calls_per_cycle):
@@ -303,6 +305,9 @@ class Runtime:
                 self.calls += 1
                 self.checkpoint(status="before_api", cycle=cycle, calls=self.calls,
                                         messages=messages, instructions=self.instructions)
+                # Every call in this response was chosen from this snapshot.
+                # A read/save in the same batch cannot silently rebase later edits.
+                request_revision = visible_revision
                 request = self.model.prepare_request(self.instructions, messages, self.tools,
                                                      self.limits.max_output_tokens)
                 self.journal.event("api_request", cycle=cycle, call=self.calls,
@@ -350,7 +355,8 @@ class Runtime:
                 reflections = []
                 for tool in calls:
                     name = tool["name"]
-                    self.journal.event("tool_requested", cycle=cycle, tool=tool)
+                    state_precondition = {"expected_revision": request_revision} if name == "update_state" else {}
+                    self.journal.event("tool_requested", cycle=cycle, tool=tool, **state_precondition)
                     tool_started = self.clock()
                     try:
                         args = json.loads(tool["arguments"])
@@ -359,8 +365,17 @@ class Runtime:
                         if finished is not None:
                             raise ValueError("The cycle already ended; subsequent calls are not executed")
                         if name in ("read_state", "update_state", "shell"):
-                            result = self.executor.call(name, args)
+                            worker_args = args
+                            if name == "update_state":
+                                # Historical callers may provide the old field, but
+                                # it must not override the model-visible snapshot.
+                                if args.get("expected_revision", request_revision) != request_revision:
+                                    raise ValueError("The Host supplies expected_revision from the graph in context; "
+                                                     "omit that argument and use read_state to refresh a stale snapshot")
+                                worker_args = {**args, "expected_revision": request_revision}
+                            result = self.executor.call(name, worker_args)
                             if name in ("read_state", "update_state"):
+                                visible_revision = result["revision"]
                                 result = {**result, "locations": {**result.get("locations", {}),
                                     "instance_home": self.instance_home,
                                     "records_directory": str(self.journal.directory.absolute())}}
