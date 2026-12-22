@@ -1,0 +1,11 @@
+# Send only application sources and packaging inputs to the image builder.
+**
+!Dockerfile
+!.dockerignore
+!pyproject.toml
+!README.md
+!LICENSE
+!src/
+!src/**
+**/__pycache__/
+**/*.py[cod]

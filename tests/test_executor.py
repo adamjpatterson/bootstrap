@@ -64,6 +64,18 @@ class ExecutorTests(unittest.TestCase):
         self.assertIn('-I', executor.command)
         self.assertNotIn('OPENAI_API_KEY', executor.environment)
 
+    def test_debian_runuser_path_is_supported_without_using_worker_path(self):
+        from types import SimpleNamespace
+        account = SimpleNamespace(pw_uid=12345, pw_name="worker", pw_dir="/srv/worker")
+        with patch('os.geteuid', return_value=0), patch('pwd.getpwnam', return_value=account), \
+             patch('bootstrap_graph.executor.Path.is_file', lambda path: str(path) == '/usr/sbin/runuser'):
+            executor = Executor('/tmp', '/tmp/state', worker_user='worker')
+        self.assertEqual(executor.command[:4], ['/usr/sbin/runuser', '-u', 'worker', '--'])
+        with patch('os.geteuid', return_value=0), patch('pwd.getpwnam', return_value=account), \
+             patch('bootstrap_graph.executor.Path.is_file', return_value=False):
+            with self.assertRaisesRegex(ValueError, 'Install util-linux'):
+                Executor('/tmp', '/tmp/state', worker_user='worker')
+
     def test_unknown_worker_is_a_configuration_error(self):
         with patch('os.geteuid', return_value=0), patch('pwd.getpwnam', side_effect=KeyError):
             with self.assertRaisesRegex(ValueError, 'Unknown worker'):

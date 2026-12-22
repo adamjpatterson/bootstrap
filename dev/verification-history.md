@@ -267,3 +267,38 @@ filtered `events` through `/usr/bin/jq`; alternate configuration and split repea
 filters selected the expected records and events. No paid calls or existing
 instance changes occurred. Review fixes remain uncommitted with the preceding
 CLI/API work.
+
+## Basic container deployment — 2026-12-21
+
+Added a source-built Python 3.13/Debian image and Compose service. The image
+installs a wheel into a protected environment, creates bootstrap-worker UID/GID
+10001, uses the existing root Host and runuser worker path, and serves JSON
+connection discovery on TCP 8080. Compose publishes on loopback, uses a named
+volume and init process, sets no-new-privileges, and requests SIGINT shutdown
+with a two-minute grace period. No model run starts automatically.
+
+Container use exposed two setup requirements. The new --worker-user init/server
+default prepares only new configuration; existing settings are preserved. Shared
+initialization creates missing worker-owned direct-child state/work directories
+under a protected root-owned home using directory FDs and O_NOFOLLOW. It does not
+recurse, change existing ownership, or provision custom external paths. Debian
+places runuser in /usr/sbin; Executor now selects only the known /usr/bin or
+/usr/sbin locations and reports a missing utility clearly.
+
+Built and exercised the actual image through public CLI and HTTP interfaces,
+with a scripted provider and dummy credentials. The worker ran as UID 10001,
+imported RDFLib, read the current graph, wrote its workspace, and could not read
+Host environment/inputs/records or write the installation. The scripted workflow
+accepted a human answer, saved a graph revision, sent a linked reply, and stopped.
+A second invocation was stopped while waiting for input. After container restart,
+the graph revision and workspace counter persisted; explicit resume completed
+without repeating the shell action. Chrome loaded the graph and linked reply
+without page errors; screenshot saved outside the repository.
+
+The supplied Compose service was also started in a separate disposable project.
+Verified its GUI/API initialization defaults, loopback port mapping, named volume,
+init process, no-new-privileges setting, and clean SIGINT exit. All temporary
+containers, volumes, and networks were removed. The local image tags remain for
+Operator use. No paid API calls, real credentials, existing instances, or VPN
+settings were involved. VPN routing/authentication remain deployment-specific
+future work. The native regression suite passed all 315 tests.

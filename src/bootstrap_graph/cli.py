@@ -4,6 +4,7 @@ import fcntl
 import json
 import math
 import os
+import pwd
 import sys
 import tempfile
 import tomllib
@@ -14,7 +15,7 @@ from contextlib import contextmanager
 from .endpoints import resolve_base_url
 from .executor import Executor
 from .archives import archive_name, prune_records, validate_count
-from .defaults import template_path
+from .defaults import template_path, runtime_text
 from .progress import JSONProgress, Progress
 from .reflection import validate_reflection_roles
 from .host_graph import BOOTSTRAP_TEMPLATE, compile_host_graph
@@ -82,7 +83,7 @@ def inspect_records(args):
     if args.limit < 0 or (args.cycle is not None and args.cycle < 1):
         raise ValueError("--limit must be nonnegative and --cycle must be positive")
     if any((args.resume, args.workspace, args.graph, args.purpose, args.entry_point,
-            args.instructions, args.system_graph, args.state_dir, args.local, args.verbose)):
+            args.instructions, args.system_graph, args.state_dir, args.local, args.verbose, args.worker_user)):
         raise ValueError("Record inspection does not accept execution or initialization options")
     if args.command == "runs" and (args.record or args.cycle is not None or args.event or args.tool):
         raise ValueError("runs accepts --limit but no event or record selection")
@@ -115,7 +116,7 @@ def inspect_records(args):
 
 
 COMMAND_OPTIONS = {
-    "init": {"local", "workspace", "state_dir", "purpose", "graph", "instructions", "system_graph"},
+    "init": {"worker_user", "local", "workspace", "state_dir", "purpose", "graph", "instructions", "system_graph"},
     "inspect": {"local", "workspace", "state_dir"},
     "run": {"local", "workspace", "state_dir", "resume", "instructions", "system_graph", "log_dir", "verbose"},
     "migrate": {"local", "workspace", "state_dir", "instructions", "entry_point"},
@@ -160,6 +161,7 @@ def add_options(result, allowed=None):
     add("--log-dir", type=Path, help="Override <home>/records")
     add("--verbose", action="store_true", help="Print live cycle, API, and tool progress; --json selects JSON Lines on stdout")
     add("--json", action="store_true", help="Machine-readable output and errors; run --verbose streams complete JSON events")
+    add("--worker-user", help="Default worker account for new configuration (init or --serve)")
     add("--local", action="store_true", help="Same-user controlled tests; refuses root")
 
 
@@ -184,7 +186,7 @@ def parser():
     # Root defaults survive subparser parsing; options work before or after a command.
     result.set_defaults(**{name: None for name in (
         "home", "config", "record", "cycle", "port", "bind", "browse_root", "resume",
-        "workspace", "graph", "purpose", "entry_point", "instructions", "system_graph", "state_dir", "log_dir")})
+        "workspace", "graph", "purpose", "entry_point", "instructions", "system_graph", "state_dir", "log_dir", "worker_user")})
     result.set_defaults(serve=False, open=False, verbose=False, json=False, local=False,
                         event=[], tool=[], limit=0)
     return result
@@ -269,8 +271,35 @@ def prepare_purpose(home, executor, source, purpose):
     atomic_write(seed, initial["graph"].encode("utf-8"))
 
 
+def prepare_worker_directories(home, executor):
+    """Provision missing direct children without opening worker-owned contents."""
+    if os.geteuid() != 0 or not executor.worker_user:
+        return
+    account = pwd.getpwnam(executor.worker_user)
+    descriptor = os.open(home, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        info = os.fstat(descriptor)
+        if info.st_uid != 0 or info.st_mode & 0o022:
+            raise ValueError("Separate-user initialization requires a root-owned home without group or other write access")
+        for path in (executor.state_dir, executor.workspace):
+            if path.parent != home:
+                continue  # Custom external paths remain explicitly Operator-provisioned.
+            try:
+                os.mkdir(path.name, mode=0o700, dir_fd=descriptor)
+            except FileExistsError:
+                continue  # Never change existing ownership or follow a worker-owned link.
+            child = os.open(path.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=descriptor)
+            try:
+                os.fchown(child, account.pw_uid, account.pw_gid)
+            finally:
+                os.close(child)
+    finally:
+        os.close(descriptor)
+
+
 def prepare_inputs(home, executor, *, purpose=None, graph=None, instructions=None, system_graph=None):
     """Prepare missing inputs under the caller's instance lock, without active state."""
+    prepare_worker_directories(home, executor)
     if purpose is not None:
         if not isinstance(purpose, str) or not purpose.strip():
             raise ValueError("Purpose must not be empty")
@@ -420,14 +449,15 @@ def main(argv=None, *, interface=None):
                                 args.purpose, args.entry_point, args.instructions,
                                 args.system_graph, args.state_dir, args.log_dir,
                                 args.verbose, args.record, args.cycle, args.event, args.tool, args.limit)):
-            argument_parser.error("--serve accepts only --home, --local, --bind, --port, --browse-root, --open, and --json")
+            argument_parser.error("--serve accepts only --home, --local, --bind, --port, --browse-root, --open, --worker-user, and --json")
         from .web import serve
         try:
             return serve(args.home, local=args.local or os.geteuid() != 0,
                          port=args.port or 0,
                          bind=args.bind if args.bind is not None else "127.0.0.1",
                          open_browser=args.open, browse_root=args.browse_root,
-                         **({"json_output": True} if args.json else {}))
+                         **({"json_output": True} if args.json else {}),
+                         **({"worker_user": args.worker_user} if args.worker_user is not None else {}))
         except (ValueError, OSError) as error:
             report_error(error, args.json)
             return 1
@@ -442,6 +472,13 @@ def main(argv=None, *, interface=None):
             return inspect_records(args)
         if args.record or args.cycle is not None or args.event or args.tool or args.limit:
             raise ValueError("--record, --cycle, --event, --tool, and --limit are record-inspection options")
+        if args.worker_user is not None:
+            if args.command != "init":
+                raise ValueError("--worker-user is only available with init or --serve; run uses runtime.toml")
+            if args.local:
+                raise ValueError("Choose --worker-user or --local")
+            if not args.worker_user.strip():
+                raise ValueError("Worker account must be nonempty text")
         if args.purpose is not None:
             if args.command != "init":
                 raise ValueError("--purpose is only available with init")
@@ -469,12 +506,14 @@ def main(argv=None, *, interface=None):
                 reject_pending_migration(home)
                 if not config_path.exists() and not config_path.is_symlink():
                     template = template_path("runtime.example.toml")
-                    atomic_write(config_path, template.read_bytes())
+                    atomic_write(config_path, runtime_text(args.worker_user, template).encode("utf-8"))
         if args.command == "run" and not config_path.is_file():
             raise ValueError(f"Missing prepared configuration: {config_path}; run init first")
         config = tomllib.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() or config_path.is_symlink() else {}
         if args.config and not config_path.exists():
             raise ValueError(f"Configuration does not exist: {config_path}")
+        if args.worker_user is not None and config.get("worker_user") != args.worker_user:
+            raise ValueError("Existing configuration has a different worker account; edit runtime.toml explicitly")
         base_url, max_records, reflection_roles, limits, retry_policy = validate_configuration(config)
         if args.workspace:
             workspace = absolute(args.workspace)

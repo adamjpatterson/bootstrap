@@ -1,8 +1,143 @@
-# Separate-user deployment
+# Deployment
+
+You can run Bootstrap Graph in the supplied container or set up separate Host and
+worker accounts directly on Linux. Both approaches use the same application and
+account boundary.
+
+- [Containers](#containers): build this checkout and use the GUI or Host API.
+- [Separate-user deployment](#separate-user-deployment): install directly on a Linux machine.
+
+## Containers
+
+The supplied Dockerfile installs Bootstrap Graph in a protected Python environment.
+The Host runs as root inside the container and starts tools as `bootstrap-worker`
+(UID/GID `10001`). The worker can change its graph and workspace, while configuration,
+credentials, execution records, and the installation remain under Host control.
+
+You need Docker with the Compose plugin. From a checkout of this repository, you
+can follow the steps below. The image is built from that checkout; no published
+container image is required.
+
+### 1. Set your API key
+
+Export the key in the shell where you will start Compose:
+
+```bash
+export OPENAI_API_KEY='your-api-key'
+```
+
+The Compose service passes `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, and
+`OPENAI_BASE_URL` from that shell when they are set. You can start the server
+without credentials to review settings; a key is needed when you start a model
+run. For another compatible provider, choose its model, base URL, and key-variable
+name in Configuration as described in the [reference](reference.md#configuration).
+
+Credentials are supplied at container creation, not baked into the image. The
+worker receives the normal filtered tool environment. If you change an exported
+key, recreate the service with `docker compose up -d --force-recreate` to pass
+in the new value; restarting an existing container retains its old environment.
+
+### 2. Build and start the server
+
+```bash
+docker compose up --build -d
+```
+
+This starts the server and publishes its port on your computer's loopback
+interface. It does not start a model run. To read the startup connection details:
+
+```bash
+docker compose logs --tail 20 bootstrap-graph
+```
+
+Open the `url` in the `server_started` JSON object. With the default port, it
+looks like `http://127.0.0.1:8080/TOKEN/`; keep the complete token path.
+
+You can select another host port before starting the service:
+
+```bash
+export BOOTSTRAP_PORT=18080
+```
+
+The container still listens on port `8080`. Open the printed URL with its port
+replaced by `18080`. The same URL gives programmatic clients access to the
+[Host API](api.md), including its SSE stream.
+
+### 3. Create and initialize an instance
+
+In the GUI, the directory tree starts at `/srv/bootstrap-graph/instances`.
+Choose **New instance**, enter a name, and open **Configuration**. Review the
+model, call limits, and other settings. The worker account is preselected as
+`bootstrap-worker` for new configurations.
+
+When you choose **Initialize**, the application prepares the inputs and creates
+missing worker-owned state/work directories directly under the protected instance
+home. Existing configurations, inputs, state, and directory ownership are
+preserved. You can then use **Start**, **Pause**, and **Resume** as usual.
+
+An existing configuration keeps its selected worker account. If you configure a
+workspace or state directory outside the instance home, prepare its ownership
+explicitly before use; initialization does not change external directory ownership.
+
+### Storage and operation
+
+Compose mounts a named volume at `/srv/bootstrap-graph`. It contains the instance
+inputs, graphs, revision history, workspace files, reply-ID index, and execution
+records. Recreating or upgrading the container keeps that volume. Files written
+elsewhere in the container are not retained when it is replaced.
+
+To stop the service gracefully:
+
+```bash
+docker compose stop
+```
+
+The image uses `SIGINT` for shutdown. An active invocation is asked to pause;
+the Host waits for its current request and tools to finish. Compose allows two
+minutes before forcing termination. You can increase `stop_grace_period` in a
+local override when requests may take longer. After a forced termination, inspect
+the saved activity before deciding how to continue.
+
+To start the existing service again:
+
+```bash
+docker compose up -d
+```
+
+Read the logs for the new token URL. Reopen your instance from the directory tree.
+The server does not automatically restart model work. Use **Resume** for an
+eligible paused conversation, or **Start** to load the saved graph into fresh
+context.
+
+You can inspect the same instance through the container's CLI. For an instance
+named `example`:
+
+```bash
+docker compose exec bootstrap-graph python -I -m bootstrap_graph \
+  summary --home /srv/bootstrap-graph/instances/example --json
+```
+
+`docker compose down` removes the service and its network while keeping the
+named volume. Adding `--volumes` deletes the stored instances as well.
+
+### Deployment-specific settings
+
+Keep your own Compose overrides, VPN configuration, and credentials outside this
+repository. You can use an additional Compose file to change mounts, networking,
+port publication, or shutdown time. VPN routing and authentication are configured
+by that deployment; the supplied service uses ordinary Docker networking.
+
+The default service uses a named volume, publishes only on loopback, and enables
+`no-new-privileges`. It does not mount your home directory or the Docker socket.
+Additional worker tools can be installed in a derived image by the Operator.
+For external access, you can place your existing authentication/TLS infrastructure
+in front of the server, following the [server binding reference](reference.md#control-panel).
+
+## Separate-user deployment
 
 In local mode, tools run under your own account. This guide sets up a separate
 worker account for model-controlled operations. The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** runs as root and
-uses `/usr/bin/runuser` to start those operations as the unprivileged worker.
+uses the system `runuser` utility to start those operations as the unprivileged worker.
 Both use a protected Python installation; you do not need a separate worker service.
 
 You can start with a disposable instance to check the setup before using it for
@@ -11,7 +146,7 @@ prevent it from reading files that its permissions allow. You can also run the
 application inside a container to limit access to personal files, but a container
 is not required by the application.
 
-## Ownership
+### Ownership
 
 | Location | Owner | Worker access |
 | --- | --- | --- |
@@ -41,7 +176,7 @@ sudo, container-management access, or other privileges that let it bypass this
 separation. The **Host** must not import or execute worker-controlled code with
 its own privileges.
 
-## 1. Create the worker account
+### 1. Create the worker account
 
 This setup requires a Linux machine with Python 3.11+, Bash, `runuser`, and sudo access. The paths
 below use one worker account, `bootstrap-worker`, and one instance, `boundary-test`.
@@ -58,7 +193,7 @@ sudo useradd --system --user-group --create-home \
 
 The worker needs no password, interactive login, or sudo membership.
 
-## 2. Install the application
+### 2. Install the application
 
 The following command creates a root-owned installation directory. The worker
 can traverse it but cannot modify it:
@@ -82,7 +217,7 @@ sudo /opt/bootstrap-graph/venv/bin/python -m pip install 'bootstrap-graph==0.2.0
 You can replace the version number with the version you intend to deploy. The
 installation and interpreter need to remain outside worker-writable locations; do not use an editable installation of worker-owned code.
 
-## 3. Create the instance directories
+### 3. Create the instance directories
 
 The following command creates the root-owned parent directory:
 
@@ -117,7 +252,7 @@ The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.
 sudo install -d -o root -g root -m 700 /var/log/bootstrap-graph
 ```
 
-## 4. Configure the Host
+### 4. Configure the Host
 
 The following command creates a private configuration file for the new instance.
 It replaces any existing file at that path:
@@ -159,7 +294,7 @@ records. Both default to `0`, which keeps them all.
 Call limits reset each time you start `run`, including when you resume a pause.
 The [configuration reference](reference.md#configuration) explains every setting.
 
-## 5. Initialize and review the inputs
+### 5. Initialize and review the inputs
 
 You can continue the setup from the protected installation directory:
 
@@ -187,7 +322,7 @@ sudoedit /srv/bootstrap-graph/boundary-test/runtime.toml \
   /srv/bootstrap-graph/boundary-test/initial-graph.ttl
 ```
 
-## 6. Verify the worker boundary
+### 6. Verify the worker boundary
 
 You can check the worker’s account and group membership with:
 
@@ -275,7 +410,7 @@ security audit. Investigate failures before supplying real credentials. Existing
 directories retain their permissions; creating them with `exist_ok=True` does not
 repair an incorrect mode.
 
-## 7. Run the instance
+### 7. Run the instance
 
 With `OPENAI_API_KEY` exported in your **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** shell:
 

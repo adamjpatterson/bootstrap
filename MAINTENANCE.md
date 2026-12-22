@@ -401,3 +401,34 @@ configuration. Preserve repeated `--event` / `--tool` values across root and
 subcommand parsers. Tool filters correlate human reply IDs and delivery notices
 as well as native call IDs. Do not report unreadable or non-directory record
 paths as empty histories. Include pipeline-friendly examples in the reference.
+
+## Container deployment
+
+Dockerfile builds a wheel into a root-owned installation, then runs the existing
+Host as root and tools as bootstrap-worker (UID/GID 10001). Compose uses a named
+volume, loopback port publication, no-new-privileges, and SIGINT shutdown with a
+grace period. No model work starts just because the server or container restarts.
+Keep VPN specifics and credentials outside the image and repository. The
+.dockerignore allowlist must exclude local instances, environment files, Git
+metadata, installed skills, and execution records from the build context.
+
+`--worker-user` is an init/server default for new configuration, never a run-time
+identity override or an edit to existing configuration. Both GUI and CLI share
+prepare_inputs. Root initialization may provision missing direct children of a
+protected root-owned home using directory FDs and O_NOFOLLOW. Change ownership
+only on newly created directories; never recurse, open existing worker-owned
+contents, or provision arbitrary external paths. Keep runuser resolution limited
+to trusted /usr/bin/runuser and /usr/sbin/runuser locations.
+
+After container changes, build the image and run the opt-in integration diagnostic:
+
+```bash
+docker build -t bootstrap-graph:local .
+python tests/container_smoke.py --image bootstrap-graph:local
+```
+
+It uses temporary Docker resources and a scripted HTTP provider, not paid model
+calls. Check real worker permissions, initialization, messaging, graph mutation,
+graceful shutdown, persistent data, and resume without tool replay. The optional
+--browser mode requires Playwright and an installed Chromium/Chrome browser.
+Record results in dev/verification-history.md, not in the deployment guide.

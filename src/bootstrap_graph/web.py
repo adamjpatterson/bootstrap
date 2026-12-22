@@ -18,6 +18,7 @@ from urllib.parse import urlsplit, parse_qs, unquote
 
 from .cli import absolute, atomic_write, instance_lock, main, validate_configuration, prepare_inputs, reject_pending_migration
 from .configuration import FIELDS, preview
+from .defaults import runtime_text
 from .executor import Executor
 from .interaction import Interaction
 from .viewer import render
@@ -47,12 +48,15 @@ def graph_error_page(error):
 
 
 class Panel:
-    def __init__(self, home, local, browse_root=None):
+    def __init__(self, home, local, browse_root=None, worker_user=None):
         self.changes = threading.Condition()
         self.version = 0
         self.running = False
         self.lock = threading.RLock()
         self.local = local
+        if worker_user is not None and local:
+            raise ValueError("A worker account default requires separate-user execution, not --local")
+        self.default_runtime_text = runtime_text(worker_user)
         self.browse_root_explicit = browse_root is not None
         self.browse_root = absolute(browse_root if browse_root is not None else Path.cwd()).resolve(strict=True)
         if not self.browse_root.is_dir():
@@ -159,6 +163,10 @@ class Panel:
                 self.changed()
                 return
             args = self.arguments('init')
+            if not (self.home/'runtime.toml').exists():
+                default_worker = tomllib.loads(self.default_runtime_text).get('worker_user')
+                if default_worker:
+                    args += ['--worker-user', default_worker]
             if purpose:
                 args += ['--purpose', purpose]
             code = main(args, interface=self.channel)
@@ -169,7 +177,7 @@ class Panel:
         self.require_home()
         path = self.home/'runtime.toml'
         text = path.read_text(encoding='utf-8') if path.is_file() else ''
-        draft = text if path.is_file() else files('bootstrap_graph').joinpath('templates/runtime.example.toml').read_text(encoding='utf-8')
+        draft = text if path.is_file() else self.default_runtime_text
         names = ['runtime.toml', 'bootstrap.md', 'system.ttl', 'initial-graph.ttl']
         legacy = (self.home/'instructions.md').is_file() and not (self.home/'system.ttl').exists()
         if legacy:
@@ -527,10 +535,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send({'error': str(error)}, status=400)
 
 
-def serve(home=None, local=False, port=0, open_browser=False, bind="127.0.0.1", browse_root=None, json_output=False):
+def serve(home=None, local=False, port=0, open_browser=False, bind="127.0.0.1", browse_root=None, json_output=False, worker_user=None):
     if not 0 <= port <= 65535:
         raise ValueError('Port must be between 0 and 65535')
-    panel = Panel(home, local, browse_root)
+    panel = Panel(home, local, browse_root, worker_user)
     with PanelServer(panel, port, bind) as server:
         address = f'[{bind}]' if ':' in bind else bind
         if json_output:

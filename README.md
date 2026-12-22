@@ -119,6 +119,8 @@ procedures. This means that the **System instructions** allow the model to revis
 
 Read the [Security](#security) section and understand the risks of running the application prior to proceeding.
 
+For the container workflow, see [Container deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md#containers).
+
 ### Requirements
 
 - Linux
@@ -266,7 +268,7 @@ The following documents are agent-authored and maintained. Their level of prepar
 - [Operator reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md): commands, arguments, configuration, tools, and execution behavior.
 - [Host API](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/api.md): HTTP control, messages, and live activity for other applications and agents.
 - [Research questions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/research.md): what continued graph revision might enable.
-- [Separate-user deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md): installation, ownership, configuration, and permission checks.
+- [Deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md): container setup, separate-user installation, ownership, and permission checks.
 
 ## Security
 

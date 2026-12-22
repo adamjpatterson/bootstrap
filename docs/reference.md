@@ -60,6 +60,18 @@ For programmatic clients, `bootstrap-graph --serve --json` prints the connection
 URL, API base URL, token, listening address, and port as one JSON object. See the
 [Host API reference](api.md) for HTTP routes, message handling, and SSE snapshots.
 
+When the Host runs as root, `--worker-user ACCOUNT` can preselect the worker
+account in Configuration for new instances. For example:
+
+```bash
+bootstrap-graph --serve --worker-user bootstrap-worker --open
+```
+
+The account must already exist when you initialize or run an instance. Existing
+configuration files keep their own worker setting. This option cannot be combined
+with local execution. The [container deployment](deployment.md#containers) supplies
+that account and sets this server default.
+
 ### Layout and resizing
 
 The panel has three columns: the **Instance sidebar** on the left, the **main
@@ -498,6 +510,19 @@ You can choose a different home directory to create an independent instance:
 bootstrap-graph init --local --home .instances/inquiry-01
 ```
 
+For separate-user setup, you can choose the account when preparing a new configuration:
+
+```bash
+bootstrap-graph init --home /srv/bootstrap-graph/example --worker-user bootstrap-worker
+```
+
+Run this as the protected Host account (root) after creating the worker account.
+Initialization creates missing state/work directories that are direct children of
+its root-owned, non-writable instance home, then assigns those new directories to
+the worker. It does not change ownership of existing directories or provision
+custom external paths. If an existing configuration selects a different account,
+edit that configuration explicitly rather than overriding it with this argument.
+
 ### `run`
 
 After setting the environment variable named by `api_key_env`, normally
@@ -702,6 +727,7 @@ arguments have no effect. The combinations listed after the table are rejected.
 | `--bind ADDRESS` | `127.0.0.1` | Listening IPv4 or IPv6 address; requires `--serve` |
 | `--home PATH` | CLI: `.bootstrap`; GUI: none | Instance home; optionally selects a directory with `--serve` |
 | `--config PATH` | `<home>/runtime.toml` | Select an **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** configuration file directly; all commands; explicit files must exist and are not copied |
+| `--worker-user` | None | Preselect an existing worker account for new configuration with `init` or `--serve`; existing configuration is preserved |
 | `--local` | Not set | Run worker operations as the current user; refuses root and cannot be combined with configured `worker_user` |
 | `--purpose TEXT` | Starting graph’s purpose | Set the initial `q:Purpose` description with `init` only; requires no existing seed or active state |
 | `--graph PATH` | See [starting graph selection](#starting-graph-selection) | External initial **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** for `init` only, used when the starting copy is missing; read as the worker |
@@ -720,7 +746,8 @@ arguments have no effect. The combinations listed after the table are rejected.
 | `--verbose` | Off | Live progress for `run`; readable text on stderr, or full JSON events on stdout with `--json` |
 | `--json` | Off | Machine-readable errors; for `run`, final JSON or live events with `--verbose`; for `--serve`, one JSON connection descriptor |
 
-`--serve` accepts `--home`, `--local`, `--bind`, `--port`, `--browse-root`, and `--open`; it cannot be
+`--serve` accepts `--home`, `--local`, `--bind`, `--port`, `--browse-root`,
+`--open`, `--worker-user`, and `--json`; it cannot be
 combined with a command or other command-specific options.
 
 `--instructions` and `--system-graph` are mutually exclusive. `migrate` requires

@@ -43,7 +43,11 @@ class Executor:
             if account.pw_uid == 0:
                 raise ValueError("The worker must not be root")
             # Model arguments cannot change the identity or executable.
-            prefix = ["/usr/bin/runuser", "-u", account.pw_name, "--"]
+            executable = next((path for path in ("/usr/bin/runuser", "/usr/sbin/runuser")
+                               if Path(path).is_file()), None)
+            if executable is None:
+                raise ValueError("Install util-linux (runuser) for separate-user execution")
+            prefix = [executable, "-u", account.pw_name, "--"]
         self.command = [*prefix, sys.executable, "-I", "-B", str(Path(__file__).with_name("worker.py"))]
         self.environment = {"PATH": f"{Path(sys.executable).parent}:/usr/local/bin:/usr/bin:/bin", "HOME": account.pw_dir,
                             "USER": account.pw_name, "LOGNAME": account.pw_name,

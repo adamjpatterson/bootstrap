@@ -95,7 +95,10 @@ currently running. For complete journals and filtering, use the
 
 Selection, creation, initialization, and configuration saves require an idle Host.
 Initialization preserves existing inputs and active state. A starting purpose
-can be supplied only while creating a new starting graph. An existing
+can be supplied only while creating a new starting graph. A server started with
+`--worker-user ACCOUNT` includes that default in new configuration drafts; it does
+not replace an existing worker setting. Separate-user initialization creates
+missing direct-child worker directories under a protected root-owned home. An existing
 configuration must be saved explicitly before initialization if you have edited it.
 
 Successful mutations return `{"ok":true}` unless a different response is listed.
