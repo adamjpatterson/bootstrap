@@ -81,6 +81,7 @@ function nodeVisible(node){return nodeTypes(node).some(type=>!hiddenTypes.has(ty
 function announceFilters(){if(window.parent!==window)window.parent.postMessage({type:"ttl-explorer:filters",viewerId:new URLSearchParams(location.search).get("viewer_id"),hiddenTypes:[...hiddenTypes]},"*")}
 function updateLegend(){for(const button of $("legend").querySelectorAll("button[data-type]"))button.setAttribute("aria-pressed",String(!hiddenTypes.has(button.dataset.type)));$("show-all-types").disabled=!hiddenTypes.size}
 let selected=null,shown=[],shownEdges=[],positions=new Map(),transform={x:0,y:0,k:1};
+let pendingFit=true,lastViewportSize=null;
 const adjacency=nodes.map(()=>[]);edges.forEach((e,i)=>{adjacency[e[0]].push(i);if(e[1]!==e[0])adjacency[e[1]].push(i)});
 const compact=value=>value.length>44?value.slice(0,41)+'…':value;
 function nodeLines(n){const mode=$('nodeText').value;if(mode==='name')return [n.name];if(mode==='label'||n.name===n.label)return [n.label];return [n.name,n.label]}
@@ -106,7 +107,7 @@ function updateTransform(){
 }
 function xmlSafeText(text){return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uD800-\uDFFF\uFFFE\uFFFF]/gu,char=>'\\u'+char.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'))}
 function bounds(points){let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(const p of points){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y)}return {minX,maxX,minY,maxY}}
-function fit(){if(!shown.length)return;const box=svg.getBoundingClientRect(),pts=shown.map(n=>positions.get(n.id)),{minX,maxX,minY,maxY}=bounds(pts),local=['overview','neighbors'].includes($('mode').value),margin=local?Math.min(250,box.width*0.23):40;transform.k=Math.max(0.0001,Math.min(1.5,Math.max(20,box.width-margin*2)/Math.max(maxX-minX,1),Math.max(20,box.height-160)/Math.max(maxY-minY,1)));transform.x=(box.width-(maxX+minX)*transform.k)/2;transform.y=(box.height-(maxY+minY)*transform.k)/2;updateTransform()}
+function fit(){pendingFit=true;if(!shown.length)return;const box=svg.getBoundingClientRect();if(box.width<=0||box.height<=0)return;pendingFit=false;lastViewportSize={width:box.width,height:box.height};const pts=shown.map(n=>positions.get(n.id)),{minX,maxX,minY,maxY}=bounds(pts),local=['overview','neighbors'].includes($('mode').value),margin=local?Math.min(250,box.width*0.23):40;transform.k=Math.max(0.0001,Math.min(1.5,Math.max(20,box.width-margin*2)/Math.max(maxX-minX,1),Math.max(20,box.height-160)/Math.max(maxY-minY,1)));transform.x=(box.width-(maxX+minX)*transform.k)/2;transform.y=(box.height-(maxY+minY)*transform.k)/2;updateTransform()}
 function edgeElement(a,b,p,mode){
  const s=positions.get(a),t=positions.get(b),attrs={class:'edge','stroke-width':mode==='all'||mode==='resources'?0.8:1.5,'stroke-opacity':mode==='all'||mode==='resources'?0.16:0.65,'marker-end':'url(#arrow)'};
  const edge=a===b?element('path',{...attrs,d:`M ${s.x-8} ${s.y-5} C ${s.x-55} ${s.y-70}, ${s.x+55} ${s.y-70}, ${s.x+8} ${s.y-5}`}):element('line',{...attrs,x1:s.x,y1:s.y,x2:t.x,y2:t.y});
@@ -176,7 +177,7 @@ $('back').addEventListener('click',()=>history.back());$('forward').addEventList
 window.addEventListener('popstate',event=>{if(!event.state||!event.state.ttlExplorer)return;historyIndex=event.state.index;showView(event.state)});
 const main=document.querySelector('main'),resizeHandle=$('resizeHandle');
 function sidebarLimit(){return Math.min(500,Math.max(160,main.clientWidth-200))}
-function setSidebarWidth(width){const max=sidebarLimit(),value=Math.round(Math.min(max,Math.max(160,width)));main.style.setProperty('--sidebar-width',value+'px');resizeHandle.setAttribute('aria-valuemax',max);resizeHandle.setAttribute('aria-valuenow',value);fit()}
+function setSidebarWidth(width,refit=true){const max=sidebarLimit(),value=Math.round(Math.min(max,Math.max(160,width)));main.style.setProperty('--sidebar-width',value+'px');resizeHandle.setAttribute('aria-valuemax',max);resizeHandle.setAttribute('aria-valuenow',value);if(refit)fit()}
 let resizing=false;
 resizeHandle.addEventListener('pointerdown',event=>{resizing=true;resizeHandle.setPointerCapture(event.pointerId);event.preventDefault()});
 resizeHandle.addEventListener('pointermove',event=>{if(resizing)setSidebarWidth(event.clientX-main.getBoundingClientRect().left)});
@@ -203,11 +204,22 @@ for(const type of categories.values()){
 }
 const showAll=document.createElement('button');showAll.id='show-all-types';showAll.className='show-all';showAll.textContent='Show all';showAll.title='Show nodes of every type';showAll.addEventListener('click',()=>{navigate({...viewState(),hiddenTypes:[]});if($('search').value.trim())search()});$('legend').append(showAll);
 let detailsPreference=null;
-function arrangeDetails(){const closed=detailsPreference===null?main.clientWidth<550:!detailsPreference;main.classList.toggle('details-collapsed',closed);$('toggleDetails').textContent=closed?'Show details':'Hide details';$('toggleDetails').setAttribute('aria-expanded',String(!closed));if(!closed)setSidebarWidth(Math.min(parseFloat(main.style.getPropertyValue('--sidebar-width'))||220,sidebarLimit()));else fit();}
-$('toggleDetails').addEventListener('click',()=>{detailsPreference=main.classList.contains('details-collapsed');arrangeDetails()});
+function arrangeDetails(){if(main.clientWidth<=0||main.clientHeight<=0)return;const closed=detailsPreference===null?main.clientWidth<550:!detailsPreference;main.classList.toggle('details-collapsed',closed);$('toggleDetails').textContent=closed?'Show details':'Hide details';$('toggleDetails').setAttribute('aria-expanded',String(!closed));if(!closed)setSidebarWidth(Math.min(parseFloat(main.style.getPropertyValue('--sidebar-width'))||220,sidebarLimit()),false);}
+$('toggleDetails').addEventListener('click',()=>{detailsPreference=main.classList.contains('details-collapsed');arrangeDetails();fit()});
 $('refreshGraph').addEventListener('click',()=>location.reload());
 $('revision').textContent=data.revision?'Revision '+data.revision.slice(0,22)+'…':'';$('revision').title=data.revision||'';
+// Hidden tabs have no usable viewport. Defer a new view's fit until visible;
+// for an existing view, preserve zoom and the graph point at the viewport center.
+function resizeViewport(){
+ const box=svg.getBoundingClientRect();if(box.width<=0||box.height<=0)return;
+ arrangeDetails();
+ const {width,height}=svg.getBoundingClientRect();
+ if(pendingFit||!lastViewportSize){fit();return;}
+ transform.x+=(width-lastViewportSize.width)/2;transform.y+=(height-lastViewportSize.height)/2;
+ lastViewportSize={width,height};updateTransform();
+}
 window.addEventListener('resize',arrangeDetails);arrangeDetails();
+const viewportObserver=new ResizeObserver(resizeViewport);viewportObserver.observe(svg);
 const params=new URLSearchParams(location.hash.slice(1));
 const initial={mode:['overview','neighbors','resources','all'].includes(params.get('view'))?params.get('view'):'overview',nodeText:['both','name','label'].includes(params.get('text'))?params.get('text'):'both',selected:null,hiddenTypes:params.getAll('hide').filter(value=>value.length<=4096).slice(0,512).sort(),ttlExplorer:true};
 const nodeId=Number(params.get('node'));if(params.has('node')&&Number.isInteger(nodeId)&&nodeId>=0&&nodeId<nodes.length)initial.selected=nodeId;
