@@ -134,10 +134,25 @@ python -m pip install bootstrap-graph
 ```
 
 Activate that environment and open a terminal in the directory where you want to
-work. Before launching the application, make your API key available in the
-terminal’s environment. For OpenAI, the default variable name is `OPENAI_API_KEY`.
+work.
+
+### Set your API key
+
+For OpenAI, enter the following in the terminal where you will start the application,
+replacing `your-api-key` with your key:
+
+```bash
+export OPENAI_API_KEY="your-api-key"
+```
+
+In Bash, `export` makes the variable available to applications started from that
+terminal. Set it before launching Bootstrap Graph; if the server is already
+running, restart it so it receives the key. This setting lasts for the current
+shell session.
+
 The [API endpoint reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#api-endpoint)
-explains how to use another Responses API service, including OpenRouter.
+explains how to configure another Responses API service, including OpenRouter,
+and choose its API-key environment variable.
 
 ### Create a directory for storing graph instances
 
