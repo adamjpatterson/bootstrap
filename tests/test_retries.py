@@ -147,7 +147,8 @@ class RetryRuntimeTests(unittest.TestCase):
         self.assertEqual(result["calls"], 2)
         self.assertEqual(result["reason"], "model_requested_stop")
         self.assertEqual(requests[0], requests[1])
-        self.assertEqual(len([e for e in events if e["event"] == "api_requested"]), len(requests))
+        self.assertEqual(len([e for e in events if e["event"] == "api_request"]), len(requests))
+        self.assertEqual([e["request"] for e in events if e["event"] == "api_request"], requests)
 
     def test_verbose_retry_progress(self):
         from bootstrap_graph.progress import Progress

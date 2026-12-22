@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from test_runtime import RequestModel
+
 from bootstrap_graph.cli import main
 from bootstrap_graph.executor import Executor
 from test_runtime import finish, response, tool
@@ -25,7 +27,7 @@ class LocationTests(unittest.TestCase):
             home=root/'instance'
             home.mkdir()
             (home/'runtime.toml').write_text('model="test-model"\n[limits]\nmin_call_interval=0\n')
-            class Model:
+            class Model(RequestModel):
                 requests=[]
                 def respond(self,instructions,messages,tools,max_output_tokens):
                     self.requests.append(copy.deepcopy(messages))

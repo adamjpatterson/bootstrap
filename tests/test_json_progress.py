@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from test_runtime import RequestModel
+
 from bootstrap_graph.cli import main
 from bootstrap_graph.progress import JSONProgress
 from bootstrap_graph.runtime import Journal
@@ -168,7 +170,7 @@ class JSONConsoleTests(unittest.TestCase):
         self.assertEqual(lines[-2]['event'], 'paused')
 
     def test_interruption_is_json_without_a_prose_footer(self):
-        class InterruptingModel:
+        class InterruptingModel(RequestModel):
             def respond(self, *args):
                 raise KeyboardInterrupt()
         for flags in (['--json'], ['--verbose', '--json']):

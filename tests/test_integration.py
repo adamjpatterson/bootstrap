@@ -11,6 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
+from test_runtime import RequestModel
+
 from bootstrap_graph.cli import main
 from bootstrap_graph.executor import Executor
 from bootstrap_graph.human import ask_human
@@ -30,7 +32,7 @@ class IntegrationTests(unittest.TestCase):
             folder = Path(temp)
             executor = Executor(folder, folder/'state', local=True)
             initial = executor.call('initialize', graph_path=str(TEMPLATES/'graph.ttl'))
-            class Model:
+            class Model(RequestModel):
                 requests = []
                 def respond(self, instructions, messages, tools, max_output_tokens):
                     self.requests.append(messages)

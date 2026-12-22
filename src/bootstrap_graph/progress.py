@@ -37,7 +37,7 @@ class Progress:
         if kind in ('cycle_started', 'cycle_resumed'):
             action = 'Resumed' if kind == 'cycle_resumed' else 'Started'
             self.line(f'{prefix} {action} · revision {event["revision"]}')
-        elif kind == 'api_requested':
+        elif kind == 'api_request':
             self.line(f'{prefix} API call {event["call"]} requested')
         elif kind == 'api_response':
             response = event['response']

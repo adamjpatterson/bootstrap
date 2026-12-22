@@ -4,11 +4,21 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from bootstrap_graph.runtime import Journal, Limits, Runtime
+from bootstrap_graph.runtime import Journal, Limits, OpenAIModel, Runtime
 from bootstrap_graph.tools import TOOLS
 
 
-class ScriptedModel:
+class RequestModel:
+    model = "test-model"
+    reasoning_effort = None
+    prepare_request = OpenAIModel.prepare_request
+
+    def respond_request(self, request):
+        return self.respond(request["instructions"], request["input"], request["tools"],
+                            request["max_output_tokens"])
+
+
+class ScriptedModel(RequestModel):
     def __init__(self, responses):
         self.responses = iter(responses)
         self.requests = []

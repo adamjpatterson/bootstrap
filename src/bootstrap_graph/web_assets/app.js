@@ -181,6 +181,7 @@ function describe(event) {
   if(event.text) return event.text.slice(0,160);
   if(event.summary) return event.summary;
   if(event.reason) return event.reason;
+  if(event.event==='api_request')return `Call ${event.call} · ${event.request?.model||'model'} · ${event.input_bytes.toLocaleString()} input bytes`;
   if(event.response) return `${event.response.status || 'response'} · ${event.response.usage?.total_tokens ?? '?'} tokens`;
   if(event.revision) return event.revision;
   if(event.result) return event.result.ok===false ? 'Tool failed' : 'Tool completed';

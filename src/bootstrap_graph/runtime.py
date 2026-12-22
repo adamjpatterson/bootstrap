@@ -143,16 +143,24 @@ class OpenAIModel:
         self.model = model
         self.reasoning_effort = reasoning_effort
 
-    def respond(self, instructions, messages, tools, max_output_tokens):
-        kwargs = {}
+    def prepare_request(self, instructions, messages, tools, max_output_tokens):
+        request = {
+            "model": self.model, "instructions": instructions,
+            "input": copy.deepcopy(messages), "tools": copy.deepcopy(tools),
+            "parallel_tool_calls": False, "store": False,
+            "include": ["reasoning.encrypted_content"],
+            "max_output_tokens": max_output_tokens,
+        }
         if self.reasoning_effort:
-            kwargs["reasoning"] = {"effort": self.reasoning_effort}
-        response = self.client.responses.create(
-            model=self.model, instructions=instructions, input=messages,
-            tools=tools, parallel_tool_calls=False, store=False,
-            include=["reasoning.encrypted_content"],
-            max_output_tokens=max_output_tokens, **kwargs)
+            request["reasoning"] = {"effort": self.reasoning_effort}
+        return request
+
+    def respond_request(self, request):
+        response = self.client.responses.create(**request)
         return response.model_dump(mode="json", exclude_none=True)
+
+    def respond(self, instructions, messages, tools, max_output_tokens):
+        return self.respond_request(self.prepare_request(instructions, messages, tools, max_output_tokens))
 
 
 class Runtime:
@@ -288,10 +296,12 @@ class Runtime:
                 self.calls += 1
                 self.checkpoint(status="before_api", cycle=cycle, calls=self.calls,
                                         messages=messages, instructions=self.instructions)
-                self.journal.event("api_requested", cycle=cycle, call=self.calls, input_bytes=size)
+                request = self.model.prepare_request(self.instructions, messages, self.tools,
+                                                     self.limits.max_output_tokens)
+                self.journal.event("api_request", cycle=cycle, call=self.calls,
+                                   input_bytes=size, request=request)
                 try:
-                    response = self.model.respond(self.instructions, copy.deepcopy(messages),
-                                                  copy.deepcopy(self.tools), self.limits.max_output_tokens)
+                    response = self.model.respond_request(request)
                 except Exception as error:
                     # Do not log SDK exception text, which can contain request or credential data.
                     retryable, status = classify(error)

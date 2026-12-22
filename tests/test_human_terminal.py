@@ -18,6 +18,7 @@ import contextlib, io, json, sys
 from pathlib import Path
 from unittest.mock import patch
 from bootstrap_graph.cli import main
+from bootstrap_graph.runtime import OpenAIModel
 
 home = Path(sys.argv[1])
 home.mkdir()
@@ -25,6 +26,11 @@ home.mkdir()
 with contextlib.redirect_stdout(io.StringIO()):
     assert main(['init', '--local', '--home', str(home)]) == 0
 class Model:
+    model = "test-model"
+    reasoning_effort = None
+    prepare_request = OpenAIModel.prepare_request
+    def respond_request(self, request):
+        return self.respond(request)
     count = 0
     def respond(self, *args):
         self.count += 1

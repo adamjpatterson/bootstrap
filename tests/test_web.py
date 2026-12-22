@@ -11,6 +11,8 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from unittest.mock import patch
 
+from test_runtime import RequestModel
+
 from bootstrap_graph.cli import main
 from bootstrap_graph.interaction import Interaction
 from bootstrap_graph.runtime import Journal, Limits, Runtime, load_resume
@@ -294,7 +296,7 @@ class WebTests(unittest.TestCase):
     def test_saved_graph_revision_is_available_to_the_panel(self):
         self.panel.initialize()
         self.panel.save_configuration('model="test"\n[limits]\nmin_call_interval=0\n',self.panel.configuration()['digest'])
-        class Model:
+        class Model(RequestModel):
             count=0
             def respond(inner,instructions,messages,tools,max_output_tokens):
                 inner.count+=1

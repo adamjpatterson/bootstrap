@@ -13,6 +13,7 @@ graph revisions are saved whenever the model updates its graph.
 ## Contents
 
 - [Control panel](#control-panel)
+- [Activity events](#activity-events)
 - [Commands](#commands)
 - [Command-line arguments](#command-line-arguments)
 - [Configuration](#configuration)
@@ -203,7 +204,8 @@ recent run when the instance is idle. You can select an earlier run from the
 a new run starts; choose **Current run** to follow new activity again. Each saved
 run is listed with its local date, time, and status.
 
-You can expand a table row to inspect its fields. Selecting a run changes only
+You can expand a table row to inspect its fields. The [Activity events](#activity-events)
+reference explains each event name and the fields to look for. Selecting a run changes only
 what Activity displays; execution controls remain in the Instance footer.
 You can drag the right edge of any column header to resize it. With a resize
 handle focused, Left/Right adjusts its width and Home selects its minimum width.
@@ -228,6 +230,214 @@ Closing a browser tab does not stop the **Host**. To shut down the panel, press
 Ctrl+C in its terminal. The **Host** requests a pause, waits for current work to
 finish, and exits. Save configuration edits and wait for queued messages to be delivered before
 shutting down if you want to use them.
+
+## Activity events
+
+Each event names something the Host observed or did. You can search this section
+using the exact name shown in Activity, such as `api_request` or `api_response`.
+Expand a row in the GUI to see its fields.
+
+An API request asks the model what to do next. Its response may contain text or
+one or more tool calls. The Host processes those calls and usually sends their
+results in another API request. Several requests and tool calls can belong to one
+cycle, and one run can contain several cycles. A graph save creates a revision;
+it does not by itself finish a cycle.
+
+### Common fields and identifiers
+
+Saved events are written to `events.jsonl` in the order they occur. Activity shows
+newest rows first, so read from bottom to top to follow a sequence forward.
+
+| Field | Meaning |
+| --- | --- |
+| `event` | Event type, using the names below |
+| `time` | Unix timestamp in seconds; Activity displays it in your local time |
+| `cycle` | Cycle number within this invocation, when applicable |
+| `call` | API-attempt number within this invocation; retries also receive a new number |
+| `calls` | Total API attempts so far, including failed attempts and retries |
+| `revision` | Saved graph revision associated with this event |
+
+A native tool's `call_id` identifies that tool call. It is different from the
+API-attempt number in `call`. Match `tool.call_id` in `tool_requested` to
+`call_id` in `tool_result`. Events using `source_call_id` refer to that same tool
+call. Human messages and requests have separate `message_id` and `request_id`
+identifiers.
+
+Live GUI events also carry a `sequence` number assigned by the panel. It orders
+its in-memory observations; it is not a saved journal field or a graph revision.
+
+### Run and cycle lifecycle
+
+| Event | What it means | Fields to inspect |
+| --- | --- | --- |
+| `configuration` | Records the settings and System instructions selected for this invocation | `model`, `base_url`, `local`, `worker_user`, `home`, `state_dir`, `workspace`, `invocation_id`, `resume_source`, `instructions`, `config` |
+| `state_ready` | The Host has prepared or validated the working graph for a fresh run. This can reuse existing state; it does not necessarily create a revision. It is omitted when resuming a paused run. | `revision`, `invocation_id` |
+| `started` | The execution loop is beginning, including when resuming | `limits`, `retry_policy` |
+| `cycle_started` | A fresh cycle receives the saved graph without the preceding cycle's conversation | `cycle`, `revision`, `graph` |
+| `cycle_resumed` | An eligible paused conversation is restored | `cycle`, `revision`, `graph`, `source`, `previous_cycle`, `previous_calls` |
+| `cycle_finished` | The model successfully called `finish_cycle`; the saved graph was checked before ending the cycle | `cycle`, `revision`, `summary`, `continue_running` |
+| `paused` | The cycle has unfinished work and execution is pausing | `reason`, `cycle`, `calls`, `total_tokens` |
+| `stopped` | The invocation ended because the model chose to stop or the completed-cycle limit was reached | `reason`, `calls` |
+| `interrupted` | The Host caught a keyboard interruption during execution | No additional fields beyond `event` and `time` |
+| `record_retention_warning` | Final record bookkeeping or cleanup failed; the run outcome is unchanged | `warning` |
+
+`continue_running: true` in `cycle_finished` requests another fresh cycle; the
+Operator's limits still apply. It can therefore be followed by
+`stopped` with `reason: "cycle_limit"`.
+
+Cycle and API-attempt numbering restart for each invocation. On resume,
+`previous_cycle` and `previous_calls` identify the earlier checkpoint's counters;
+`source` identifies its records directory.
+
+See [Completed and paused cycles](#completed-and-paused-cycles) for stopping
+reasons and which pauses can be resumed. `interrupted` is not a supported pause;
+inspect its records before deciding how to continue.
+
+### API requests and retries
+
+| Event | What it means | Fields to inspect |
+| --- | --- | --- |
+| `api_request` | Records the request body immediately before the Host calls the API, after limit checks and any required delay | `cycle`, `call`, `input_bytes`, `request` |
+| `api_response` | The provider returned a response. The Host records it before checking its status and processing tool calls. | `cycle`, `call`, `response.status`, `response.output`, `response.usage` |
+| `api_error` | The API attempt raised an exception | `cycle`, `call`, `error_type`, `status_code`, `retryable` |
+| `api_retry_scheduled` | The Host scheduled a retry after an eligible API error | `cycle`, `call`, `retry`, `delay_seconds` |
+
+Expand an `api_request` row to see `request`, the body passed to the Responses
+API. The collapsed row identifies its model, call number, and input size.
+
+| Request field | What you can learn from it |
+| --- | --- |
+| `model` | Which model receives this request |
+| `instructions` | The System instructions supplied for this invocation |
+| `input` | The conversation sent on this attempt: the graph, prior output and tool results from this cycle, and any added human or reflection messages |
+| `tools` | The available tool definitions and argument schemas |
+| `max_output_tokens` | The configured output-token allowance for the response |
+| `reasoning` | Reasoning settings when configured; otherwise omitted |
+| `parallel_tool_calls` | Whether parallel tool calls are enabled; the Host sets this to `false` |
+| `store` | Whether provider-side response storage is requested; the Host sets this to `false` |
+| `include` | Additional response fields requested by the Host, including encrypted reasoning content for continuation |
+
+This records the SDK request body, not HTTP headers or credentials. The configured
+API endpoint is recorded in the invocation's `configuration` event. Each attempt,
+including a retry, has its own request event; repeated context increases record
+size. [Execution-record retention](#execution-record-retention) controls how many
+invocation directories you keep.
+
+The response object can also contain `instructions` and other request settings.
+Those fields describe the request; the model's generated items are under
+`response.output`.
+
+`api_response` does not mean the task or cycle is finished. Even
+`response.status: "completed"` describes that API response; its output may ask
+the Host to run tools. A response with another status can be followed by a
+`paused` event with `reason: "incomplete_response"`.
+
+`input_bytes` measures the Host's serialized instructions, conversation, and tool
+definitions for its input-size check. It is not a token count. `response.usage`
+contains provider-reported usage; the token total shown in Activity is not simply
+the length of the model's visible answer.
+
+`retryable: true` classifies an error; it does not guarantee a retry. Retry settings
+and call limits determine whether another attempt is possible.
+`api_retry_scheduled.call` identifies the failed attempt; the next
+`api_request` has a new `call` number. The retry repeats the request without
+rerunning completed tools. See [API retries](#api-retries) for the delay policy.
+
+### Tools, graph saves, and reflection
+
+| Event | What it means | Fields to inspect |
+| --- | --- | --- |
+| `tool_requested` | The Host is about to process one tool call from the model's response | `cycle`, `tool.name`, `tool.call_id`, `tool.arguments` |
+| `tool_result` | The Host produced a success or error response for that tool call | `cycle`, `call_id`, `duration_seconds`, `result` |
+| `reflection_queued` | The Host appended the model's self-authored reflection prompt after resolving the response's tool calls | `cycle`, `source_call_id`, `role`, `prompt`, `authored_by` |
+
+`tool.arguments` is a JSON string. The outer `tool_result.result` is the tool
+response envelope:
+
+- `result.ok: true` means the handler returned normally. Its returned fields are
+  inside `result.result`.
+- `result.ok: false` means the handler raised an error. Read `result.error`.
+
+`duration_seconds` measures tool processing time, including any wait for human
+input; it does not include the preceding model request.
+
+A normal return can still report a shell command's nonzero exit code, a human
+request timeout, or unavailable input. Check the tool's returned fields as well
+as `ok`. Each tool's entry in [Tools](#tools) explains those fields.
+
+There is no separate graph-saved event. Look for a successful `tool_result` whose
+matching `tool_requested` names `update_state`. Its returned
+`result.result.revision` identifies the activated revision. A `read_state` result
+also includes a revision, but does not mean the model saved a change.
+
+`reflection_queued` records the prompt and role appended to the conversation for
+the next request.
+It does not make a separate API call: look for the following `api_request` and
+`api_response`. A pause may occur before that request. See [reflect](#reflect)
+for the tool's behavior.
+
+### Human communication
+
+| Event | What it means | Fields to inspect |
+| --- | --- | --- |
+| `human_request` | The model's `request_message` call has been recorded before waiting for your answer | `cycle`, `source_call_id`, `request_id`, `message` |
+| `human_reply_received` | An answer to that request has been accepted | `cycle`, `request_id`, `message_id`, `answer` |
+| `human_message_delivered` | Queued human input has been added to the conversation for the next API request | `cycle`, `message_id`, `text` |
+| `message_sent` | The Host durably accepted a model message from `send_message` | `cycle`, `source_call_id`, `message_id`, `message`, `reply_to` |
+| `message_output_unavailable` | The message was accepted, but writing it to the output destination failed | `message_id` |
+
+`message_sent` means accepted by the Host, not read by a human. `reply_to` is
+`null` for an independent message or identifies human input the model is answering.
+
+A queued message can appear in Conversation before `human_message_delivered`.
+That event means it has entered the outgoing conversation; it is not a provider
+acknowledgement. An input-size check can still pause execution before sending it.
+
+A requested answer travels back through its tool result, so it does not also
+need a `human_message_delivered` event. A timeout or unavailable input produces
+no `human_reply_received`; inspect the request's `tool_result` for its status.
+
+### GUI notices and console summaries
+
+| Event | Where it appears | What it means |
+| --- | --- | --- |
+| `host_notice` | Live GUI Activity | A Host diagnostic or notice, with its text in `text` |
+| `result` | JSON console output with `--verbose --json` | Final invocation summary, with `status`, `reason`, `calls`, `cycles`, `home`, and `records`; interruption summaries omit `cycles` |
+
+These two event types are not written to `events.jsonl`. A `host_notice` can
+include startup information, an error, or a final status. It is not a model
+message or a tool result. The console-only `result` summarizes the invocation;
+ordinary `--json` output provides the summary without an event label.
+
+### Example: a graph update followed by stopping
+
+This shortened sequence shows a model reading state, saving a change, and ending
+its cycle. It is in journal order; Activity displays the newest event at the top.
+
+```text
+configuration
+state_ready
+started
+cycle_started
+api_request             call 1
+api_response            output requests read_state
+  tool_requested        read_state
+  tool_result           current graph and revision
+api_request             call 2, including the preceding tool result
+api_response            output requests update_state
+  tool_requested        update_state
+  tool_result           newly saved revision
+api_request             call 3, including the save result
+api_response            output requests finish_cycle
+  tool_requested        finish_cycle
+  tool_result           saved revision and summary
+cycle_finished          continue_running: false
+stopped                 reason: model_requested_stop
+```
+
+One response can request several tools. Their events appear in processing order
+between that `api_response` and the next API request. A tool error, retry, human
+exchange, or reflection adds events to this sequence as described above.
 
 ## Commands
 
@@ -1348,8 +1558,9 @@ link records to revisions without adding execution bookkeeping to the
 The terminal prints the invocation's records directory at startup and its final
 status when it ends, whether or not you use `--verbose`. In that directory:
 
-- `events.jsonl` records model responses and usage, tool arguments and results,
+- `events.jsonl` records API request bodies, model responses and usage, tool arguments and results,
   reflection prompts, cycle boundaries, and reasons for stopping or pausing.
+  See [Activity events](#activity-events) for event names and fields.
 - `checkpoint.json` saves the current cycle's conversation so you can investigate
   a problem or resume a supported pause.
 
@@ -1377,7 +1588,7 @@ shortened, and full graphs and raw responses are left in the saved events.
 With `--verbose --json`, the **Host** writes each saved journal event to stdout as
 one complete JSON object on one line, in the same order as `events.jsonl`. Newlines
 inside text are escaped, so a multiline tool result still occupies one JSON line.
-The console events are not shortened: they include the same instructions, graph
+The console events are not shortened: they include the same request bodies, instructions, graph
 text, responses, tool results, and human answers as the saved records.
 
 The last console line has `event: "result"`, a `time` timestamp, and the final result
