@@ -1566,7 +1566,9 @@ receives fresh context containing the saved graph rather than the old transcript
 The dashed arrow is a **Host** restart, not an edge in the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**. The model
 interprets the graph's procedures; the **Host** does not enforce their traversal.
 The starting `Act → Reflect` loop can lead to another action or preservation;
-Preserve can continue work or finish. Saved instances retain their own procedures
+Preserve identifies what to retain and returns to Act for any saves or checks,
+so their results pass through Reflect too. It can finish once that work is complete.
+Saved instances retain their own procedures
 when application defaults change.
 
 ### System and Process instructions

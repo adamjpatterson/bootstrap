@@ -80,8 +80,9 @@ At the beginning of each cycle, the **[Host](https://github.com/adamjpatterson/b
 The **Host** sends the prompt to the model under an allowed message role, keeping the
 original `reflect` call and the tool’s acknowledgement in context. This lets the
 model recognize the prompt as its own. The next response chooses another
-`q:Act` or proceeds to `q:Preserve`. `q:Preserve` saves consequential information,
-checks that the update succeeded, and chooses further action (return to `q:Act`) or finishing (proceed to `q:Finish`). Several action–reflection
+`q:Act` or proceeds to `q:Preserve`. `q:Preserve` identifies what needs to be retained
+and returns to `q:Act` for any saves or checks, so their results also pass through
+`q:Reflect`. Once that work is complete, it chooses further action or `q:Finish`. Several action–reflection
 passes can occur within one cycle. The graph procedures remain editable;
 the **Host** does not enforce their execution path.
 

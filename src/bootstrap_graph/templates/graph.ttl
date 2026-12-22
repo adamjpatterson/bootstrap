@@ -37,7 +37,7 @@ q:Orient a q:Operation ;
 q:Preserve a q:Operation ;
     q:next q:Act,
         q:Finish ;
-    q:procedure "Save consequential findings, pending work, and useful process revisions in the graph. Check update results and resolve failed or conflicting writes. Choose Act if more work is needed, otherwise choose Finish. A successful save does not by itself require another revision." ;
+    q:procedure "Identify consequential findings, pending work, and useful process revisions to retain. Choose Act to perform any needed save or check, including resolving failed or conflicting writes. Once the required information is saved and checked, choose Act for further work or Finish when done. A successful save does not by itself require another revision." ;
     q:records q:Continuation .
 
 q:Purpose a q:State ;
@@ -46,7 +46,7 @@ q:Purpose a q:State ;
 
 q:Act a q:Operation ;
     q:next q:Reflect ;
-    q:procedure "Take the next action with an available tool. After receiving its result, proceed to Reflect before choosing another action." .
+    q:procedure "Call one tool for the next action. Treat reads, saves, and checks as actions. After receiving its result, proceed to Reflect before choosing another action." .
 
 q:Reflect a q:Operation ;
     q:next q:Act,
