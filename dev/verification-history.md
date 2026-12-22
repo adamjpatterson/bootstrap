@@ -334,3 +334,42 @@ were made during release checks.
 Version 0.5.0 is set through Hatch's single-source version mechanism. The minor
 release includes the previously committed container/worker-user interface. The
 Operator performs PyPI upload; no GitHub Release or release ZIP is created.
+
+
+## 2026-12-22 — Host-managed graph-save mechanics (0.6.0)
+
+Native update_state omits model-supplied revision IDs. Runtime binds saves to the
+snapshot supplied at the model-request boundary, logs that precondition separately,
+and preserves worker-side compare-and-swap. Multiple calls in one response share
+the same binding. Successful reads/saves inform the next request; failed or
+uncertain writes do not authorize an unseen state. Explicit worker and migration
+clients retain their own preconditions. Historical matching native arguments are
+accepted, but cannot override the bound snapshot.
+
+New set_turtle replaces complete values for model-selected subject/property pairs.
+The worker matches old values under its lock; other pairs remain untouched. It is
+exclusive of add/remove patches and whole-graph replacement. Exact removals remain
+strict, blank-node input is rejected, and the final entry contract is validated.
+Bundled persistence instructions and reference examples describe the interface.
+
+All 339 tests passed, including 11 real-worker Host-binding tests and seven
+property-set tests. Cases cover external writes, explicit refresh, multiple calls
+per response, fresh cycles, resume, API retries, unknown committed results,
+multi-value replacement, relative IRIs, entry changes, rejected modes and unchanged
+state on failure. The legacy instruction fixture was retained; its intent comparison
+now accounts for the explicit Host-bookkeeping wording.
+
+The isolated container image passed the scripted production-boundary diagnostic:
+GUI/API initialization, real worker permissions, native set_turtle without a
+revision argument, messaging, durable state, graceful stop and resume without
+completed-tool replay. It used temporary resources and no paid model calls; the
+running deployment was not replaced. Wheel/source artifacts were built and checked
+with Twine. A private disposable replay preserved the original failure: after
+removing the ID-copy requirement, the old exact-removal patch still failed on a
+misquoted old value. An explicitly requested set operation using the new values
+succeeded and preserved all unselected properties. This is functional verification,
+not a new behavioral trial or a repair to the old experiment.
+
+The delegation audit and deferred candidates are in host-bookkeeping.md. Version
+0.6.0 is set through Hatch because the native tool interface changed. The Operator
+performs publication; no GitHub Release or release ZIP was created.

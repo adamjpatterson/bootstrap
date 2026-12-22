@@ -79,6 +79,13 @@ IRI `urn:bootstrap:entryPoint` targeting a declared Operation with one nonempty
 procedure. Remaining topology and procedures are model-editable. The Host does
 not enforce traversal or require a particular graph-development edit.
 
+The Host binds native graph edits to the snapshot supplied at the model-request
+boundary. Do not require the model to copy revision IDs, fetch the newest revision
+to authorize an unseen edit, or let a read/save in the same response rebase other
+edits from that response. The worker/Executor interface retains explicit revision
+checks. Journal the bound revision separately from the unmodified native arguments.
+See dev/host-bookkeeping.md for the delegation audit and related candidates.
+
 `init` exposes Operator inputs without active state or API calls; `--purpose`
 is init-only. `run` requires prepared configuration and instructions, plus the
 prepared seed when state is absent. Never copy defaults or repair missing inputs
