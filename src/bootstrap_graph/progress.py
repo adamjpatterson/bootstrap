@@ -47,6 +47,10 @@ class Progress:
             self.line(f'{prefix} API call {event["call"]} {response.get("status", "returned")}{suffix}')
         elif kind == 'api_error':
             self.line(f'{prefix} API error · {event["error_type"]}')
+            if event.get('request_id'):
+                self.block('request:', event['request_id'], limit=256)
+            if event.get('error_message'):
+                self.block('message:', event['error_message'], limit=2048)
         elif kind == 'api_retry_scheduled':
             self.line(f'{prefix} API retry {event["retry"]} scheduled · waiting {event["delay_seconds"]:.2f}s')
         elif kind == 'tool_requested':

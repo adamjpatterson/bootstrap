@@ -86,9 +86,11 @@ class ProgressTests(unittest.TestCase):
         progress({'event':'tool_result','cycle':1,'call_id':malformed['call_id'],
                   'result':{'ok':False,'error':'Invalid arguments'}})
         progress({'event':'api_error','error_type':'APIConnectionError'})
+        progress({'event':'api_error','error_type':'BadRequestError',
+                  'request_id':'req_fixture','error_message':'Invalid input role'})
         progress({'event':'paused','cycle':1,'calls':1,'reason':'api_error'})
         output=stream.getvalue()
-        for value in ('Resumed','shell failed','Invalid arguments','APIConnectionError','Paused'):
+        for value in ('Resumed','shell failed','Invalid arguments','APIConnectionError','req_fixture','Invalid input role','Paused'):
             self.assertIn(value,output)
 
     def test_closed_progress_stream_does_not_interrupt_journaling(self):

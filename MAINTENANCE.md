@@ -33,6 +33,7 @@ in `docs/`. See `dev/README.md` for the development workspace index.
 - `records.py`: read-only invocation listing, event filtering, and summaries.
 - `runtime.py`: API requests, cycle boundaries, checkpoints, and event journal.
 - `retries.py`: retry classification, header parsing, and exponential backoff.
+- `diagnostics.py`: allowlisted, bounded provider error fields with credential redaction.
 - `web.py`, `interaction.py`, `viewer.py`, and `web_assets/`: TCP control panel, human inbox, and embedded viewer.
 - `configuration.py`: form schema and lossless TOML previews through TOML Kit.
 - `endpoints.py`: URL validation, normalization, and explicit endpoint selection.
@@ -136,7 +137,10 @@ boundaries. Higher-priority roles do not change physical credential or call cont
 Rate-limit every model request, including reflection continuations. SDK retries
 remain disabled. Host retries must count every attempt toward both call limits,
 respect minimum spacing and Retry-After, preserve the request, and never replay
-completed tools. Log safe classifications and delays, not SDK exception text.
+completed tools. Log classifications, delays, and bounded structured provider fields through
+`diagnostics.py`; never log raw SDK exception text, HTTP headers, or whole error
+bodies. Redact known credentials before truncation and keep retry classification
+independent of diagnostics.
 Allowances reset per invocation. Persist journal events before
 notifying progress observers; console output must not change execution or resume
 behavior when its output stream closes. `--verbose` selects live events; `--json`

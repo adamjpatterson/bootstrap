@@ -316,8 +316,16 @@ inspect its records before deciding how to continue.
 | --- | --- | --- |
 | `api_request` | Records the request body immediately before the Host calls the API, after limit checks and any required delay | `cycle`, `call`, `input_bytes`, `request` |
 | `api_response` | The provider returned a response. The Host records it before checking its status and processing tool calls. | `cycle`, `call`, `response.status`, `response.output`, `response.usage` |
-| `api_error` | The API attempt raised an exception | `cycle`, `call`, `error_type`, `status_code`, `retryable` |
+| `api_error` | The API attempt raised an exception | `cycle`, `call`, `error_type`, `status_code`, `retryable`, and available `request_id`, `error_code`, `error_param`, `error_message` |
 | `api_retry_scheduled` | The Host scheduled a retry after an eligible API error | `cycle`, `call`, `retry`, `delay_seconds` |
+
+Expand an `api_error` row to see the provider's request ID, error code, parameter,
+and message when available. These details can help identify a rejected input or
+correlate an error with provider support. Messages are limited to 2,048 characters;
+the other diagnostic fields are limited to 256 characters. The Host redacts known
+credentials and common credential formats and omits raw SDK exception text and
+HTTP headers. Provider messages can still quote request content, so keep execution
+records private. Missing fields mean the provider supplied no usable value.
 
 Expand an `api_request` row to see `request`, the body passed to the Responses
 API. The collapsed row identifies its model, call number, and input size.

@@ -181,6 +181,7 @@ function describe(event) {
   if(event.text) return event.text.slice(0,160);
   if(event.summary) return event.summary;
   if(event.reason) return event.reason;
+  if(event.event==='api_error')return [event.status_code,event.error_code||event.error_type,event.error_message?.slice(0,160)].filter(value=>value!==undefined&&value!==null&&value!=='').join(' · ');
   if(event.event==='api_request')return `Call ${event.call} · ${event.request?.model||'model'} · ${event.input_bytes.toLocaleString()} input bytes`;
   if(event.response) return `${event.response.status || 'response'} · ${event.response.usage?.total_tokens ?? '?'} tokens`;
   if(event.revision) return event.revision;

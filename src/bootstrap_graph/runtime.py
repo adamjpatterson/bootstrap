@@ -8,6 +8,7 @@ import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from .diagnostics import api_error_details
 from .endpoints import normalize_base_url, resolve_base_url
 from .retries import RetryPolicy, classify, retry_after
 from .human import ask_human
@@ -309,10 +310,11 @@ class Runtime:
                 try:
                     response = self.model.respond_request(request)
                 except Exception as error:
-                    # Do not log SDK exception text, which can contain request or credential data.
+                    # Keep SDK exception text and transport headers out of the journal.
                     retryable, status = classify(error)
                     self.journal.event("api_error", cycle=cycle, call=self.calls,
-                                       error_type=type(error).__name__, status_code=status, retryable=retryable)
+                                       error_type=type(error).__name__, status_code=status, retryable=retryable,
+                                       **api_error_details(error, getattr(getattr(self.model, "client", None), "api_key", None)))
                     if retryable and retries < self.retry_policy.api_retries:
                         if self.calls >= self.limits.max_calls:
                             return self.pause("run_call_limit", cycle, messages)
