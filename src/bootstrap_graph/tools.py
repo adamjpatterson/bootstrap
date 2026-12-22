@@ -26,7 +26,7 @@ TOOLS = [
     function("request_message", "Request a message from the human and wait for their reply, timeout, or unavailable status. Returns request_id and, when answered, a human message_id you can reference in send_message. Does not end the cycle.", {
         "message": string("A self-contained request for human input"),
     }),
-    function("send_message", "Send a message to the human without waiting or ending the cycle. Returns Host acceptance, not confirmation that it was read. Set reply_to to a human message_id from this cycle (including a resumed cycle), or null for an independent message. Queued human input arrives as a user-message JSON envelope containing message_id and message. Save needed continuation in the graph before finishing a cycle.", {
+    function("send_message", "Send a message to the human without waiting or ending the cycle. Returns Host acceptance, not confirmation that it was read. Set reply_to to a human message_id delivered to this instance, including an earlier cycle or run, or null for an independent message. Retain the identifier in your graph if you need it after a fresh-context restart. Queued human input arrives as a user-message JSON envelope containing message_id and message. Save needed continuation in the graph before finishing a cycle.", {
         "message": string("The message to deliver to the human"),
         "reply_to": string("Human message_id being answered, or null", True),
     }),

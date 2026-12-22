@@ -11,7 +11,7 @@ from pathlib import Path
 from .endpoints import normalize_base_url, resolve_base_url
 from .retries import RetryPolicy, classify, retry_after
 from .human import ask_human
-from .messaging import human_content, message_id, message_text, valid_id
+from .messaging import HumanMessageReferences, human_content, message_id, message_text, valid_id
 from .reflection import tools_for_roles, validate_reflection_roles
 
 
@@ -186,6 +186,7 @@ class Runtime:
         self.request = request or (lambda text, timeout, identifier: self.human(text, timeout))
         self.send = emit if send is None else send
         self.human_message_ids = set()
+        self.message_references = HumanMessageReferences(instance_home)
         self.clock = clock
         self.sleep = sleep
         self.emit = emit
@@ -197,13 +198,18 @@ class Runtime:
     def checkpoint(self, **data):
         self.journal.checkpoint(human_message_ids=sorted(self.human_message_ids), **data)
 
+    def remember_human_message(self, identifier):
+        self.message_references.remember(identifier)
+        self.human_message_ids.add(identifier)
+
     def send_message(self, args, cycle, call_id):
         if set(args) != {"message", "reply_to"}:
             raise ValueError("send_message requires message and reply_to (null for no reference)")
         text = message_text(args["message"])
         reply = args["reply_to"]
-        if reply is not None and (not valid_id(reply) or reply not in self.human_message_ids):
-            raise ValueError("reply_to must identify human input from this cycle; use null for an independent message")
+        if reply is not None and (not valid_id(reply) or
+                (reply not in self.human_message_ids and not self.message_references.contains(reply))):
+            raise ValueError("reply_to must identify human input delivered to this instance; use null for an independent message")
         identifier = message_id()
         # Acceptance is durable before display. A later uncertain crash is not replayed.
         self.journal.event("message_sent", durable=True, cycle=cycle, source_call_id=call_id,
@@ -230,7 +236,7 @@ class Runtime:
         if human_id is not None:
             if not valid_id(human_id):
                 raise ValueError("Human request returned an invalid message ID")
-            self.human_message_ids.add(human_id)
+            self.remember_human_message(human_id)
             self.journal.event("human_reply_received", durable=True, cycle=cycle,
                                request_id=identifier, message_id=human_id, answer=answer)
         return {"status": status, "answer": answer, "request_id": identifier, "message_id": human_id}
@@ -256,13 +262,13 @@ class Runtime:
                 identifiers = resume.get("human_message_ids", [])
                 if not isinstance(identifiers, list) or not all(valid_id(value) for value in identifiers):
                     raise ValueError("Resume has invalid human message IDs")
-                self.human_message_ids = set(identifiers)
+                for identifier in identifiers:
+                    self.remember_human_message(identifier)
                 self.journal.event("cycle_resumed", cycle=cycle, source=resume["source"],
                                    previous_calls=resume["calls"], previous_cycle=resume["cycle"], revision=state["revision"],
                                    graph=state["graph"])
             else:
                 # Completed cycles discard history. A paused cycle keeps it until completion.
-                self.human_message_ids = set()
                 messages = [{"role": "user", "content": state["graph"]}]
                 self.journal.event("cycle_started", cycle=cycle, revision=state["revision"],
                                    graph=state["graph"])
@@ -286,7 +292,7 @@ class Runtime:
                 if retries == 0:
                     for incoming in self.inbox():
                         messages.append({"role": "user", "content": human_content(incoming["id"], incoming["text"], incoming.get("reply_to"))})
-                        self.human_message_ids.add(incoming["id"])
+                        self.remember_human_message(incoming["id"])
                         self.journal.event("human_message_delivered", cycle=cycle,
                                            message_id=incoming["id"], text=incoming["text"])
                 size = len(json.dumps([self.instructions, messages, self.tools], ensure_ascii=False).encode("utf-8"))

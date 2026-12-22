@@ -1202,7 +1202,7 @@ acknowledgement, so the model can continue working.
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `message` | string | Nonempty text to deliver, at most 64 KB in UTF-8 |
-| `reply_to` | string or null | Human `message_id` from the current cycle, or `null` for an independent message; include the field in every call |
+| `reply_to` | string or null | Human `message_id` delivered to this instance, including an earlier cycle or run, or `null` for an independent message; include the field in every call |
 
 #### Returned fields
 
@@ -1225,10 +1225,22 @@ explicit messages appear with a Message label, while ordinary assistant text is
 marked Commentary. The terminal displays sent text in normal output modes. JSON
 modes keep that text in recorded events instead of mixing prose into stdout.
 
-A reply reference must identify human input delivered in the current cycle.
-Explicit resume retains that scope and the completed send; the Host does not
-resend it. A fresh cycle clears the scope along with the previous conversation.
-Use `null` to send an independent message when no current reply reference applies.
+A reply reference must identify human input delivered to this instance. It can
+refer to an earlier cycle or run, including after restarting the Host. The model
+needs to retain the identifier in its graph if it wants to use it in fresh context;
+the Host does not replay the earlier message or supply a list of old identifiers.
+Use `null` for an independent message. Unknown IDs, model-message IDs, and IDs
+registered only in another instance are rejected.
+
+The Host registers delivered human-message IDs in
+`<home>/human-message-ids.sqlite3`. This private SQLite index contains identifiers
+only, not message text or reasoning. It is separate from the graph and execution
+records, so record retention does not remove valid reply references. Keep it with
+the instance when moving its home. Removing the index removes those older
+references; it does not change the graph or delete messages from execution logs.
+
+Explicit resume retains the completed send acknowledgement; the Host does not
+resend it. A fresh cycle still discards the preceding conversation.
 
 Sending does not save pending work into the graph. Before completing a cycle,
 the model chooses what knowledge and next actions to preserve. Call limits and
@@ -1418,6 +1430,10 @@ independent instances.
 | `system.ttl` | `<home>/system.ttl` | **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** operating instructions |
 | `graph.ttl` | `<home>/initial-graph.ttl` | Starting **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**; not the live saved state |
 | `runtime.example.toml` | `<home>/runtime.toml` | Model and execution settings |
+
+The Host also creates `human-message-ids.sqlite3` when human input is delivered.
+It keeps reply references valid across cycles and runs without storing message
+contents. See [send_message](#send_message) for its behavior.
 
 Existing legacy instruction files remain supported until explicit adoption.
 You can read the current **Process graph** at `<state-dir>/current/graph.ttl`.

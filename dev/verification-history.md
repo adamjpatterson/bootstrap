@@ -189,3 +189,23 @@ reference inclusion, source/asset equality, and private-file exclusion were chec
 
 Milestone tag: `bootstrap-graph-v0.4.0`. PyPI upload is performed by the Operator;
 no upload was performed during this preparation.
+
+## Instance-scoped reply references — 2026-12-21
+
+Addressed explorer_2’s rejected reply to human input from an earlier cycle. The
+Host keeps delivered human IDs valid across fresh cycles and subsequent runs.
+`human-message-ids.sqlite3` stores only IDs under the instance home, mode 0600,
+independent of graph revisions and execution-record retention. There is no log
+scan, automatic graph mutation, old-message replay, or registry injection into
+model context. Identifiers are recorded as input is delivered; existing experiment
+records were not backfilled or edited.
+
+Regression cases cover requested answers across cycles, new Runtime/channel
+instances, graph-only input, private ID-only storage, moved homes, deleted records,
+and rejection of unknown IDs, model-message IDs, and IDs from another instance.
+The final 294-test suite passed, including 21 messaging tests and explicit
+corrupt-index errors, along with 30 Node cases, package builds, Twine checks,
+and documentation/diff checks. The bug fix is versioned 0.4.1. Chrome verified a linked reply in cycle two and
+another after a complete Host restart, using a temporary scripted instance.
+No paid calls or existing instance changes were made. Separate-user deployment
+of the new index was not exercised. Reflection behavior was not changed.

@@ -1,6 +1,10 @@
 """Human-message payloads; these do not become persistent graph state."""
+from contextlib import closing
 import json
+import os
+from pathlib import Path
 import re
+import sqlite3
 import uuid
 
 MAX_MESSAGE_BYTES = 64000
@@ -32,3 +36,39 @@ def human_content(identifier, text, reply_to=None):
             raise ValueError('Invalid reply reference')
         value['reply_to'] = reply_to
     return json.dumps(value, ensure_ascii=False)
+
+
+class HumanMessageReferences:
+    """Host-owned, instance-local identifiers; never a conversation history."""
+
+    def __init__(self, instance_home=None):
+        self.path = Path(instance_home).absolute() / "human-message-ids.sqlite3" if instance_home else None
+
+    def remember(self, identifier):
+        if not valid_id(identifier):
+            raise ValueError("Invalid human message ID")
+        if self.path is None:
+            return
+        # The CLI holds the instance lock. Create the database privately before
+        # SQLite opens it; its rollback journal inherits those permissions.
+        try:
+            descriptor = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            pass
+        else:
+            os.close(descriptor)
+        try:
+            with closing(sqlite3.connect(self.path)) as connection, connection:
+                connection.execute("CREATE TABLE IF NOT EXISTS human_messages (id TEXT PRIMARY KEY)")
+                connection.execute("INSERT OR IGNORE INTO human_messages (id) VALUES (?)", (identifier,))
+        except sqlite3.Error as error:
+            raise RuntimeError(f"Cannot record human message reference: {error}") from error
+
+    def contains(self, identifier):
+        if self.path is None or not self.path.exists() or not valid_id(identifier):
+            return False
+        try:
+            with closing(sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True)) as connection:
+                return connection.execute("SELECT 1 FROM human_messages WHERE id = ?", (identifier,)).fetchone() is not None
+        except sqlite3.Error as error:
+            raise RuntimeError(f"Cannot validate human message reference: {error}") from error

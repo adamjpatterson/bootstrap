@@ -236,9 +236,15 @@ inputs or developed graphs when upgrading. The internal terminal reader may keep
 its Python `ask_human` name; it is not an advertised model tool.
 
 Expose queued human input in a user-role JSON envelope with its Host-assigned ID.
-Only human IDs delivered in the current cycle are valid send reply references.
-Checkpoint that ID set for explicit resume; reset it for fresh cycles. The scope
-is Host bookkeeping, not extra graph content or a replay of historical messages.
+Only human IDs delivered to the same instance are valid send reply references.
+Keep IDs valid across cycles, invocations, and Host restarts in the private
+`human-message-ids.sqlite3` index. Store no message text or reasoning there; never
+inject its contents into fresh context. The CLI instance lock serializes writers.
+Create the database with mode 0600 and keep it Host-owned, outside the worker's
+writable state/workspace and independent of execution-record retention. Checkpoint
+in-memory delivered IDs for explicit resume and register restored IDs as needed.
+The model must preserve its own references in the graph. Do not replay old messages
+or silently migrate unrelated Host records into model context.
 
 Persist and fsync `message_sent` before UI/console delivery. Acceptance means
 Host-recorded, not human-read. Preserve its native acknowledgement in the normal

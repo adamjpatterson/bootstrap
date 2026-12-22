@@ -19,6 +19,7 @@ is not required by the application.
 | Instance home directory | **Operator** | Traverse; no writes |
 | `runtime.toml`, `bootstrap.md`, `system.ttl`, `initial-graph.ttl` (or legacy `instructions.md`) | **Operator** | No writes |
 | `records/`, `.runtime.lock`, and `.migration.json` | **Operator** | No writes; records should be private |
+| `human-message-ids.sqlite3` | **Operator** | No access; the Host creates this ID-only reply index with mode `0600` |
 | `state/` | Worker | Read/write |
 | `work/` or configured workspace | Worker | Read/write |
 | API credential source | **Operator** | No access |
