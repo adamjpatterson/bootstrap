@@ -179,6 +179,13 @@ stale after a test or release. Replace temporary status with lasting operational
 guidance where needed; omit it otherwise. Keep version numbers only when they
 serve a concrete purpose, such as an installation pin or compatibility requirement.
 
+Keep `docs/reference.md#activity-events` aligned with emitted journal event names,
+fields, and triggers. Distinguish saved journal events from live GUI notices and
+console-only summaries.
+Build each API body through the adapter’s `prepare_request`, journal it as
+`api_request.request`, then pass that same body to `respond_request`. Do not
+reconstruct a logging-only payload or include transport credentials or headers.
+
 ## Control panel implementation
 
 The panel invokes the same CLI application entry point through an injected
@@ -304,6 +311,11 @@ filters per instance during its session, passes them into refreshed iframes, and
 accepts updates only from that iframe with the matching request ID and instance.
 Reject stale/foreign messages; do not grant the sandbox same-origin access.
 Show all, empty views, history, and SVG export must use the same visibility state.
+
+A hidden graph iframe has zero viewport dimensions. Defer fitting a new view until
+positive dimensions are observed. Retain the last usable viewport size across
+hide/show and preserve zoom and the graph point at its center on resize. Do not
+auto-fit an existing view merely because its tab became visible.
 
 ## Asynchronous browser boundaries
 

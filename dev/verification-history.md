@@ -137,3 +137,55 @@ and corrected cycle-limit help: reaching that limit stops the invocation.
 The final checkout run passed 285 Python tests; all 30 Node cases, package builds,
 and Twine checks passed. No paid calls, deployment checks, or fresh browser
 interaction checks were performed in this review.
+
+## Hidden graph viewport — 2026-12-21
+
+Reproduced the Operator’s sequence in Chrome: start from Activity, complete a
+scripted read/update/finish run, then return to Graph. The iframe reloaded on a
+saved revision while hidden and fitted to zero dimensions, leaving a tiny graph
+at the corner. A temporary instance and synthetic credentials were used; no paid
+calls or existing instance changes were made.
+
+The embedded viewer now defers fitting until visible. ResizeObserver retains the
+last usable dimensions and preserves pan/zoom and the graph point at the center
+when resizing an existing view. Hidden layout does not change sidebar preference.
+Chrome checks covered the reported sequence, repeated switches after manual pan
+and zoom, and resizing while hidden. Turtle Explorer shares the fitting code;
+the same correction and a hidden-iframe browser regression were applied there.
+
+Verification passed: 286 Bootstrap Graph Python tests, 30 Node cases, package
+builds and Twine checks; Turtle Explorer passed 25 tests with its optional Chrome
+suite enabled. No release or publication was performed.
+
+## Inspectable API requests — 2026-12-21
+
+Renamed the emitted `api_requested` event to `api_request`. The adapter builds a
+request body once; the Runtime journals it under `request` and passes that body to
+the SDK adapter. Activity summarizes model, call number, and input bytes while
+keeping the full event expandable. The event reference covers all 22 saved types,
+request body fields, and the separate GUI/console-only outputs.
+
+Mock HTTP transport verified equality between logged bodies and SDK JSON on each
+attempt, including retries, without transport headers or credentials in the body.
+Regression checks also cover copying mutable inputs, optional reasoning settings,
+tool-result continuation, concise summaries, and existing JSON/journal equality.
+Chrome exercised a temporary scripted read/update/finish run and expanded all
+three request events; the graph tab regression remained fixed. No paid calls or
+existing instance changes occurred.
+
+All 289 Python tests and 30 Node cases passed. Builds, Twine validation, event
+inventory coverage, new reference anchors, and diff formatting checks passed.
+The viewport correction and API request changes were verified independently.
+
+## Release preparation: 0.4.0 — 2026-12-21
+
+Minor version bump for the `api_request` event name and full request body. The
+release also includes deferred viewport fitting and the Activity event reference.
+All 289 tests passed against the wheel installed outside the checkout. Independent
+wheel and source-archive installations passed initialization, a scripted first run,
+request-journal checks, GUI asset checks, and server binding. No paid calls were
+made. Builds and Twine checks passed; version metadata, entry point, README,
+reference inclusion, source/asset equality, and private-file exclusion were checked.
+
+Milestone tag: `bootstrap-graph-v0.4.0`. PyPI upload is performed by the Operator;
+no upload was performed during this preparation.
