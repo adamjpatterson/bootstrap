@@ -68,7 +68,18 @@ class Handler(BaseHTTPRequestHandler):
             value = results[calls[name]]
             assert value['ok'], value
             return value['result']
-        if 'read_state' not in calls:
+        receipt = None
+        if len(inputs) == 2 and inputs[1].get('role') == 'user':
+            try:
+                receipt = json.loads(inputs[1]['content'])
+            except (KeyError, TypeError, ValueError):
+                pass
+        if isinstance(receipt, dict) and receipt.get('status') == 'saved':
+            assert receipt['type'] == 'graph_revision'
+            assert not calls and not results, 'A commit carried the old transcript forward'
+            assert __MARKER__ in inputs[0]['content']
+            name, args = 'finish_cycle', {'continue_running': False, 'summary': 'Stopped from the committed graph in fresh context.'}
+        elif 'read_state' not in calls:
             name, args = 'read_state', {}
         elif 'shell' not in calls:
             name, args = 'shell', {'command': "python - <<'WORKER_CHECK'\n" + WORKER_CHECK + '\nWORKER_CHECK'}
@@ -77,18 +88,17 @@ class Handler(BaseHTTPRequestHandler):
             name, args = 'request_message', {'message': 'Which marker should I save?'}
         elif result('request_message')['status'] != 'answered':
             name, args = 'finish_cycle', {'continue_running': False, 'summary': 'Resumed the completed unavailable request without replaying the shell.'}
+        elif 'send_message' not in calls:
+            answer = result('request_message')
+            name, args = 'send_message', {'message': 'Preparing to save: ' + answer['answer'], 'reply_to': answer['message_id']}
         elif 'update_state' not in calls:
+            result('send_message')
             answer = result('request_message')['answer']
             name, args = 'update_state', {
                 'set_turtle': '<urn:bootstrap:ContainerTrial> <urn:bootstrap:note> ' + json.dumps(answer) + ' .',
                 'add_turtle': None, 'remove_turtle': None, 'graph_turtle': None, 'reason': 'Save the human-supplied marker.'}
-        elif 'send_message' not in calls:
-            result('update_state')
-            answer = result('request_message')
-            name, args = 'send_message', {'message': 'Saved ' + answer['answer'], 'reply_to': answer['message_id']}
         else:
-            result('send_message')
-            name, args = 'finish_cycle', {'continue_running': False, 'summary': 'Container workflow completed.'}
+            raise AssertionError('The save result must not be continued in its old cycle')
         identifier = uuid.uuid4().hex
         value = {'id': 'resp_' + identifier, 'object': 'response', 'created_at': 0,
                  'status': 'completed', 'model': 'container-fixture',
@@ -103,7 +113,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 ThreadingHTTPServer(('0.0.0.0', 9000), Handler).serve_forever()
-'''.replace('__WORKER_CHECK__', repr(WORKER_CHECK))
+'''.replace('__WORKER_CHECK__', repr(WORKER_CHECK)).replace('__MARKER__', repr(MARKER))
 
 
 def docker(*args, check=True):
@@ -178,12 +188,24 @@ def run(image, browser=False, screenshot=None):
         wait_for(lambda: not api('status')['active'])
         status = api('status')
         assert status['result']['reason'] == 'model_requested_stop', status['result']
-        assert any(item.get('text') == 'Saved ' + MARKER for item in status['conversation'])
+        assert any(item.get('text') == 'Preparing to save: ' + MARKER for item in status['conversation'])
         state = api('state')
         assert MARKER in state['graph']
         revision = state['revision']
         records = api('records')
         events = api('events?record=' + quote(records[0]['path'], safe=''))
+        commits = [item for item in events if item['event'] == 'cycle_finished'
+                   and item.get('cause') == 'graph_commit']
+        assert len(commits) == 1, commits
+        assert len([item for item in events if item['event'] == 'cycle_started']) == 2
+        committed = next(item['result']['result'] for item in events
+                         if item['event'] == 'tool_result'
+                         and item.get('result', {}).get('result', {}).get('revision') == revision
+                         and item['result']['result'].get('reason') == 'Save the human-supplied marker.')
+        fresh = next(item['request']['input'] for item in events
+                     if item['event'] == 'api_request' and item['cycle'] == 2)
+        assert len(fresh) == 2 and fresh[0] == {'role': 'user', 'content': committed['graph']}
+        assert json.loads(fresh[1]['content'])['revision'] == revision
         shell = next(item['result']['result'] for item in events
                      if item['event'] == 'tool_result' and 'stdout' in item.get('result', {}).get('result', {}))
         assert json.loads(shell['stdout'])['boundary'] == 'passed'
@@ -197,11 +219,11 @@ def run(image, browser=False, screenshot=None):
                     page.on('pageerror', lambda error: errors.append(str(error)))
                     page.goto(url)
                     page.frame_locator('#graph-frame').get_by_text('Process graph', exact=False).first.wait_for()
-                    page.locator('#messages .bubble').filter(has_text='Saved ' + MARKER).wait_for()
+                    page.locator('#messages .bubble').filter(has_text='Preparing to save: ' + MARKER).wait_for()
                     if screenshot:
                         page.screenshot(path=screenshot)
                     assert not errors, errors
-        print('PASS: GUI/API initialization, real worker permissions, graph mutation, messaging, and completion')
+        print('PASS: GUI/API initialization, real worker permissions, commit-triggered fresh context, messaging, and completion')
         api('start', {})
         wait_for(lambda: api('status')['pending'])
         docker('stop', '--time', '120', host)

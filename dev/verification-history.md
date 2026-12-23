@@ -373,3 +373,14 @@ not a new behavioral trial or a repair to the old experiment.
 The delegation audit and deferred candidates are in host-bookkeeping.md. Version
 0.6.0 is set through Hatch because the native tool interface changed. The Operator
 performs publication; no GitHub Release or release ZIP was created.
+
+## 2026-12-23: 0.7.0 container protocol follow-up
+
+The optional container smoke provider still assumed update_state returned into
+the same cycle. Updated its message/save order and fresh receipt handling;
+asserted the next API input is exactly the committed graph and receipt. Real
+Docker identity checks, graph persistence, messaging, graceful restart and resume
+without shell replay pass with temporary resources and a dummy provider. The
+complete standard suite still passes 356 tests. No application change or version
+bump was needed. MAINTENANCE now calls for this diagnostic on execution-protocol
+changes even when the Dockerfile itself is unchanged.

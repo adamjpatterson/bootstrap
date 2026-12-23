@@ -439,7 +439,9 @@ only on newly created directories; never recurse, open existing worker-owned
 contents, or provision arbitrary external paths. Keep runuser resolution limited
 to trusted /usr/bin/runuser and /usr/sbin/runuser locations.
 
-After container changes, build the image and run the opt-in integration diagnostic:
+After container changes, build the image and run the opt-in integration diagnostic.
+Also run it for cycle-boundary, messaging, or resume changes when Docker is
+available; its scripted provider must follow the current tool protocol:
 
 ```bash
 docker build -t bootstrap-graph:local .
