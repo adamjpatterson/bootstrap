@@ -29,7 +29,7 @@ test('a delayed raw-to-form conversion leaves newer raw edits intact',async()=>{
 });
 test('a delayed configuration load cannot replace edits made while it was pending',async()=>{
  const source=fs.readFileSync(path.join(root,'app.js'),'utf8');let resolve;
- const nodes={'config-text':{value:'original'},purpose:{value:''}};
+ const nodes={'config-text':{value:'original'},purpose:{value:''},'graph-frame':{hasAttribute:()=>false}};
  const context=vm.createContext({$:id=>nodes[id],selected:'fixture',generation:0,configLoadTicket:0,configEditor:{version:0,load(){throw Error('must not overwrite');}},hasConfig:true,
   configurationTask:fn=>fn(),api:()=>new Promise(r=>resolve=r),notice:message=>context.message=message});
  vm.runInContext(source.slice(source.indexOf('async function loadConfig()'),source.indexOf('function selectedRecord()')),context);
@@ -103,4 +103,18 @@ test('prepared inputs replace the graph placeholder before the first active revi
  await vm.runInContext('loadConfig()',context);assert.equal(refreshes,1);
  value.ready=false;placeholder=true;
  await vm.runInContext('loadConfig()',context);assert.equal(refreshes,1);
+});
+
+test('readiness loads the starting graph even when a newer configuration draft is preserved',async()=>{
+ const value={ready:true,purpose_available:false,starting_purpose:'Goal',draft_text:'model="test"',inventory:[],revision:'ready',digest:'d'};
+ const {context,$}=purposeLoaderFixture(value);let release,refreshes=0,placeholder=true;
+ context.api=()=>new Promise(resolve=>release=resolve);
+ $('graph-frame').hasAttribute=name=>name==='srcdoc'&&placeholder;
+ context.refreshGraph=()=>{refreshes++;placeholder=false;};
+ context.configEditor.load=()=>{throw Error('Must preserve the newer draft');};
+ const pending=vm.runInContext('loadConfig()',context);
+ $('config-text').value='model="new draft"';context.configEditor.version++;
+ release(value);assert.equal(await pending,false);
+ assert.equal($('config-text').value,'model="new draft"');
+ assert.equal(context.hasConfig,true);assert.equal(refreshes,1);
 });

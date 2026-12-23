@@ -8,7 +8,8 @@ Read selectively:
 - [Host bookkeeping](host-bookkeeping.md): mechanics delegated to the Host and boundaries for future changes.
 - [Current GUI work](gui-plans.md): priorities, implemented foundation, and deferred features.
 - [GUI terminology](gui-terminology.md): shared names for interface areas.
-- [Integration review](review-2026-12-20.md): dated findings and corrections.
+- [GUI wrap-up review](review-2026-12-22.md): recent asynchronous fixes and browser checks.
+- [Earlier integration review](review-2026-12-20.md): dated findings and corrections.
 - [Verification history](verification-history.md): prior checks and their limits;
   optional reading when relevant to an investigation.
 

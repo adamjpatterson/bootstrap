@@ -326,8 +326,9 @@ and color. Visibility uses any-enabled semantics, with separate Resource/Literal
 categories. Filter nodes and incident edges, never edges merely because their
 predicate's node is hidden. Search/full facts still expose hidden resources.
 
-Filter state belongs to the view URL/history, not model state. The parent keeps
-filters per instance during its session, passes them into refreshed iframes, and
+Node text defaults to Name only; explicit URL/history choices take precedence.
+Filter and node-text state belong to the view URL/history, not model state. The parent keeps
+these preferences per instance during its session, passes them into refreshed iframes, and
 accepts updates only from that iframe with the matching request ID and instance.
 Reject stale/foreign messages; do not grant the sandbox same-origin access.
 Show all, empty views, history, and SVG export must use the same visibility state.

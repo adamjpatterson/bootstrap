@@ -69,7 +69,7 @@ header{display:block}.header-top{display:flex;flex-wrap:wrap;gap:12px;align-item
 <h3>Save and view offline</h3>
 <p>Export view as SVG saves the selected view, including nodes and labels outside the visible area after panning or zooming.</p>
 <p>This HTML file works offline without a server, CDN, or Mermaid installation. Dense graphs are often easier to explore through search and neighborhoods than as a complete static image.</p>
-</details><details id="settings" class="help settings"><summary>Display settings</summary><label for="nodeText">Node text</label><select id="nodeText"><option value="both">Name and label</option><option value="name">Name only</option><option value="label">Label only</option></select></details><label for="search"><strong>Find a resource</strong></label><input id="search" type="search" placeholder="Search labels or RDF identifiers…" autocomplete="off"><p class="muted">Search covers resource labels and identifiers, not literal values.</p><details id="searchMatches" hidden><summary>Search results</summary><p id="searchStatus" class="muted" role="status"></p><div id="results" aria-live="polite"></div></details><div id="details"><h2>Explore the graph</h2><p>Click a node or search for an entity. A selection opens its immediate neighborhood and full RDF facts.</p></div></aside></main>
+</details><details id="settings" class="help settings"><summary>Display settings</summary><label for="nodeText">Node text</label><select id="nodeText"><option value="both">Name and label</option><option value="name" selected>Name only</option><option value="label">Label only</option></select></details><label for="search"><strong>Find a resource</strong></label><input id="search" type="search" placeholder="Search labels or RDF identifiers…" autocomplete="off"><p class="muted">Search covers resource labels and identifiers, not literal values.</p><details id="searchMatches" hidden><summary>Search results</summary><p id="searchStatus" class="muted" role="status"></p><div id="results" aria-live="polite"></div></details><div id="details"><h2>Explore the graph</h2><p>Click a node or search for an entity. A selection opens its immediate neighborhood and full RDF facts.</p></div></aside></main>
 <script id="data" type="application/json">__GRAPH_DATA__</script>
 <script>
 'use strict';
@@ -78,7 +78,7 @@ const $=id=>document.getElementById(id),svg=$('graph'),viewport=$('viewport'),NS
 let hiddenTypes=new Set();
 function nodeTypes(node){return node.types?.length?node.types:[{id:node.group,label:node.kind,color:node.color}]}
 function nodeVisible(node){return nodeTypes(node).some(type=>!hiddenTypes.has(type.id))}
-function announceFilters(){if(window.parent!==window)window.parent.postMessage({type:"ttl-explorer:filters",viewerId:new URLSearchParams(location.search).get("viewer_id"),hiddenTypes:[...hiddenTypes]},"*")}
+function announceFilters(){if(window.parent!==window)window.parent.postMessage({type:"ttl-explorer:filters",viewerId:new URLSearchParams(location.search).get("viewer_id"),hiddenTypes:[...hiddenTypes],nodeText:$("nodeText").value},"*")}
 function updateLegend(){for(const button of $("legend").querySelectorAll("button[data-type]"))button.setAttribute("aria-pressed",String(!hiddenTypes.has(button.dataset.type)));$("show-all-types").disabled=!hiddenTypes.size}
 let selected=null,shown=[],shownEdges=[],positions=new Map(),transform={x:0,y:0,k:1};
 let pendingFit=true,lastViewportSize=null;
@@ -221,7 +221,7 @@ function resizeViewport(){
 window.addEventListener('resize',arrangeDetails);arrangeDetails();
 const viewportObserver=new ResizeObserver(resizeViewport);viewportObserver.observe(svg);
 const params=new URLSearchParams(location.hash.slice(1));
-const initial={mode:['overview','neighbors','resources','all'].includes(params.get('view'))?params.get('view'):'overview',nodeText:['both','name','label'].includes(params.get('text'))?params.get('text'):'both',selected:null,hiddenTypes:params.getAll('hide').filter(value=>value.length<=4096).slice(0,512).sort(),ttlExplorer:true};
+const initial={mode:['overview','neighbors','resources','all'].includes(params.get('view'))?params.get('view'):'overview',nodeText:['both','name','label'].includes(params.get('text'))?params.get('text'):'name',selected:null,hiddenTypes:params.getAll('hide').filter(value=>value.length<=4096).slice(0,512).sort(),ttlExplorer:true};
 const nodeId=Number(params.get('node'));if(params.has('node')&&Number.isInteger(nodeId)&&nodeId>=0&&nodeId<nodes.length)initial.selected=nodeId;
 history.replaceState({...initial,index:0},'',location.href);showView(initial);
 // Expose read-only counts for offline artifact validation.

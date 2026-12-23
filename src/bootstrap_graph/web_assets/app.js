@@ -7,7 +7,7 @@ let recordRows = [], activityRequest = 0, activitySignature = null, eventRows = 
 let configPending=0,configLoadTicket=0;
 let generation = 0, savedConfig = '', hasConfig = false, draftRequest = null, configInfo = null, loadedConfigRevision = '';
 const configEditor=new ConfigurationEditor(api,configControls);
-const viewerFilters=new Map();let viewerRequest='',viewerHome='';
+const viewerFilters=new Map(),viewerText=new Map();let viewerRequest='',viewerHome='';
 function configDirty(){return configEditor.formDirty || $('config-text').value!==savedConfig || Boolean(configInfo?.purpose_available && $('purpose').value);}
 function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
 async function api(path, data, home=selected) {
@@ -37,7 +37,7 @@ function refreshGraph() {
   }
   $('graph-frame').removeAttribute('srcdoc');
   const url=new URL('api/graph?viewer_id='+encodeURIComponent(viewerRequest)+'&home='+encodeURIComponent(selected),base);
-  const filters=new URLSearchParams();for(const type of viewerFilters.get(selected)||[])filters.append('hide',type);url.hash=filters.toString();
+  const filters=new URLSearchParams({text:viewerText.get(selected)||'name'});for(const type of viewerFilters.get(selected)||[])filters.append('hide',type);url.hash=filters.toString();
   $('graph-frame').src=url;
 
 }
@@ -46,6 +46,7 @@ window.addEventListener('message',event=>{
   if(viewerHome!==selected || event.source!==$('graph-frame').contentWindow || value?.type!=='ttl-explorer:filters' || value.viewerId!==viewerRequest)return;
   if(!Array.isArray(value.hiddenTypes)||value.hiddenTypes.length>512||!value.hiddenTypes.every(type=>typeof type==='string'&&type.length<=4096))return;
   viewerFilters.set(selected,[...value.hiddenTypes]);
+  if(['name','label','both'].includes(value.nodeText))viewerText.set(selected,value.nodeText);
 });
 function configControls(){
   const locked=active||configEditor.busy||configPending>0;
@@ -67,19 +68,19 @@ async function loadConfig() {
         original=$('config-text').value,purpose=$('purpose').value;
   return configurationTask(async()=>{
     const value=await api('config');if(version!==generation||ticket!==configLoadTicket)return false;
+    // Readiness is server state, independent of unsaved form edits.
+    hasConfig=value.ready;
+    if(hasConfig && $('graph-frame').hasAttribute('srcdoc'))refreshGraph();
     if(configEditor.version!==editVersion||$('config-text').value!==original||$('purpose').value!==purpose){
-      hasConfig=value.ready;notice('Configuration changed while loading. Your current draft was preserved; reload when ready.');return false;
+      notice('Configuration changed while loading. Your current draft was preserved; reload when ready.');return false;
     }
     configInfo=value;loadedConfigRevision=value.revision;configDigest=value.digest;
-    savedConfig=value.draft_text;hasConfig=value.ready;configEditor.load(value);
+    savedConfig=value.draft_text;configEditor.load(value);
     $('setup-summary').textContent=value.ready?'Inputs are ready. Save configuration changes explicitly.':'Initialize creates missing inputs. Existing files and active graph state are preserved.';
     $('input-files').replaceChildren(...value.inventory.map(item=>{const row=document.createElement('li');row.textContent=item.name+' · '+item.status;return row;}));
     if(!value.purpose_available)$('purpose').value=value.starting_purpose??'';
     $('purpose').placeholder=value.purpose_available?'What would you like this instance to investigate?':'Starting purpose unavailable';
     $('purpose-help').textContent=value.purpose_available?'Optional. Sets the purpose in the new starting graph.':value.starting_purpose!=null?'Saved in initial-graph.ttl. The model’s current purpose may differ.':'The starting purpose could not be loaded from initial-graph.ttl.';
-    // A prepared instance has no active revision until its first run. Replace
-    // the empty viewer as soon as its starting inputs become available.
-    if(value.ready && $('graph-frame').hasAttribute('srcdoc'))refreshGraph();
     return true;
   });
 }
@@ -124,9 +125,11 @@ async function records() {
 }
 async function resumeLatest() {
   if(active||configPending)return;
+  if(configDirty())throw Error('Save or reload your configuration edits before resuming.');
   const home=selected,version=generation;
   const rows=await api('records',undefined,home), latest=rows[0];
   if(home!==selected||version!==generation)throw Error('The selected instance changed; review its run controls.');
+  if(configDirty())throw Error('Save or reload your configuration edits before resuming.');
   if(!latest?.resumable)throw Error('The most recent run is not available to resume.');
   await api('start',{resume:latest.path},home);
 }

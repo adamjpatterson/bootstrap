@@ -8,7 +8,7 @@ function setup(){
  const elements=new Map();
  const $=id=>{if(!elements.has(id))elements.set(id,{value:'',hidden:false,disabled:false,textContent:'',options:[],replaceChildren(...rows){this.options=rows;},append(row){this.options.push(row);}});return elements.get(id);};
  const context=vm.createContext({$,document:{createElement:()=>({})},Date,Number,JSON,encodeURIComponent,
-  generation:0,activityRequest:0,recordRows:[],activitySignature:null,eventRows:[],active:false,hasConfig:true,configPending:0,selected:'fixture',requests:[],
+  dirty:false,configDirty:()=>context.dirty,generation:0,activityRequest:0,recordRows:[],activitySignature:null,eventRows:[],active:false,hasConfig:true,configPending:0,selected:'fixture',requests:[],
   renderEvents(){context.rendered=context.eventRows;},task:fn=>fn,
   async api(route,data){if(route==='records')return context.rows;if(route==='start'){context.requests.push(data);return {};}return context.events[decodeURIComponent(route.split('=')[1])];},rows:[],events:{}});
  vm.runInContext(source.slice(source.indexOf('function selectedRecord()'),source.indexOf('async function select(home)')),context);
@@ -44,4 +44,16 @@ test('a slow historical response cannot overwrite a newer selection or another i
  let release;const api=c.api;c.api=route=>route.includes('=a')?new Promise(resolve=>{release=resolve;}):api(route);
  const first=refresh();await new Promise(resolve=>setImmediate(resolve));$('records').value='b';await refresh();release([{event:'stale'}]);await first;assert.equal(c.rendered[0].event,'b');
  c.api=()=>new Promise(resolve=>{release=resolve;});const second=refresh();c.generation++;release([]);await second;assert.equal(c.rendered[0].event,'b');
+});
+
+test('resume requires unsaved configuration edits to be resolved',async()=>{
+ const {context:c}=setup();c.rows=[run('pause','paused',true)];c.dirty=true;
+ await assert.rejects(vm.runInContext('resumeLatest()',c),/Save or reload/);
+ assert.equal(c.requests.length,0);
+});
+test('configuration edits made while resume loads records prevent the start request',async()=>{
+ const {context:c}=setup();let release;
+ const api=c.api;c.api=(route,data)=>route==='records'?new Promise(resolve=>release=resolve):api(route,data);
+ const pending=vm.runInContext('resumeLatest()',c);c.dirty=true;release([run('pause','paused',true)]);
+ await assert.rejects(pending,/Save or reload/);assert.equal(c.requests.length,0);
 });

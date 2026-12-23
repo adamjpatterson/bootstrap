@@ -91,6 +91,16 @@ The outer page stays within the window. Message history, instance controls,
 configuration, and the activity table scroll inside their own areas. The
 Conversation composer remains at the bottom of its sidebar.
 
+### Graph display
+
+Graph views start with **Name only**. You can choose **Name and label** or
+**Label only** in Display settings. Your text choice and type filters are kept
+for each instance while the control panel is open, including when the graph updates.
+
+The graph updates after saves made during runs managed by this server. If a
+separate CLI Host changes the graph, use the graph toolbar's **Refresh** button
+to load those changes.
+
 ### Instances and configuration
 
 The sidebar shows a directory tree on the Host. Click a folder to select it;
@@ -150,7 +160,8 @@ After initialization, the disabled starting-purpose field shows the text from
 **Process graph**; this field continues to show the starting purpose.
 
 **Form** and **Edit TOML** edit the same configuration draft. Switching views does
-not save to disk. The form changes only edited values, preserving TOML comments and unchanged formatting.
+not save to disk. Save or reload your edits before starting or resuming a run.
+The form changes only edited values, preserving TOML comments and unchanged formatting.
 Invalid or unsupported TOML remains available in the editor for correction;
 a failed conversion does not discard it. **Save configuration** validates and
 saves the draft. It does not replace the starting graph or active graph state.
