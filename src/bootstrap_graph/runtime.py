@@ -1,4 +1,4 @@
-"""Bounded API execution. Only the current graph crosses cycle boundaries."""
+"""Bounded API execution with fresh graph context and revision receipts."""
 import copy
 import json
 import math
@@ -14,6 +14,18 @@ from .retries import RetryPolicy, classify, retry_after
 from .human import ask_human
 from .messaging import HumanMessageReferences, human_content, message_id, message_text, valid_id
 from .reflection import tools_for_roles, validate_reflection_roles
+
+EXECUTION_POLICY = "fresh_context_on_commit"
+
+
+def revision_receipt(state, status="saved", reason=None, save_error=False):
+    receipt = {"type": "graph_revision", "revision": state["revision"],
+               "status": status, "reason": reason or state.get("reason") or "Graph revision loaded"}
+    if save_error:
+        receipt["save_error"] = True
+    if "retention_warning" in state:
+        receipt["retention_warning"] = state["retention_warning"]
+    return receipt
 
 
 @dataclass
@@ -70,7 +82,7 @@ class Journal:
 
     def checkpoint(self, **data):
         from .worker import atomic_json
-        atomic_json(self.directory / "checkpoint.json", {**data, "state_format": 2})
+        atomic_json(self.directory / "checkpoint.json", {**data, "state_format": 2, "execution_policy": EXECUTION_POLICY})
 
 
 def load_resume(directory, executor, model, local, base_url=None):
@@ -83,6 +95,8 @@ def load_resume(directory, executor, model, local, base_url=None):
     checkpoint = json.loads((directory / "checkpoint.json").read_text(encoding="utf-8"))
     if checkpoint.get("state_format") != 2:
         raise ValueError("Legacy transcripts cannot be resumed with graph-only execution; use the old version or migrate and start fresh")
+    if checkpoint.get("execution_policy") != EXECUTION_POLICY:
+        raise ValueError("This pause uses older cycle semantics; start a fresh run from the saved graph without --resume")
     if checkpoint.get("status") != "paused":
         raise ValueError("Only a recorded pause can be resumed; inspect interrupted work first")
     if checkpoint.get("reason") not in {"cycle_call_limit", "run_call_limit", "input_size_limit",
@@ -252,8 +266,12 @@ class Runtime:
 
     def run(self, resume=None):
         if resume is not None:
+            if resume.get("execution_policy") != EXECUTION_POLICY:
+                raise ValueError("This pause uses older cycle semantics; start a fresh run without --resume")
             self.instructions = resume["instructions"]
-        self.journal.event("started", limits=asdict(self.limits), retry_policy=asdict(self.retry_policy))
+        self.journal.event("started", limits=asdict(self.limits), retry_policy=asdict(self.retry_policy),
+                           execution_policy=EXECUTION_POLICY)
+        commit_receipt = None
         for cycle in range(1, self.limits.max_cycles + 1):
             state = self.executor.call("read_state")
             if resume is not None and cycle == 1:
@@ -271,6 +289,13 @@ class Runtime:
             else:
                 # Completed cycles discard history. A paused cycle keeps it until completion.
                 messages = [{"role": "user", "content": state["graph"]}]
+                if commit_receipt is None and state.get("parent") is not None:
+                    commit_receipt = revision_receipt(state, status="loaded")
+                if commit_receipt is not None:
+                    if commit_receipt["revision"] != state["revision"]:
+                        raise ValueError("Saved graph changed before fresh-context bootstrap; start a fresh run")
+                    messages.append({"role": "user", "content": json.dumps(commit_receipt, ensure_ascii=False)})
+                    commit_receipt = None
                 self.journal.event("cycle_started", cycle=cycle, revision=state["revision"],
                                    graph=state["graph"])
             # Track snapshots supplied in context, not the newest state on disk.
@@ -352,6 +377,7 @@ class Runtime:
                 if not calls:
                     return self.pause("response_without_finish_cycle", cycle, messages)
                 finished = None
+                uncertain_save = False
                 reflections = []
                 for tool in calls:
                     name = tool["name"]
@@ -379,6 +405,13 @@ class Runtime:
                                 result = {**result, "locations": {**result.get("locations", {}),
                                     "instance_home": self.instance_home,
                                     "records_directory": str(self.journal.directory.absolute())}}
+                            if name == "update_state" or (name == "read_state" and result["revision"] != request_revision):
+                                state = result
+                                commit_receipt = revision_receipt(state,
+                                    status="saved" if name == "update_state" else "reloaded",
+                                    reason=args.get("reason"))
+                                finished = {"summary": commit_receipt["reason"], "continue_running": True,
+                                            "cause": "graph_commit" if name == "update_state" else "graph_changed"}
                         elif name == "send_message":
                             result = self.send_message(args, cycle, tool["call_id"])
                         elif name == "request_message":
@@ -395,10 +428,14 @@ class Runtime:
                                 raise ValueError("Reflection role is not allowed by the Operator")
                             if any(call["name"] == "finish_cycle" for call in calls):
                                 raise ValueError("reflect cannot be combined with finish_cycle in one response")
+                            if any(call["name"] == "update_state" for call in calls):
+                                raise ValueError("reflect cannot be combined with update_state in one response")
                             reflections.append((tool["call_id"], {"role": role, "content": prompt}))
                             result = {"status": "queued", "role": role,
                                       "source_call_id": tool["call_id"], "authored_by": "model"}
                         elif name == "finish_cycle":
+                            if any(call["name"] == "update_state" for call in calls):
+                                raise ValueError("finish_cycle cannot be combined with update_state in one response")
                             if type(args.get("continue_running")) is not bool:
                                 raise ValueError("continue_running must be boolean")
                             # Validate the actual saved state before discarding this transcript.
@@ -410,12 +447,28 @@ class Runtime:
                         payload = {"ok": True, "result": result}
                     except Exception as error:
                         payload = {"ok": False, "error": str(error)}
+                        if name == "update_state" and finished is None:
+                            # A worker can fail after the atomic pointer switch. Never
+                            # continue from the old graph when commit acknowledgement is lost.
+                            try:
+                                observed = self.executor.call("read_state")
+                            except Exception:
+                                uncertain_save = True
+                                finished = {"summary": "Graph save outcome could not be established"}
+                            else:
+                                if observed["revision"] != request_revision:
+                                    state = observed
+                                    commit_receipt = revision_receipt(state, status="reloaded", save_error=True)
+                                    finished = {"summary": "Reload changed graph after a save error",
+                                                "continue_running": True, "cause": "graph_changed"}
                     messages.append({"type": "function_call_output", "call_id": tool["call_id"],
                                      "output": json.dumps(payload, ensure_ascii=False)})
                     self.journal.event("tool_result", cycle=cycle, call_id=tool["call_id"], result=payload,
                                        duration_seconds=max(0, self.clock() - tool_started))
                     self.checkpoint(status="after_tool", cycle=cycle, calls=self.calls,
                                             messages=messages, instructions=self.instructions)
+                if uncertain_save:
+                    return self.pause("uncertain_graph_commit", cycle, messages)
                 # Resolve every native tool call before adding self-authored messages.
                 # The original calls, results, and reasoning items stay in the transcript.
                 for source_call_id, message in reflections:
@@ -427,7 +480,10 @@ class Runtime:
                                             messages=messages, instructions=self.instructions)
                 if finished is not None:
                     self.journal.event("cycle_finished", cycle=cycle, revision=state["revision"],
-                                       summary=finished["summary"], continue_running=finished["continue_running"])
+                                       summary=finished["summary"], continue_running=finished["continue_running"],
+                                       cause=finished.get("cause", "finish_cycle"))
+                    self.checkpoint(status="between_cycles", cycle=cycle, calls=self.calls,
+                                    messages=[], instructions=self.instructions)
                     if not finished["continue_running"]:
                         self.journal.event("stopped", reason="model_requested_stop", calls=self.calls)
                         return {"status": "stopped", "reason": "model_requested_stop",

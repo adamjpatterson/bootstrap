@@ -35,7 +35,7 @@ class ProgressTests(unittest.TestCase):
         message = {'type':'reasoning','encrypted_content':'PRIVATE_REASONING_SENTINEL','summary':[]}
         responses = [
             response(message, tool('update_state', {'graph_turtle':'RETAINED_GRAPH_SENTINEL','reason':'Retain the finding'})),
-            response(finish()), response(finish(False)),
+            response(finish(False)),
         ]
         requests = []
         with tempfile.TemporaryDirectory() as temp:

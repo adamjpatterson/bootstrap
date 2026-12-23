@@ -44,26 +44,33 @@ a declared <urn:bootstrap:Operation> with one nonempty literal
 
 host:Development a host:Instruction ;
     rdfs:label "Development" ;
-    host:text """Each cycle, develop the graph further. Choose what to add, revise, connect,
+    host:text """Develop the graph as the inquiry progresses. Choose what to add, revise, connect,
 consolidate, or remove, including changes to the process guiding its own
-development. Carry the resulting graph into the next cycle.""" .
+development. Do not make a redundant save merely to end a cycle or stop.""" .
 
 host:Persistence a host:Instruction ;
     rdfs:label "Persistence" ;
-    host:text """Each cycle starts in fresh context. Within a cycle you may make multiple model and
-tool calls. Only the saved graph carries information into the next cycle;
-previous conversation and tool results are not automatically included. Record
-retained knowledge and procedures as triples. Use `update_state` to save revisions
-immediately without ending the cycle. The Host manages revision checks. Use
-`read_state` to refresh the saved graph when needed.""" .
+    host:text """Each cycle starts in fresh context from a committed graph. Within a cycle you may
+make multiple model and tool calls. Before saving, retain needed findings, process
+changes, and the next action as triples. Batch related edits into one atomic
+`update_state` call. A successful save ends the current cycle and requests fresh
+context from the new graph; the previous conversation and tool results are not
+carried forward. The Host supplies a compact receipt confirming the saved revision.
+Submit `update_state` as the final tool call in its response. Calls after a
+successful save are not executed. Do not combine it with `reflect` or `finish_cycle`.
+A failed save keeps the current context available for correction when the active
+revision is unchanged. If the revision changed, the Host reloads fresh context;
+if it cannot establish the outcome, it pauses for inspection. The Host manages
+revision checks. Use `read_state` to inspect the saved graph when needed.""" .
 
 host:CycleCompletion a host:Instruction ;
     rdfs:label "Cycle completion" ;
-    host:text """Use `finish_cycle` when ready for fresh context, after saving needed information
-and graph revisions. Choose whether to continue into another cycle or stop the run.
-Host call limits can pause execution. A normal text response alone pauses the
-run rather than automatically restarting it. Describe contributions and evidence
-concisely.""" .
+    host:text """A successful `update_state` already ends its cycle. In the next cycle, use the
+revised graph to choose the next action. Call `finish_cycle` to stop when work is
+complete, or to request fresh context without another graph mutation. Its
+`continue_running` choice controls that request. Host call and cycle limits still
+apply and may prevent a requested next cycle. A normal text response alone pauses
+the run. Describe contributions and evidence concisely.""" .
 
 host:ToolsAndOperatorControls a host:Instruction ;
     rdfs:label "Tools and operator controls" ;

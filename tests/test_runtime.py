@@ -74,13 +74,15 @@ class RuntimeTests(unittest.TestCase):
                    "content": [{"type": "output_text", "text": "temporary account"}]}
         result, model, events, _ = self.run_script([
             response(reasoning, message, tool('shell', {"command": "inspect"})),
-            response(update), response(finish()), response(finish(False)),
+            response(update), response(finish(False)),
         ], limits=Limits(max_cycles=2, min_call_interval=0))
         self.assertEqual(result['cycles'], 2)
         self.assertIn(reasoning, model.requests[1])
         self.assertIn(message, model.requests[1])
         self.assertIn('TRANSIENT_TOOL_RESULT', json.dumps(model.requests[1]))
-        self.assertEqual(model.requests[-1], [{'role': 'user', 'content': 'new graph'}])
+        self.assertEqual(model.requests[-1][0], {'role': 'user', 'content': 'new graph'})
+        self.assertEqual(json.loads(model.requests[-1][1]['content'])['type'], 'graph_revision')
+        self.assertEqual(len(model.requests[-1]), 2)
         self.assertEqual(result['reason'], 'model_requested_stop')
 
     def test_multiple_tools_do_not_restart_until_finish(self):

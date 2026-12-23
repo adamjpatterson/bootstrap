@@ -52,7 +52,7 @@ class HostRevisionTests(unittest.TestCase):
         model = Model()
         journal = Journal(self.root/log)
         runtime = Runtime(model, self.executor, 'fixed', journal,
-                          limits or Limits(max_cycles=1, min_call_interval=0), emit=lambda _: None,
+                          limits or Limits(max_cycles=3, min_call_interval=0), emit=lambda _: None,
                           retry_policy=retry_policy)
         result = runtime.run(resume=resume)
         events = [json.loads(line) for line in journal.path.read_text().splitlines()]
@@ -87,20 +87,21 @@ class HostRevisionTests(unittest.TestCase):
         self.assertEqual(len(rejected), 1)
         self.assertIn('Revision conflict', rejected[0]['result']['error'])
 
-    def test_failed_writes_do_not_refresh_but_explicit_read_allows_retry(self):
+    def test_conflict_reloads_changed_state_only_in_fresh_context(self):
         external = {}
         def before(index):
             if index == 1:
                 external.update(self.external_change())
-        outputs = [response(edit('stale1', 'one')), response(edit('stale2', 'two')),
-                   response(tool('read_state', {}, 'refresh')), response(edit('fresh', 'three')),
-                   response(finish(False))]
-        _, _, _, events = self.play(outputs, before)
+        _, model, _, events = self.play([
+            response(edit('stale', 'one')), response(edit('fresh', 'two')),
+            response(finish(False))], before)
         saved = self.executor.call('read_state')
         self.assertEqual(saved['parent'], external['revision'])
-        self.assertIn((URIRef('urn:fresh'), URIRef('urn:value'), Literal('retained')), parse_graph(saved['graph']))
+        self.assertTrue(any(parse_graph(model.requests[1][0]['content']).triples((URIRef('urn:external'),None,None))))
+        self.assertFalse(any(item.get('type')=='function_call' for item in model.requests[1]))
+        self.assertTrue(json.loads(model.requests[1][1]['content'])['save_error'])
         self.assertFalse(any(str(subject).startswith('urn:stale') for subject in parse_graph(saved['graph']).subjects()))
-        self.assertEqual(sum(e['event'] == 'tool_result' and not e['result']['ok'] for e in events), 2)
+        self.assertEqual(sum(e['event']=='tool_result' and not e['result']['ok'] for e in events),1)
 
     def test_two_edits_from_one_response_use_the_same_snapshot(self):
         _, _, _, events = self.play([
@@ -132,8 +133,8 @@ class HostRevisionTests(unittest.TestCase):
 
     def test_paused_save_resumes_with_matching_snapshot_without_copying_id(self):
         result, _, journal, _ = self.play([response(edit('before_pause'))],
-            limits=Limits(max_cycles=1, max_calls_per_cycle=1, min_call_interval=0))
-        self.assertEqual(result['reason'], 'cycle_call_limit')
+            limits=Limits(max_cycles=2, max_calls=1, max_calls_per_cycle=1, min_call_interval=0))
+        self.assertEqual(result['reason'], 'run_call_limit')
         saved = self.executor.call('read_state')
         resume = json.loads((journal.directory/'checkpoint.json').read_text())
         resume.update(saved_state=saved, source=str(journal.directory))
@@ -159,11 +160,10 @@ class HostRevisionTests(unittest.TestCase):
 
     def test_fresh_cycle_binds_its_own_initial_snapshot(self):
         result, _, _, _ = self.play([
-            response(edit('cycle_one')), response(finish(True)),
-            response(edit('cycle_two')), response(finish(False)),
-        ], limits=Limits(max_cycles=2, min_call_interval=0))
+            response(edit('cycle_one')), response(edit('cycle_two')), response(finish(False)),
+        ], limits=Limits(max_cycles=3, min_call_interval=0))
         final = self.executor.call('read_state')
-        self.assertEqual(result['cycles'], 2)
+        self.assertEqual(result['cycles'], 3)
         self.assertNotEqual(final['parent'], self.initial['revision'])
         for label in ['cycle_one', 'cycle_two']:
             self.assertIn((URIRef('urn:' + label), URIRef('urn:value'), Literal('retained')),
@@ -199,8 +199,7 @@ class HostRevisionTests(unittest.TestCase):
             return original_call(action, args, **kwargs)
         with patch.object(self.executor, 'call', side_effect=lose_first_result):
             _, _, _, events = self.play([
-                response(edit('uncertain')), response(edit('unseen')),
-                response(tool('read_state', {}, 'refresh')), response(edit('reviewed')),
+                response(edit('uncertain'), edit('unseen', 'late')), response(edit('reviewed')),
                 response(finish(False)),
             ])
         final = self.executor.call('read_state')

@@ -26,7 +26,7 @@ class LocationTests(unittest.TestCase):
             root=Path(temp)
             home=root/'instance'
             home.mkdir()
-            (home/'runtime.toml').write_text('model="test-model"\n[limits]\nmin_call_interval=0\n')
+            (home/'runtime.toml').write_text('model="test-model"\n[limits]\nmax_cycles=2\nmin_call_interval=0\n')
             class Model(RequestModel):
                 requests=[]
                 def respond(self,instructions,messages,tools,max_output_tokens):
@@ -53,7 +53,10 @@ class LocationTests(unittest.TestCase):
                  patch('sys.stdout',stdout),patch('sys.stderr',io.StringIO()):
                 self.assertEqual(main(args),0)
             final=json.loads(stdout.getvalue())
-            states=[json.loads(model.requests[i][-1]['output'])['result'] for i in (1,2)]
+            events=[json.loads(line) for line in (Path(final['records'])/'events.jsonl').read_text().splitlines()]
+            states=[e['result']['result'] for e in events if e['event']=='tool_result' and e.get('call_id') in ('read','update')]
+            self.assertEqual(len(states),2)
+            self.assertEqual(json.loads(model.requests[2][1]['content'])['revision'],states[1]['revision'])
             for state in states:
                 locations=state['locations']
                 self.assertEqual(set(locations),{'graph_path','workspace','instance_home','records_directory'})

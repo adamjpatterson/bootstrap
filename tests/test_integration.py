@@ -39,7 +39,7 @@ class IntegrationTests(unittest.TestCase):
                                 'graph_turtle': process_graph('urn:New', '<urn:New> <urn:retained> "fixture observation" .'), 'reason': 'mechanics test'}
                     else:
                         name = 'finish_cycle'
-                        args = {'summary': 'mechanics checked', 'continue_running': index == 2}
+                        args = {'summary': 'mechanics checked', 'continue_running': False}
                     return {'status': 'completed', 'output': [{'type': 'function_call',
                         'name': name, 'call_id': f'call{index}', 'arguments': json.dumps(args)}]}
             model = Model()
@@ -47,7 +47,7 @@ class IntegrationTests(unittest.TestCase):
                               Limits(max_cycles=2, min_call_interval=0), emit=lambda t: None)
             result = runtime.run()
             self.assertEqual(result['cycles'], 2)
-            self.assertEqual(len(model.requests[-1]), 1)
+            self.assertEqual(len(model.requests[-1]), 2)
             self.assertIn('fixture observation', model.requests[-1][0]['content'])
             self.assertEqual(model.requests[-1][0]['content'], executor.call('read_state')['graph'])
             active = folder/'state/current'

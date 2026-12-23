@@ -187,10 +187,11 @@ class MessagingTests(unittest.TestCase):
         model=ScriptedModel([response(send('Continuing after a save')),
             response(tool('update_state',{'expected_revision':'r0','graph_turtle':'saved next action',
                 'add_turtle':None,'remove_turtle':None,'reason':'Continue from graph'},'save')),
-            response(finish(True)),response(tool('shell',{'command':'next action'},'next')),response(finish(False))])
+            response(tool('shell',{'command':'next action'},'next')),response(finish(False))])
         runtime,_,executor,_=self.run_model(model,limits=Limits(max_cycles=2,min_call_interval=0))
         self.assertEqual(runtime.run()['reason'],'model_requested_stop')
-        self.assertEqual(model.requests[3],[{'role':'user','content':'saved next action'}])
+        self.assertEqual(model.requests[2][0],{'role':'user','content':'saved next action'})
+        self.assertEqual(json.loads(model.requests[2][1]['content'])['type'],'graph_revision')
         self.assertEqual(executor.shell_calls,1)
 
     def test_invalid_message_payloads_do_not_create_receipts(self):

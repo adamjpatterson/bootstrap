@@ -37,7 +37,14 @@ class HostGraphTests(unittest.TestCase):
                              '`request_message`\nrequests human input and returns an answer, timeout, or unavailable status.\n'
                              '`send_message` communicates without waiting or ending the cycle.')
                     for value in expected}
-        self.assertEqual(actual, expected)
+        changed = ('Each cycle', 'Develop the graph', 'Use `finish_cycle`',
+                   'A successful `update_state`')
+        self.assertEqual({v for v in actual if not v.startswith(changed)},
+                         {v for v in expected if not v.startswith(changed)})
+        persistence = str(graph.value(HOST.Persistence, HOST.text))
+        self.assertIn('one atomic', persistence)
+        self.assertIn('successful save ends the current cycle', persistence)
+        self.assertIn('previous conversation and tool results are not', persistence)
         self.assertEqual(compile_host_graph(text), bootstrap_text() + text)
         self.assertEqual(graph.value(HOST.Bootstrap, HOST.process), PROCESS)
 
@@ -126,7 +133,7 @@ class HostGraphCLITests(unittest.TestCase):
         return code, output.getvalue()
 
     def test_local_host_template_and_saved_instance_take_precedence(self):
-        text = SYSTEM.read_text().replace('Each cycle, develop', 'For this inquiry, develop')
+        text = SYSTEM.read_text().replace('Develop the graph as the inquiry progresses.', 'Develop the graph for this inquiry.')
         (self.root/'system.ttl').write_text(text)
         (self.root/'instructions.md').write_text('unused local legacy')
         code, output = self.invoke('init')
@@ -211,12 +218,12 @@ class HostGraphCLITests(unittest.TestCase):
                 'add_turtle': '@prefix q: <urn:bootstrap:> . q:Process q:entryPoint q:Reconsider . '
                               'q:Reconsider a q:Operation ; q:procedure "Reconsider the current direction." ; q:next q:Orient .',
                 'graph_turtle': None, 'reason': 'Choose another process entry'})),
-            response(finish(True)), response(finish(False)),
+            response(finish(False)),
         ])
         code, output = self.invoke('run', model=model)
         self.assertEqual(code, 0, output)
         fresh = model.requests[-1]
-        self.assertEqual(len(fresh), 1)
+        self.assertEqual(len(fresh), 2)
         graph = Graph().parse(data=fresh[0]['content'], format='turtle')
         self.assertEqual(graph.value(URIRef(q+'Process'), URIRef(q+'entryPoint')), URIRef(q+'Reconsider'))
         self.assertTrue(all(text == captured[0] for text in captured))
@@ -240,11 +247,11 @@ class HostGraphCLITests(unittest.TestCase):
             response(tool('update_state', {'expected_revision':state['revision'],
                 'add_turtle':'<urn:bootstrap:host:Persistence> <urn:bootstrap:host:text> "FORGED_HOST_SENTINEL" .',
                 'remove_turtle':None, 'graph_turtle':None, 'reason':'boundary fixture'})),
-            response(finish(True)), response(finish(False)),
+            response(finish(False)),
         ])
         code, output = self.invoke('run', model=model)
         self.assertEqual(code, 0, output)
-        self.assertEqual(len(calls[-1][1]), 1)
+        self.assertEqual(len(calls[-1][1]), 2)
         self.assertEqual(calls[-1][1][0]['role'], 'user')
         self.assertIn('FORGED_HOST_SENTINEL', calls[-1][1][0]['content'])
         self.assertTrue(all(instructions == expected for instructions, _, _ in calls))
@@ -259,7 +266,7 @@ class HostGraphCLITests(unittest.TestCase):
         records = Path(json.loads(output.splitlines()[-1])['records'])
         original = json.loads((records/'checkpoint.json').read_text())['instructions']
         changed = self.root/'changed.ttl'
-        changed.write_text(SYSTEM.read_text().replace('Each cycle, develop', 'For this inquiry, develop'))
+        changed.write_text(SYSTEM.read_text().replace('Develop the graph as the inquiry progresses.', 'Develop the graph for this inquiry.'))
         self.assertEqual(self.invoke('adopt-system-graph', '--system-graph', str(changed))[0], 0)
         received = []
 

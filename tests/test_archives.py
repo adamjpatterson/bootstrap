@@ -216,7 +216,8 @@ class ArchiveCLITests(unittest.TestCase):
         before = json.loads((self.home/'state/current/metadata.json').read_text())
         code, updated_run, _ = self.invoke(response(tool('update_state', {
             'expected_revision': before['revision'], 'reason': 'new invocation'})))
-        self.assertEqual(code, 2)
+        self.assertEqual(code, 0)
+        self.assertEqual(updated_run['reason'], 'cycle_limit')
         saved = json.loads((self.home/'state/current/metadata.json').read_text())
         self.assertEqual(saved['parent'], before['revision'])
         self.assertEqual(saved['invocation_id'], Path(updated_run['records']).name)

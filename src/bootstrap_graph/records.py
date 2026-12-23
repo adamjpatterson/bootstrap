@@ -43,8 +43,10 @@ def list_records(directory, instance_home=None, limit=0):
         status = metadata.get("status", "unknown")
         if status not in ("running", "paused", "stopped", "interrupted", "error"):
             status = "unknown"
+        checkpoint = _object(folder / "checkpoint.json")
         result.append({"path": str(folder), "name": folder.name,
-                       "resumable": _object(folder / "checkpoint.json").get("status") == "paused",
+                       "resumable": (checkpoint.get("status") == "paused"
+                                     and checkpoint.get("reason") != "uncertain_graph_commit"),
                        "created_at": created, "status": status})
         if limit and len(result) >= limit:
             break

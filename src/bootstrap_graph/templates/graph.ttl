@@ -29,15 +29,16 @@ q:Finish a q:Operation ;
     q:procedure "Call finish_cycle. Choose whether another fresh cycle would be useful or the run should stop." .
 
 q:Orient a q:Operation ;
-    q:next q:Act ;
-    q:procedure "Read the current purpose, retained findings, and continuation. Choose a concrete contribution using that information, the current process, and available resources. If human input would help select or clarify the work, choose asking the human as the next action." ;
+    q:next q:Act,
+        q:Finish ;
+    q:procedure "Read the current purpose, retained findings, and continuation. Choose a concrete contribution using that information, the current process, and available resources. If the retained work is complete and no further contribution is needed, choose Finish to stop. Otherwise choose Act; if human input would help select or clarify the work, choose asking the human as the next action." ;
     q:uses q:Continuation,
         q:Purpose .
 
 q:Preserve a q:Operation ;
     q:next q:Act,
         q:Finish ;
-    q:procedure "Identify consequential findings, pending work, and useful process revisions to retain. Choose Act to perform any needed save or check, including resolving failed or conflicting writes. Once the required information is saved and checked, choose Act for further work or Finish when done. A successful save does not by itself require another revision." ;
+    q:procedure "Identify consequential findings, pending work, and useful process revisions to retain. Prepare all related graph edits together, including the next action or completion status. Choose Act for any needed checks, then for one update_state call. A successful save starts fresh context; do not expect to continue in this cycle. If the saved graph already contains what is needed, choose Act for further work or Finish when done." ;
     q:records q:Continuation .
 
 q:Purpose a q:State ;
@@ -46,7 +47,7 @@ q:Purpose a q:State ;
 
 q:Act a q:Operation ;
     q:next q:Reflect ;
-    q:procedure "Call one tool for the next action. Treat reads, saves, and checks as actions. After receiving its result, proceed to Reflect before choosing another action." .
+    q:procedure "Call one tool for the next action. Treat reads, saves, and checks as actions. A successful update_state ends this cycle and starts fresh context from the new graph. For results that leave the active revision unchanged, including a failed save, proceed to Reflect before choosing another action." .
 
 q:Reflect a q:Operation ;
     q:next q:Act,
