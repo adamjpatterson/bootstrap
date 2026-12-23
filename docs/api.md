@@ -207,3 +207,20 @@ capacity returns 503. `graph` instead renders errors as HTML for its iframe.
 A successful HTTP response can still be followed by a failed or paused Host run;
 check its result and saved events. Do not automatically retry `start` or other
 mutations after an uncertain response; inspect status first.
+
+## Graph-save cycle boundaries
+
+A successful native `update_state` ends the current cycle. Its `tool_result`
+records the committed state; `cycle_finished` has `cause: "graph_commit"` and
+`continue_running: true`. A changed revision detected by a read or save-error
+recovery uses `cause: "graph_changed"`. Explicit completion uses
+`cause: "finish_cycle"`. Following tool calls from that ended response are
+recorded as errors without executing them.
+
+When limits permit, the next `cycle_started` loads the saved graph in fresh
+context. A compact `graph_revision` JSON receipt identifies the revision and its
+save/load status; earlier conversation and tool results are omitted. A failed
+save keeps its context when state is unchanged. An unverifiable save pauses with
+`uncertain_graph_commit` and is not an automatic-resume candidate. Checkpoints
+carry an `execution_policy` marker so a pause made under older cycle semantics
+cannot silently resume under the new policy.

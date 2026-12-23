@@ -5,6 +5,8 @@ Agent-maintained notes for development. Operator documentation lives in
 
 Read selectively:
 
+- [Fresh-context commits](fresh-context-commits.md): graph-save cycle boundaries and verification scope.
+
 - [Host bookkeeping](host-bookkeeping.md): mechanics delegated to the Host and boundaries for future changes.
 - [Current GUI work](gui-plans.md): priorities, implemented foundation, and deferred features.
 - [GUI terminology](gui-terminology.md): shared names for interface areas.

@@ -59,36 +59,41 @@ The Control Panel GUI lets you explore an instance’s graph, follow its activit
 
 **[Instance](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#instance-files)**: one **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**, its saved revisions, **System instructions**, and associated files and execution records. Each instance has its own directory.
 
-**[Cycle](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#host-execution-cycle)**: starts when the **Host** supplies fresh context containing the **System instructions**, tool definitions and **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**. It ends when the model calls `finish_cycle` and can include several API requests and tool calls.
+**[Cycle](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#host-execution-cycle)**: starts when the **Host** supplies fresh context containing the **System instructions**, tool definitions and **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**. It ends when the model saves a graph revision or calls `finish_cycle`, and can include several API requests and tool calls.
 
 ## How it works
 
 The graph contains nodes that define operations and nodes that store state. Guided by the **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-bootstrap-instructions)**, the model enters the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** at `host:Bootstrap`, which leads to the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)’s** entry point, initially `q:Orient`.
 
-The **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** is mutable. Changes to the graph allow the model to shape its next cycle. The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** starts each new cycle with fresh context containing the saved **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**, alongside fixed **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#system-and-process-instructions)** and tool [definitions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools). The preceding conversation and tool results are omitted from subsequent cycles.
+The **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** is mutable. Changes to the graph allow the model to shape its next cycle. The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** starts each new cycle with fresh context containing the saved **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**, alongside fixed **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#system-and-process-instructions)** and tool [definitions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools). A successful graph save ends the current cycle and requests fresh context from the updated graph. The preceding conversation and tool results are omitted; a small receipt identifies the saved revision.
 
 ### Process instructions
 
-<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/workflow-white-framed-760x880.svg" alt="Initial graph workflow" align="right" width="380" height="440">
+<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/workflow-commit-boundary-760x830.svg" alt="Initial graph workflow" align="right" width="380" height="415">
 
 The model’s **[Process instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-instructions)** are encoded in the editable **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** and guide the model’s workflow. The diagram shows the system bootstrap leading into the _initial_ editable workflow. You can set the initial goal using the GUI Configuration panel or the `init --purpose` CLI argument. Either method sets the goal on the `q:Purpose` node in the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**. The model may revise its goal.
 
 At the beginning of each cycle, the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** supplies the **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#system-and-process-instructions)**, tool definitions, and saved **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**. The **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)** direct the model to enter the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** at `host:Bootstrap`. That **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** connects to the model-editable **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** through `q:Process q:entryPoint`. Initially the editable entry is `q:Orient`; the model can change that target along with its procedures.
 
-`q:Orient` chooses work using the state in `q:Continuation` and `q:Purpose`.
-`q:Act` calls a chosen [tool](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools). The model then enters `q:Reflect` and calls the `reflect` tool with a self-authored prompt to reassess the result and steer its next action.
-The **Host** sends the prompt to the model under an allowed message role, keeping the
-original `reflect` call and the tool’s acknowledgement in context. This lets the
-model recognize the prompt as its own. The next response chooses another
-`q:Act` or proceeds to `q:Preserve`. `q:Preserve` identifies what needs to be retained
-and returns to `q:Act` for any saves or checks, so their results also pass through
-`q:Reflect`. Once that work is complete, it chooses further action or `q:Finish`. Several action–reflection
-passes can occur within one cycle. The graph procedures remain editable;
-the **Host** does not enforce their execution path.
+`q:Orient` chooses work using `q:Continuation` and `q:Purpose`, or chooses
+`q:Finish` when the retained work is complete. `q:Act` calls a chosen
+[tool](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#tools).
+After ordinary tool results, the model enters `q:Reflect` and calls `reflect`
+with its own prompt to reassess the result and steer its next action. The
+**Host** keeps that call and its acknowledgement in context, then supplies the
+prompt under an allowed message role so the model can recognize it as its own.
 
-When ready, it proceeds to `q:Finish` and calls `finish_cycle`. The dashed arrow
-shows the **Host** starting another cycle when continuation is requested and limits
-permit; it is not a relationship in the graph.
+`q:Preserve` identifies findings, process changes, and the next action to retain.
+The model prepares related graph edits together and returns to `q:Act` to save
+one atomic revision with `update_state`. **A successful save ends the cycle.**
+The **Host** then loads the revised **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** into fresh context when
+limits permit. The model can continue from its saved next action or stop if the
+work is complete. A failed save keeps the current context available for correction
+when the saved graph is unchanged.
+
+The model can also call `finish_cycle` to stop or request fresh context without
+saving another revision. The dashed arrows show **Host** restarts; they are not
+relationships in the graph.
 
 **NB** The workflow is a sequence of instructions represented in the graph; these instructions are not enforced by the **Host**. The model's actions will depend on its interpretation of each operation.
 

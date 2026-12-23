@@ -89,7 +89,7 @@ def save(svg, name):
 def workflow():
     svg = canvas(760, 800, 'Starting graph workflow',
         'host:Bootstrap in the System graph enters q:Orient in the Process graph, followed by q:Act, q:Reflect, q:Preserve, and q:Finish. '
-        'Reflect chooses another Act or Preserve; Preserve can return to Act or finish. A dashed Host restart returns Finish to host:Bootstrap in fresh context.',
+        'Reflect chooses another Act or Preserve; Preserve can return to Act or finish. Successful saves and requested continuation restart through the Host in fresh context.',
         background=False)
     element(svg, 'rect', x=110, y=280, width=340, height=370, rx=8,
             fill='#f8fafc', stroke='#cbd5e1', stroke_width=2)
@@ -100,16 +100,21 @@ def workflow():
     arrow(svg, [(410,592),(435,592),(435,372),(410,372)])
     arrow(svg, [(300,514),(300,560)])
     arrow(svg, [(300,624),(300,690)])
-    arrow(svg, [(410,722),(535,722),(535,72),(410,72)], dashed=True)
+    arrow(svg, [(190,202),(85,202),(85,722),(190,722)])
+    arrow(svg, [(410,372),(495,372),(495,72),(410,72)], dashed=True)
+    arrow(svg, [(410,722),(550,722),(550,72),(410,72)], dashed=True)
     text(svg, 280, 310, 'Tool use and graph revision', size=19, background='#f8fafc')
     for label, y in [('host:Bootstrap',40),('q:Orient',170),('q:Act',340),('q:Reflect',450),('q:Preserve',560),('q:Finish',690)]:
         node(svg,190,y,220,64,label)
     text(svg,300,138,'Process entry',size=17,background='#ffffff')
     text(svg,210,427,'More work',size=18)
     text(svg,300,660,'Ready to finish',size=19,background='#ffffff')
-    text(svg,645,388,['New cycle', 'fresh context'],size=20,color=BLUE)
-    frame(svg, (100, 30, 630, 735))
-    save(svg,'workflow-white-framed.svg')
+    text(svg,635,315,['Successful save', 'fresh context'],size=18,color=BLUE)
+    text(svg,635,650,['Continue', 'fresh context'],size=18,color=BLUE)
+    text(svg,85,165,['Work', 'complete'],size=17)
+
+    frame(svg, (60, 30, 670, 735))
+    save(svg,'workflow-commit-boundary.svg')
 
 
 def system_instructions():
@@ -145,7 +150,7 @@ def runtime():
     svg = canvas(1040, 1000, 'Host and Model execution cycle',
         'The Host builds fresh context from the saved Process graph, system instructions, '
         'and tools. The Model interprets the graph and exchanges tool calls and results '
-        'with the Host. update_state saves revisions. finish_cycle asks the Host to stop '
+        'with the Host. A successful update_state saves a revision and ends the cycle. finish_cycle asks the Host to stop '
         'or continue when limits permit. A dashed return starts a fresh cycle.')
     host_fill, model_fill = '#f2f6fc', '#f7f4fc'
     violet, teal = '#7257a3', '#197b79'
@@ -177,7 +182,7 @@ def runtime():
     arrow(svg, [(440,375),(600,375)])
     # update_state is one possible effect of a tool request, not every action.
     arrow(svg, [(275,403),(275,495)])
-    arrow(svg, [(150,550),(90,550),(90,236),(110,236)])
+    arrow(svg, [(400,550),(460,550),(460,705),(425,705)])
     arrow(svg, [(770,403),(770,515)])
     arrow(svg, [(610,554),(520,554),(520,705),(425,705)])
     arrow(svg, [(275,765),(275,805)])
@@ -185,7 +190,7 @@ def runtime():
     arrow(svg, [(125,705),(32,705),(32,183),(275,183),(275,195)], dashed=True)
 
     card(110,195,330,82,'Build fresh context',
-         'Saved graph + instructions + tools', BLUE)
+         'Graph + receipt + instructions + tools', BLUE)
     card(110,285,330,118,'Handle tool request',
          ['Worker tools · human input', 'or self-authored prompts'], BLUE)
     card(600,285,340,118,'Interpret Process graph',
@@ -208,9 +213,9 @@ def runtime():
 
     label(525,216,'Fresh context',size=15,color=INK)
     label(520,299,'Tool call',size=15,color=violet)
-    label(520,357,'Result',size=15,color=teal)
+    label(520,357,'Other results',size=15,color=teal)
     label(350,450,'update_state',size=16,color=teal)
-    label(115,470,'Read',size=14,color=INK)
+    label(410,630,'Save ends cycle',size=14,color=INK)
     label(855,459,'When ready',size=15,color=INK)
     label(85,732,'Continue',size=14,color=BLUE)
     label(315,785,'Stop',size=14,color=INK)
@@ -220,7 +225,7 @@ def runtime():
     label(520,920,'The dashed path starts a new Host cycle from the saved graph.',
           size=16,color=INK)
     label(520,947,'It is not a relationship in the Process graph.',size=16,color=INK)
-    save(svg,'runtime-host-model.svg')
+    save(svg,'runtime-commit-boundary.svg')
 
 
 if __name__ == '__main__':

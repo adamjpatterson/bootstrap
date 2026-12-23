@@ -306,7 +306,7 @@ its in-memory observations; it is not a saved journal field or a graph revision.
 | `started` | The execution loop is beginning, including when resuming | `limits`, `retry_policy` |
 | `cycle_started` | A fresh cycle receives the saved graph without the preceding cycle's conversation | `cycle`, `revision`, `graph` |
 | `cycle_resumed` | An eligible paused conversation is restored | `cycle`, `revision`, `graph`, `source`, `previous_cycle`, `previous_calls` |
-| `cycle_finished` | The model successfully called `finish_cycle`; the saved graph was checked before ending the cycle | `cycle`, `revision`, `summary`, `continue_running` |
+| `cycle_finished` | A graph save or observed revision change ended the cycle, or `finish_cycle` was accepted | `cycle`, `revision`, `summary`, `continue_running`, `cause` (`graph_commit`, `graph_changed`, or `finish_cycle`) |
 | `paused` | The cycle has unfinished work and execution is pausing | `reason`, `cycle`, `calls`, `total_tokens` |
 | `stopped` | The invocation ended because the model chose to stop or the completed-cycle limit was reached | `reason`, `calls` |
 | `interrupted` | The Host caught a keyboard interruption during execution | No additional fields beyond `event` and `time` |
@@ -1243,8 +1243,30 @@ switches the `current` link to that revision in one step. The previous revision
 stays active until the new one is ready. Older revisions are kept according to
 the [retention setting](#revision-retention).
 
-Saving does not end the cycle or replace its current conversation. The next fresh
-cycle receives the latest saved graph.
+A successful save ends the current cycle and requests fresh context from the
+committed graph. Batch related edits in one call and include needed findings and
+the next action. Send `update_state` as the final tool call in its response;
+later calls are recorded as errors without being executed. Do not combine it
+with `reflect` or `finish_cycle`.
+
+The full save result remains in the execution journal. The next cycle receives
+the updated graph and a compact receipt instead of the old conversation. The
+receipt is a user-message JSON object with `type: "graph_revision"`, `revision`,
+`status`, and `reason`. Status is `saved` for an acknowledged save, `loaded` for
+a committed revision loaded at a later start, or `reloaded` when a changed
+revision was detected. A cleanup warning is included as `retention_warning`
+when available; `save_error: true` identifies recovery after a failed acknowledgement.
+These fields describe the loaded revision, not additional task history.
+
+A failed save stays in the current context if the active revision is unchanged.
+The Host checks the saved state after an error. If the revision changed despite
+the error, it starts fresh context from the verified state. If it cannot establish
+the outcome, it pauses with `uncertain_graph_commit`; inspect the saved graph
+before starting fresh rather than resuming that transcript.
+
+Call and cycle limits still apply. A save can succeed even when the allowance
+prevents another model call. Ending a run after saving therefore normally takes
+a fresh cycle in which the model calls `finish_cycle` with `continue_running: false`.
 
 If the saved graph has changed since the snapshot supplied to the model, the
 worker rejects the save. The Host does not silently apply the edit to that newer
@@ -1459,7 +1481,7 @@ The model can save information from it in the graph or a workspace file.
 
 Missing/extra arguments, blank or non-string prompts, and roles outside the
 **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**'s allowlist return errors without inserting a message. Do not combine
-`reflect` with `finish_cycle` in one response: that reflection is rejected rather
+`reflect` with `update_state` or `finish_cycle` in one response: that reflection is rejected rather
 than being silently discarded at the cycle boundary.
 
 `events.jsonl` contains the original request, tool acknowledgement, and a
@@ -1509,15 +1531,17 @@ not a returned field; the final run status is reported separately by the CLI.
 
 The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** rereads and validates the saved graph before accepting completion.
 If that check fails, the tool returns an error and the cycle stays unfinished.
-The model needs to save any graph changes with `update_state` before finishing.
+A successful `update_state` already ends its cycle. Use `finish_cycle` in a later
+cycle when the saved graph says the work is complete, or request fresh context
+without another mutation. Do not combine the two tools in one response.
 The summary is recorded in the log, but is not added to the graph or supplied to
 the next cycle automatically.
 
 With `continue_running: true`, the **Host** starts another cycle from the latest saved
 graph if the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**'s limits permit. With `false`, it stops. Tools
 following an accepted `finish_cycle` in the same model response are not executed.
-A normal text response without this tool pauses the run instead of completing a
-cycle. See [completed and paused cycles](#completed-and-paused-cycles).
+A normal text response without a successful save or this tool pauses the run
+instead of completing a cycle. See [completed and paused cycles](#completed-and-paused-cycles).
 
 ### Shared state result
 
@@ -1575,9 +1599,11 @@ A failed tool call returns `ok: false` with an error description:
 | `result` | object | When `ok` is `true` | The tool-specific fields documented in each tool section |
 | `error` | string | When `ok` is `false` | Description of the failure |
 
-An error is returned to the model so it can decide what to do next. A tool failure
-alone does not end the cycle. Arguments, results, and errors are recorded in the
-invocation's `events.jsonl`.
+Ordinary tool errors return to the model so it can decide what to do next.
+A save error requires checking the active revision: unchanged state allows
+correction in the same context, changed state starts fresh context, and an unknown
+outcome pauses the run for inspection. Arguments, results, and errors are recorded
+in the invocation's `events.jsonl`.
 
 ## Execution behavior
 
@@ -1602,7 +1628,7 @@ Existing legacy instruction files remain supported until explicit adoption.
 You can read the current **Process graph** at `<state-dir>/current/graph.ttl`.
 The `current` directory is a symbolic link to a saved revision containing the
 graph and its metadata. When `update_state` saves a new revision, it switches
-that link only after the new revision is ready; the cycle continues.
+that link only after the new revision is ready; the successful save ends the cycle.
 
 RDFLib reads and writes patched graphs, so their formatting and triple order may
 change. A complete replacement can keep the supplied Turtle layout. The saved
@@ -1613,16 +1639,20 @@ base declaration keeps relative RDF links anchored to the original source.
 The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** supplies instructions, native tool schemas, and the current Process
 graph. Within the cycle, model responses, tool calls, and results accumulate.
 A reflection request adds its self-authored role message to that conversation.
-When `finish_cycle` requests continuation and limits permit, the next cycle
-receives fresh context containing the saved graph rather than the old transcript.
+A successful `update_state` ends the cycle and requests fresh context from the
+new graph. A `read_state` that discovers a different revision also restarts from
+that revision. `finish_cycle` can request a restart without a save, or stop.
+The next cycle receives the saved graph and, for a committed revision, a compact
+revision receipt rather than the old transcript. Limits may prevent the restart.
 
-![Execution cycle](images/runtime-host-model-1040x1000.svg)
+![Execution cycle](images/runtime-commit-boundary-1040x1000.svg)
 
 The dashed arrow is a **Host** restart, not an edge in the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**. The model
 interprets the graph's procedures; the **Host** does not enforce their traversal.
 The starting `Act → Reflect` loop can lead to another action or preservation;
 Preserve identifies what to retain and returns to Act for any saves or checks,
-so their results pass through Reflect too. It can finish once that work is complete.
+and ordinary results pass through Reflect. A successful save instead requests a
+fresh cycle, whose entry operation can continue the retained work or choose Finish.
 Saved instances retain their own procedures
 when application defaults change.
 
@@ -1799,12 +1829,13 @@ logging. The run continues until it completes, pauses, or is interrupted.
 A control-panel pause uses the reason `operator_stop` and supports explicit resume
 when the saved conversation and state pass the normal checks.
 
-A **completed cycle** ends with `finish_cycle`. If another cycle follows, its
+A **completed cycle** ends with a successful graph save, an observed revision
+change, or an accepted `finish_cycle` call. If another cycle follows, its
 context contains the saved graph, without the preceding conversation or
 tool results. The prior transcript remains on disk as a record.
 
 A **paused cycle** has unfinished work. A call limit, oversized input, API error,
-incomplete response, or ordinary response without `finish_cycle` can cause a pause.
+incomplete response, or ordinary response without a save or `finish_cycle` can cause a pause.
 A normal run starts fresh from saved graph state; it does not resume that transcript.
 
 You can continue a supported pause by supplying that run's records path with
@@ -1825,7 +1856,8 @@ Each invocation has a new call and cycle allowance. If `max_input_bytes` caused
 the pause, you may need to increase it before resuming, within the model's context
 capacity. If the checkpoint contains unfinished tool calls, or the run was
 interrupted or returned an incomplete response, you need to inspect it first;
-those cases cannot be resumed automatically.
+those cases cannot be resumed automatically. Pauses recorded under older cycle
+semantics also require a fresh start from the saved graph.
 
 | Final reason | Meaning |
 | --- | --- |
@@ -1836,7 +1868,8 @@ those cases cannot be resumed automatically.
 | `input_size_limit` | The next request would exceed the configured input-size limit |
 | `api_error` | The API call failed without an eligible retry, or exhausted its retries |
 | `incomplete_response` | The API returned a response that did not complete |
-| `response_without_finish_cycle` | The model returned without a cycle-completion call |
+| `response_without_finish_cycle` | The model returned without saving or calling `finish_cycle` |
+| `uncertain_graph_commit` | The save outcome could not be verified; inspect the active state and start fresh |
 
 The command's exit status tells you how it ended:
 

@@ -1,0 +1,116 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 1000" width="1040" height="1000" role="img" aria-labelledby="title description">
+  <title id="title">Host and Model execution cycle</title>
+  <desc id="description">The Host builds fresh context from the saved Process graph, system instructions, and tools. The Model interprets the graph and exchanges tool calls and results with the Host. A successful update_state saves a revision and ends the cycle. finish_cycle asks the Host to stop or continue when limits permit. A dashed return starts a fresh cycle.</desc>
+  <rect width="1040" height="1000" fill="#ffffff" rx="8" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" />
+    </marker>
+    <marker id="restart" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563a6" />
+    </marker>
+  </defs>
+  <text x="520" y="35" fill="#2563a6" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" dominant-baseline="middle" font-weight="600">
+    <tspan x="520" y="35.0">EXECUTION CYCLE</tspan>
+  </text>
+  <text x="520" y="75" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="29" text-anchor="middle" dominant-baseline="middle" font-weight="600">
+    <tspan x="520" y="75.0">Fresh context. Persistent graph.</tspan>
+  </text>
+  <rect x="60" y="122" width="420" height="742" rx="18" fill="#f2f6fc" stroke="#dce3ed" stroke-width="1" />
+  <text x="270" y="153" fill="#2563a6" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="middle" dominant-baseline="middle" font-weight="600">
+    <tspan x="270" y="153.0">Host</tspan>
+  </text>
+  <line x1="80" y1="174" x2="460" y2="174" stroke="#dce3ed" stroke-width="1" />
+  <rect x="560" y="122" width="420" height="742" rx="18" fill="#f7f4fc" stroke="#dce3ed" stroke-width="1" />
+  <text x="770" y="153" fill="#7257a3" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="middle" dominant-baseline="middle" font-weight="600">
+    <tspan x="770" y="153.0">Model</tspan>
+  </text>
+  <line x1="580" y1="174" x2="960" y2="174" stroke="#dce3ed" stroke-width="1" />
+  <polyline points="440,236 770,236 770,285" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="600,315 440,315" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="440,375 600,375" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="275,403 275,495" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="400,550 460,550 460,705 425,705" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="770,403 770,515" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="610,554 520,554 520,705 425,705" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="275,765 275,805" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="125,705 32,705 32,183 275,183 275,195" fill="none" stroke="#2563a6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#restart)" stroke-dasharray="7 6" />
+  <rect x="110" y="195" width="330" height="82" rx="13" fill="#ffffff" stroke="#2563a6" stroke-width="1.5" />
+  <text x="275.0" y="222.88" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="middle" dominant-baseline="middle" font-weight="600">
+    <tspan x="275.0" y="222.88">Build fresh context</tspan>
+  </text>
+  <text x="275.0" y="252.4" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="275.0" y="252.4">Graph + receipt + instructions + tools</tspan>
+  </text>
+  <rect x="110" y="285" width="330" height="118" rx="13" fill="#ffffff" stroke="#2563a6" stroke-width="1.5" />
+  <text x="275.0" y="325.12" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="middle" dominant-baseline="middle" font-weight="600">
+    <tspan x="275.0" y="325.12">Handle tool request</tspan>
+  </text>
+  <text x="275.0" y="367.6" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="275.0" y="358.3">Worker tools · human input</tspan>
+    <tspan x="275.0" y="376.90000000000003">or self-authored prompts</tspan>
+  </text>
+  <rect x="600" y="285" width="340" height="118" rx="13" fill="#ffffff" stroke="#7257a3" stroke-width="1.5" />
+  <text x="770.0" y="325.12" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="middle" dominant-baseline="middle" font-weight="600">
+    <tspan x="770.0" y="325.12">Interpret Process graph</tspan>
+  </text>
+  <text x="770.0" y="367.6" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="770.0" y="367.6">Choose the next action</tspan>
+  </text>
+  <rect x="610" y="515" width="330" height="78" rx="13" fill="#ffffff" stroke="#7257a3" stroke-width="1.5" />
+  <text x="775.0" y="541.52" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="middle" dominant-baseline="middle" font-weight="600">
+    <tspan x="775.0" y="541.52">finish_cycle</tspan>
+  </text>
+  <text x="775.0" y="569.6" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="775.0" y="569.6">Request continuation or stop</tspan>
+  </text>
+  <rect x="150" y="495" width="250" height="104" rx="13" fill="#e6f5f2" stroke="#197b79" stroke-width="1.6" />
+  <text x="275" y="555" fill="#145e5c" font-family="Arial, Helvetica, sans-serif" font-size="20" text-anchor="middle" dominant-baseline="middle" font-weight="600">
+    <tspan x="275" y="542.6">Saved</tspan>
+    <tspan x="275" y="567.4">Process graph</tspan>
+  </text>
+  <text x="275" y="616" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="275" y="616.0">Model-editable · worker-owned</tspan>
+  </text>
+  <polygon points="275,645 425,705 275,765 125,705" fill="#ffffff" stroke="#2563a6" stroke-width="1.5" />
+  <text x="275" y="705" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="17" text-anchor="middle" dominant-baseline="middle" font-weight="600">
+    <tspan x="275" y="694.46">Continue requested</tspan>
+    <tspan x="275" y="715.5400000000001">and limits permit?</tspan>
+  </text>
+  <rect x="195" y="805" width="160" height="40" rx="20" fill="#25364f" />
+  <text x="275" y="825" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="18" text-anchor="middle" dominant-baseline="middle" font-weight="600">
+    <tspan x="275" y="825.0">Stop run</tspan>
+  </text>
+  <text x="525" y="216" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="525" y="216.0">Fresh context</tspan>
+  </text>
+  <text x="520" y="299" fill="#7257a3" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="520" y="299.0">Tool call</tspan>
+  </text>
+  <text x="520" y="357" fill="#197b79" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="520" y="357.0">Other results</tspan>
+  </text>
+  <text x="350" y="450" fill="#197b79" font-family="Arial, Helvetica, sans-serif" font-size="16" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="350" y="450.0">update_state</tspan>
+  </text>
+  <text x="410" y="630" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="410" y="630.0">Save ends cycle</tspan>
+  </text>
+  <text x="855" y="459" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="855" y="459.0">When ready</tspan>
+  </text>
+  <text x="85" y="732" fill="#2563a6" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="85" y="732.0">Continue</tspan>
+  </text>
+  <text x="315" y="785" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="315" y="785.0">Stop</tspan>
+  </text>
+  <rect x="60" y="890" width="920" height="82" rx="12" fill="#f6f8fb" />
+  <text x="520" y="920" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="16" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="520" y="920.0">The dashed path starts a new Host cycle from the saved graph.</tspan>
+  </text>
+  <text x="520" y="947" fill="#475569" font-family="Arial, Helvetica, sans-serif" font-size="16" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="520" y="947.0">It is not a relationship in the Process graph.</tspan>
+  </text>
+</svg>

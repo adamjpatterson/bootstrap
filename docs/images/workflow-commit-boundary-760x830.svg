@@ -1,0 +1,77 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 10 710 775" width="760" height="830" role="img" aria-labelledby="title description">
+  <title id="title">Starting graph workflow</title>
+  <desc id="description">host:Bootstrap in the System graph enters q:Orient in the Process graph, followed by q:Act, q:Reflect, q:Preserve, and q:Finish. Reflect chooses another Act or Preserve; Preserve can return to Act or finish. Successful saves and requested continuation restart through the Host in fresh context.</desc>
+  <rect x="40" y="10" width="710" height="775" fill="#ffffff" />
+  <rect x="42" y="12" width="706" height="771" rx="12" fill="none" stroke="#cbd5e1" stroke-width="2" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" />
+    </marker>
+    <marker id="restart" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563a6" />
+    </marker>
+  </defs>
+  <rect x="110" y="280" width="340" height="370" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+  <polyline points="300,104 300,170" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="300,234 300,340" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="300,404 300,450" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="190,482 145,482 145,372 190,372" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="410,592 435,592 435,372 410,372" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="300,514 300,560" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="300,624 300,690" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="190,202 85,202 85,722 190,722" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" />
+  <polyline points="410,372 495,372 495,72 410,72" fill="none" stroke="#2563a6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#restart)" stroke-dasharray="7 6" />
+  <polyline points="410,722 550,722 550,72 410,72" fill="none" stroke="#2563a6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#restart)" stroke-dasharray="7 6" />
+  <rect x="118.1" y="294.22" width="323.8" height="31.56" fill="#f8fafc" />
+  <text x="280" y="310" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="280" y="310.0">Tool use and graph revision</tspan>
+  </text>
+  <rect x="190" y="40" width="220" height="64" rx="6" fill="#edf5ff" stroke="#32658a" stroke-width="2" />
+  <text x="300.0" y="72.0" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="300.0" y="72.0">host:Bootstrap</tspan>
+  </text>
+  <rect x="190" y="170" width="220" height="64" rx="6" fill="#edf5ff" stroke="#32658a" stroke-width="2" />
+  <text x="300.0" y="202.0" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="300.0" y="202.0">q:Orient</tspan>
+  </text>
+  <rect x="190" y="340" width="220" height="64" rx="6" fill="#edf5ff" stroke="#32658a" stroke-width="2" />
+  <text x="300.0" y="372.0" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="300.0" y="372.0">q:Act</tspan>
+  </text>
+  <rect x="190" y="450" width="220" height="64" rx="6" fill="#edf5ff" stroke="#32658a" stroke-width="2" />
+  <text x="300.0" y="482.0" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="300.0" y="482.0">q:Reflect</tspan>
+  </text>
+  <rect x="190" y="560" width="220" height="64" rx="6" fill="#edf5ff" stroke="#32658a" stroke-width="2" />
+  <text x="300.0" y="592.0" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="300.0" y="592.0">q:Preserve</tspan>
+  </text>
+  <rect x="190" y="690" width="220" height="64" rx="6" fill="#edf5ff" stroke="#32658a" stroke-width="2" />
+  <text x="300.0" y="722.0" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="300.0" y="722.0">q:Finish</tspan>
+  </text>
+  <rect x="225.7" y="123.46000000000001" width="148.6" height="29.08" fill="#ffffff" />
+  <text x="300" y="138" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="17" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="300" y="138.0">Process entry</tspan>
+  </text>
+  <text x="210" y="427" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="18" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="210" y="427.0">More work</tspan>
+  </text>
+  <rect x="206.5" y="644.22" width="187.0" height="31.56" fill="#ffffff" />
+  <text x="300" y="660" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="300" y="660.0">Ready to finish</tspan>
+  </text>
+  <text x="635" y="315" fill="#2563a6" font-family="Arial, Helvetica, sans-serif" font-size="18" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="635" y="303.84">Successful save</tspan>
+    <tspan x="635" y="326.15999999999997">fresh context</tspan>
+  </text>
+  <text x="635" y="650" fill="#2563a6" font-family="Arial, Helvetica, sans-serif" font-size="18" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="635" y="638.84">Continue</tspan>
+    <tspan x="635" y="661.1600000000001">fresh context</tspan>
+  </text>
+  <text x="85" y="165" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="17" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="85" y="154.46">Work</tspan>
+    <tspan x="85" y="175.54000000000002">complete</tspan>
+  </text>
+</svg>

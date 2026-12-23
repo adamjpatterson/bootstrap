@@ -124,6 +124,13 @@ message; native tools are separate schemas. Never promote worker statements to
 Host authority based on their IRIs. Legacy Markdown instructions remain supported;
 explicit adoption must preserve existing state and records.
 
+A successful native update_state ends the cycle immediately. Complete the old
+response's tool outputs, but do not execute trailing calls or carry that transcript
+forward. Fresh context receives the graph and a compact revision receipt. A failed
+save may continue only after confirming the active revision is unchanged; reload
+changed state fresh, or pause without automatic resume if the outcome is unknown.
+Budget limits cannot reactivate the old transcript. Gate resume by execution policy.
+
 Fresh cycles receive saved graph state without the previous transcript. Explicit
 resume restores an eligible paused transcript using its original instructions;
 verify model, resolved API endpoint, execution identity, revision, and graph before
@@ -137,7 +144,7 @@ recompute them after relocation, not in persistent graph content.
 `reflect` queues a model-authored message through the normal request loop. Retain
 its originating native call and matched output, complete all tool outputs before
 appending role messages, and preserve prompt order. Reject reflection combined
-with `finish_cycle`. Expose Operator-allowed roles in the schema and validate them
+with `update_state` or `finish_cycle`. Expose Operator-allowed roles in the schema and validate them
 again in the handler. Preserve queued prompts on pause, discard them at fresh-cycle
 boundaries. Higher-priority roles do not change physical credential or call controls.
 
