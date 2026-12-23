@@ -74,7 +74,12 @@ async function loadConfig() {
     savedConfig=value.draft_text;hasConfig=value.ready;configEditor.load(value);
     $('setup-summary').textContent=value.ready?'Inputs are ready. Save configuration changes explicitly.':'Initialize creates missing inputs. Existing files and active graph state are preserved.';
     $('input-files').replaceChildren(...value.inventory.map(item=>{const row=document.createElement('li');row.textContent=item.name+' · '+item.status;return row;}));
-    $('purpose-help').textContent=value.purpose_available?'Optional. Sets the purpose in the new starting graph.':'The starting graph or active state already exists. Configuration edits do not replace its purpose.';
+    if(!value.purpose_available)$('purpose').value=value.starting_purpose??'';
+    $('purpose').placeholder=value.purpose_available?'What would you like this instance to investigate?':'Starting purpose unavailable';
+    $('purpose-help').textContent=value.purpose_available?'Optional. Sets the purpose in the new starting graph.':value.starting_purpose!=null?'Saved in initial-graph.ttl. The model’s current purpose may differ.':'The starting purpose could not be loaded from initial-graph.ttl.';
+    // A prepared instance has no active revision until its first run. Replace
+    // the empty viewer as soon as its starting inputs become available.
+    if(value.ready && $('graph-frame').hasAttribute('srcdoc'))refreshGraph();
     return true;
   });
 }
@@ -234,7 +239,7 @@ async function applySnapshot(value) {
     if(appliedGeneration!==generation||value.home!==selected)return;
     active=value.active;
     $('status').textContent=active?(value.pending?'Waiting for you':value.stopping?'Pausing…':'Running'):value.result?`${value.result.status} · ${value.result.reason}`:value.exit_code?'Host stopped · see Activity':'Idle';$('status').dataset.active=active;
-    $('instance-title').textContent=selected?selected.split('/').filter(Boolean).pop() || selected:'No instance selected';$('instance-path').textContent=selected||'';
+    $('instance-title').textContent=selected?selected.split('/').filter(Boolean).pop() || selected:'No instance selected';$('instance-path').textContent=selected?'Current: '+selected:'';$('instance-path').title=selected||'';
     $('workspace-instance').textContent=$('instance-title').textContent;$('workspace-instance').title=selected||'';
     $('conversation-target').textContent=$('instance-title').textContent;
     const recent=recentInstances(value.homes,selected);
@@ -362,7 +367,7 @@ const directoryTree=new BootstrapDirectoryTree.DirectoryTree($('directory-tree')
   path=>{
     $('tree-selection').textContent=path?'Selected: '+path:'Select a folder.';
     $('tree-selection').title=path||'';
-    $('tree-root-path').textContent=directoryTree.root?.path||'';
+    $('tree-root-path').textContent=directoryTree.root?.path?'Root: '+directoryTree.root.path:'';
     $('tree-root-path').title=directoryTree.root?.path||'';
     configControls();
   },treeStorage);

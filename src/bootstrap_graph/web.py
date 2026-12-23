@@ -16,12 +16,16 @@ from importlib.resources import files
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs, unquote
 
+from rdflib import Literal, URIRef
+from rdflib.namespace import RDFS
+
 from .cli import absolute, atomic_write, instance_lock, main, validate_configuration, prepare_inputs, reject_pending_migration
 from .configuration import FIELDS, preview
 from .defaults import runtime_text
 from .executor import Executor
 from .interaction import Interaction
 from .viewer import render
+from .worker import parse_graph
 
 
 def digest(text):
@@ -189,7 +193,12 @@ class Panel:
         result = {'text': text, 'draft_text': draft, 'digest': digest(text), 'exists': path.is_file(),
                   'fields': FIELDS, 'inventory': inventory, 'ready': ready,
                   'purpose_available': not active and not (self.home/'initial-graph.ttl').exists() and not (self.home/'initial-graph.ttl').is_symlink()}
-        result['revision'] = digest(text + json.dumps(inventory) + str(active))
+        try:
+            seed = (self.home/'initial-graph.ttl').stat()
+            seed_stamp = (seed.st_dev, seed.st_ino, seed.st_size, seed.st_mtime_ns, seed.st_ctime_ns)
+        except OSError:
+            seed_stamp = None
+        result['revision'] = digest(text + json.dumps(inventory) + str(active) + str(seed_stamp))
         try:
             result['values'] = preview(draft)['values']
         except (ValueError, TypeError, AttributeError) as error:
@@ -197,6 +206,25 @@ class Panel:
             result['ready'] = False
             result['form_error'] = str(error)
         return result
+
+    def starting_purpose(self, config_text):
+        """Read the seed's purpose without substituting the model's current goal."""
+        seed = self.home/'initial-graph.ttl'
+        if not seed.is_file():
+            return None
+        try:
+            executor = self.configured_executor(tomllib.loads(config_text))
+            # Prepared inputs belong to the Operator, as in initialize_state.
+            source = executor.call('read_graph_input',
+                                   graph_text=seed.read_text(encoding='utf-8'),
+                                   base_iri=seed.absolute().as_uri())
+            graph = parse_graph(source['graph'], base=source.get('base_iri'))
+            purposes = list(graph.objects(URIRef('urn:bootstrap:Purpose'), RDFS.comment))
+        except (OSError, ValueError, TypeError, RuntimeError, SyntaxError):
+            return None  # Metadata must not prevent configuration repair.
+        if len(purposes) == 1 and isinstance(purposes[0], Literal) and str(purposes[0]).strip():
+            return str(purposes[0])
+        return None
 
     def save_configuration(self, text, expected):
         self.require_home()
@@ -450,7 +478,9 @@ class Handler(BaseHTTPRequestHandler):
             elif route == 'api/config':
                 with self.server.panel.lock:
                     self.check_instance()
-                    self.send(self.server.panel.configuration())
+                    configuration = self.server.panel.configuration()
+                    configuration['starting_purpose'] = self.server.panel.starting_purpose(configuration['draft_text'])
+                    self.send(configuration)
             elif route == 'api/state':
                 with self.server.panel.lock:
                     self.check_instance()

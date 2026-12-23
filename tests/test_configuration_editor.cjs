@@ -64,3 +64,43 @@ test('browser HTTP commands keep their intended instance in an encoded header',a
  context.selected='/other';await vm.runInContext("api('config',{},'/original')",context);
  assert.equal(sent.headers['X-Bootstrap-Instance'],encodeURIComponent('/original'));
 });
+
+function purposeLoaderFixture(value,purpose=''){
+ const source=fs.readFileSync(path.join(root,'app.js'),'utf8');
+ const nodes=new Map();const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',replaceChildren(){},hasAttribute(){return false;}});return nodes.get(id);};
+ $('config-text').value='model="test"';$('purpose').value=purpose;
+ const context=vm.createContext({$: $,selected:'fixture',generation:0,configLoadTicket:0,configEditor:{version:0,formDirty:false,load(){}},
+  configInfo:null,loadedConfigRevision:'',configDigest:'',savedConfig:'',hasConfig:false,
+  configurationTask:fn=>fn(),api:async()=>value,notice(){},document:{createElement:()=>({})}});
+ vm.runInContext(source.slice(source.indexOf('async function loadConfig()'),source.indexOf('function selectedRecord()')),context);
+ vm.runInContext(source.slice(source.indexOf('function configDirty()'),source.indexOf('function notice(')),context);
+ return {context,$};
+}
+test('configuration displays the original purpose without making the read-only value a draft',async()=>{
+ const purpose='Starting "purpose"\nCafé <script>literal</script>';
+ const {context,$}=purposeLoaderFixture({ready:true,purpose_available:false,starting_purpose:purpose,draft_text:'model="test"',inventory:[],revision:'r',digest:'d'});
+ assert.equal(await vm.runInContext('loadConfig()',context),true);
+ assert.equal($('purpose').value,purpose);assert.equal(vm.runInContext('configDirty()',context),false);
+ assert.match($('purpose-help').textContent,/current purpose may differ/);
+});
+test('configuration preserves a new purpose draft and clears unavailable original text',async()=>{
+ const value={ready:false,purpose_available:true,starting_purpose:null,draft_text:'model="test"',inventory:[],revision:'r',digest:'d'};
+ const {context,$}=purposeLoaderFixture(value,'Unsaved purpose');
+ await vm.runInContext('loadConfig()',context);assert.equal($('purpose').value,'Unsaved purpose');
+ assert.equal(vm.runInContext('configDirty()',context),true);
+ value.purpose_available=false;await vm.runInContext('loadConfig()',context);
+ assert.equal($('purpose').value,'');assert.equal($('purpose').placeholder,'Starting purpose unavailable');
+});
+
+test('prepared inputs replace the graph placeholder before the first active revision',async()=>{
+ const value={ready:true,purpose_available:false,starting_purpose:'Goal',draft_text:'model="test"',inventory:[],revision:'r',digest:'d'};
+ const {context,$}=purposeLoaderFixture(value);let placeholder=true,refreshes=0;
+ $('graph-frame').hasAttribute=name=>name==='srcdoc'&&placeholder;
+ context.refreshGraph=()=>{refreshes++;placeholder=false;};
+ await vm.runInContext('loadConfig()',context);
+ assert.equal(refreshes,1);
+ // Loading configuration again must preserve the existing graph camera.
+ await vm.runInContext('loadConfig()',context);assert.equal(refreshes,1);
+ value.ready=false;placeholder=true;
+ await vm.runInContext('loadConfig()',context);assert.equal(refreshes,1);
+});

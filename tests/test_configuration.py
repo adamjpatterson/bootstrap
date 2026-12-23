@@ -116,6 +116,72 @@ class ConfigurationHTTPTests(unittest.TestCase):
         self.assertEqual((self.panel.home/'initial-graph.ttl').read_bytes(),before)
         self.assertEqual(executor.call('read_state')['revision'],saved['revision'])
 
+    def test_starting_purpose_remains_original_when_current_goal_changes(self):
+        original = 'Investigate "quoted" ideas.\nKeep café and <script>literal</script> text.'
+        self.assertIsNone(self.configuration()['starting_purpose'])
+        self.post('init', {'purpose': original})
+        self.assertEqual(self.configuration()['starting_purpose'], original)
+        executor = self.panel.executor()
+        saved = executor.call('initialize', graph_path=str(self.panel.home/'initial-graph.ttl'))
+        executor.call('update_state', {'expected_revision': saved['revision'],
+            'set_turtle': '<urn:bootstrap:Purpose> <http://www.w3.org/2000/01/rdf-schema#comment> "Evolved goal" .',
+            'reason': 'Revise the current goal'})
+        self.assertEqual(self.configuration()['starting_purpose'], original)
+        (self.panel.home/'initial-graph.ttl').unlink()
+        value = self.configuration()
+        self.assertIsNone(value['starting_purpose'])
+        self.assertFalse(value['purpose_available'])
+        self.assertTrue(value['ready'])
+
+    def test_unusable_seed_purpose_does_not_block_configuration(self):
+        self.post('init', {'purpose': 'Original'})
+        seed = self.panel.home/'initial-graph.ttl'
+        valid = seed.read_text()
+        for text in ('not valid Turtle', valid + '\n<urn:bootstrap:Purpose> <http://www.w3.org/2000/01/rdf-schema#comment> "Ambiguous second purpose" .'):
+            with self.subTest(text=text):
+                seed.write_text(text)
+                value = self.configuration()
+                self.assertIsNone(value['starting_purpose'])
+                self.assertIsNotNone(value['values'])
+        seed.write_text(valid)
+        seed.chmod(0)
+        try:
+            self.assertIsNone(self.configuration()['starting_purpose'])
+        finally:
+            seed.chmod(0o600)
+
+    def test_operator_seed_text_is_passed_to_worker_for_validation(self):
+        from unittest.mock import patch
+        self.post('init', {'purpose': 'Operator-owned starting goal'})
+        executor = self.panel.configured_executor({})
+        original_call = executor.call
+        requests = []
+        def call(operation, **arguments):
+            requests.append((operation, arguments))
+            return original_call(operation, **arguments)
+        with patch.object(self.panel, 'configured_executor', return_value=executor), patch.object(executor, 'call', side_effect=call):
+            self.assertEqual(self.configuration()['starting_purpose'], 'Operator-owned starting goal')
+        self.assertEqual(requests[0][0], 'read_graph_input')
+        self.assertIn('graph_text', requests[0][1])
+        self.assertNotIn('graph_path', requests[0][1])
+        with patch.object(self.panel, 'configured_executor', side_effect=AssertionError('Status must not launch a worker')):
+            self.assertTrue(self.panel.snapshot()['inputs_ready'])
+
+    def test_seed_edits_refresh_display_revision_without_changing_config_digest(self):
+        from rdflib import Graph, Literal, URIRef
+        from rdflib.namespace import RDFS
+        self.post('init', {'purpose': 'Original'})
+        before = self.configuration()
+        seed = self.panel.home/'initial-graph.ttl'
+        graph = Graph().parse(seed)
+        graph.set((URIRef('urn:bootstrap:Purpose'), RDFS.comment, Literal('A revised starting purpose in the seed')))
+        seed.write_text(graph.serialize(format='turtle'))
+        after = self.configuration()
+        self.assertEqual(after['starting_purpose'], 'A revised starting purpose in the seed')
+        self.assertNotEqual(after['revision'], before['revision'])
+        self.assertEqual(after['digest'], before['digest'])
+        self.assertFalse((self.panel.home/'state/current').exists())
+
     def test_new_editor_asset_is_served(self):
         body,headers=self.request('config-editor.js')
         self.assertIn(b'class ConfigurationEditor',body)

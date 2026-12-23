@@ -145,6 +145,9 @@ active state are preserved. If a partial instance already has `runtime.toml`,
 use **Save configuration** explicitly to save any changes before initializing
 the remaining inputs. Initialization uses the same input-preparation logic as
 CLI `init`; the CLI still creates inputs for you to review afterward.
+After initialization, the disabled starting-purpose field shows the text from
+`initial-graph.ttl`. The model may later change its current purpose in the
+**Process graph**; this field continues to show the starting purpose.
 
 **Form** and **Edit TOML** edit the same configuration draft. Switching views does
 not save to disk. The form changes only edited values, preserving TOML comments and unchanged formatting.

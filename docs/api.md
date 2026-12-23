@@ -71,11 +71,14 @@ message has not yet reached the model. `human_message_delivered` records when it
 enters the conversation for the next request, not a provider acknowledgement.
 
 Configuration responses include `exists`, `text`, `draft_text`, `digest`, `fields`,
-`inventory`, `ready`, `purpose_available`, `revision`, and `values`. A `form_error`
+`inventory`, `ready`, `purpose_available`, `starting_purpose`, `revision`, and `values`. A `form_error`
 is included when parsing or validation fails.
 You can edit `text` directly or use the form schema in `fields` and values in
 `values`. An invalid configuration remains readable so that you can repair it.
 Send the digest back when saving; a changed digest requires a fresh read.
+`starting_purpose` is the text saved on `q:Purpose` in `initial-graph.ttl`, or
+`null` when it cannot be read unambiguously. It does not use the active graph’s
+possibly revised purpose. The GUI displays it in the disabled field after initialization.
 
 A record has `path`, `name`, `created_at`, `status`, and `resumable`. The last
 field identifies a paused checkpoint candidate; starting a resume still performs
