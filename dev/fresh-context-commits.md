@@ -46,3 +46,15 @@ procedure edits occurred. This does not test ongoing work across the boundary or
 establish a reasoning benefit. Private protocol/results are in the deployment
 repository's research/commit-01 (commit bbda187); raw records and the exact wheel
 are in the protected commit-01 backup. The existing GUI container was not replaced.
+
+The subsequent private commit-02 pilot continued unfinished work: diagnosis save,
+repair and verification in fresh context, completion save, and a third-cycle stop.
+Both handoffs had exact graph/receipt-only API inputs. Thirteen attempts, five of
+five ordinary actions followed by reflect, nine visible tests passed twice, and
+eleven independent checks passed (three passed on the defective baseline). All
+24 earlier active graph hashes were unchanged; no procedure edits were made.
+The staged diagnosis handoff was explicitly requested, not spontaneous. This
+checks functional continuation, not comparative reasoning quality. Protocol and
+findings are in private research/commit-02, commit 0578443; full records and the
+inactive instance are in the verified commit-02 daily-backup archive. No Host fix
+or GUI deployment change was required by either successful pilot.
