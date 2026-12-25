@@ -8,12 +8,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from test_runtime import RequestModel
+from test_graph_runtime import Model, frame, response
+from bootstrap_graph.runtime import OpenAIModel
 
 from bootstrap_graph.cli import main
 from bootstrap_graph.progress import JSONProgress
 from bootstrap_graph.runtime import Journal
-from test_runtime import ScriptedModel, finish, response, tool
 
 
 def model_text():
@@ -84,7 +84,7 @@ class JSONConsoleTests(unittest.TestCase):
         self.home = Path(self.temp.name)/"instance"
         self.home.mkdir()
         (self.home/"runtime.toml").write_text(
-            'model="test-model"\n[limits]\nmin_call_interval=0\n')
+            'model="test-model"\nexecution_protocol="graph"\n[limits]\nmax_cycles=8\nmin_call_interval=0\n')
         with patch('sys.stdout', io.StringIO()), patch('sys.stderr', io.StringIO()):
             self.assertEqual(main(['init', '--local', '--home', str(self.home)]), 0)
 
@@ -105,7 +105,7 @@ class JSONConsoleTests(unittest.TestCase):
         for verbose, as_json in ((False, False), (True, False), (False, True), (True, True)):
             with self.subTest(verbose=verbose, as_json=as_json):
                 flags = (['--verbose'] if verbose else []) + (['--json'] if as_json else [])
-                model = ScriptedModel([response(model_text(), finish(False))])
+                model = Model([frame('send_message', 'Public contribution: hello'), frame()])
                 code, stdout, stderr = self.run_cli(model, flags)
                 self.assertEqual(code, 0)
                 result = json.loads(stdout.splitlines()[-1])
@@ -133,10 +133,7 @@ class JSONConsoleTests(unittest.TestCase):
     def test_human_question_does_not_pollute_json_output(self):
         for flags in (['--json'], ['--verbose', '--json']):
             with self.subTest(flags=flags):
-                model = ScriptedModel([
-                    response(tool('ask_human', {'question': 'Which topic should we use?'})),
-                    response(finish(False)),
-                ])
+                model = Model([frame('request_message', 'Which topic should we use?'), frame()])
                 code, stdout, stderr = self.run_cli(model, flags)
                 lines = [json.loads(line) for line in stdout.splitlines()]
                 self.assertEqual(code, 0)
@@ -150,10 +147,7 @@ class JSONConsoleTests(unittest.TestCase):
                 raise AssertionError("CLI must not inspect stdin")
             def readline(self):
                 raise AssertionError("CLI must not read stdin")
-        code, stdout, stderr = self.run_cli(ScriptedModel([
-            response(tool('request_message', {'message': 'Your answer?'})),
-            response(finish(False)),
-        ]), ['--verbose', '--json'], stdin=Terminal())
+        code, stdout, stderr = self.run_cli(Model([frame('request_message', 'Your answer?'), frame()]), ['--verbose', '--json'], stdin=Terminal())
         self.assertEqual(code, 0)
         lines = [json.loads(line) for line in stdout.splitlines()]
         outcome = next(event for event in lines if event['event'] == 'tool_result')
@@ -161,7 +155,7 @@ class JSONConsoleTests(unittest.TestCase):
         self.assertNotIn('Your answer?', stderr)
 
     def test_pause_has_a_final_result_event(self):
-        code, stdout, _ = self.run_cli(ScriptedModel([RuntimeError('failed')]), ['--verbose', '--json'])
+        code, stdout, _ = self.run_cli(Model([RuntimeError('failed')]), ['--verbose', '--json'])
         lines = [json.loads(line) for line in stdout.splitlines()]
         self.assertEqual(code, 2)
         self.assertEqual(lines[-1]['event'], 'result')
@@ -170,8 +164,9 @@ class JSONConsoleTests(unittest.TestCase):
         self.assertEqual(lines[-2]['event'], 'paused')
 
     def test_interruption_is_json_without_a_prose_footer(self):
-        class InterruptingModel(RequestModel):
-            def respond(self, *args):
+        class InterruptingModel(Model):
+            def __init__(self): super().__init__([])
+            def respond_request(self, *args):
                 raise KeyboardInterrupt()
         for flags in (['--json'], ['--verbose', '--json']):
             with self.subTest(flags=flags):
@@ -185,31 +180,31 @@ class JSONConsoleTests(unittest.TestCase):
 
     def test_json_resume_keeps_completed_tool_results_without_replaying(self):
         (self.home/'runtime.toml').write_text(
-            'model="test-model"\n[limits]\nmin_call_interval=0\nmax_calls=1\n')
-        first = ScriptedModel([response(tool('shell', {'command': 'printf once >> marker'}))])
+            'model="test-model"\nexecution_protocol="graph"\n[limits]\nmax_cycles=8\nmin_call_interval=0\nmax_calls=1\n')
+        first = Model([frame('shell', 'printf once >> marker')])
         code, stdout, _ = self.run_cli(first, ['--verbose', '--json'])
         paused = json.loads(stdout.splitlines()[-1])
         self.assertEqual(code, 2)
         self.assertEqual(paused['reason'], 'run_call_limit')
-        resumed = ScriptedModel([response(finish(False))])
+        resumed = Model([frame()])
         code, stdout, _ = self.run_cli(resumed, ['--verbose', '--json', '--resume', paused['records']])
         events = [json.loads(line) for line in stdout.splitlines()]
         self.assertEqual(code, 0)
         self.assertEqual(events[-1]['reason'], 'model_requested_stop')
         self.assertTrue(any(event['event'] == 'cycle_resumed' for event in events))
-        self.assertTrue(any(item.get('type') == 'function_call_output' for item in resumed.requests[0]))
+        self.assertEqual(len(resumed.requests[0]['input']), 2)
+        self.assertIn('printf once', resumed.requests[0]['input'][0]['content'])
         self.assertEqual((self.home/'work/marker').read_text(), 'once')
 
     def test_closed_stdout_does_not_repeat_tools_or_prevent_completion(self):
         stdout, stderr = io.StringIO(), io.StringIO()
-        class ClosingModel(ScriptedModel):
-            def respond(self, *args, **kwargs):
+        class ClosingModel(Model):
+            def respond_request(self, *args, **kwargs):
                 if len(self.requests) == 1:
                     stdout.close()
-                return super().respond(*args, **kwargs)
+                return super().respond_request(*args, **kwargs)
         model = ClosingModel([
-            response(tool('shell', {'command': 'printf once >> marker'})),
-            response(finish(False)),
+            frame('shell', 'printf once >> marker'), frame(),
         ])
         with patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}), \
              patch('bootstrap_graph.cli.OpenAIModel', return_value=model), \

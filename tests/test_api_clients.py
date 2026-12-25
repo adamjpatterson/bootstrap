@@ -14,7 +14,9 @@ from urllib.error import HTTPError
 from unittest.mock import patch
 
 from bootstrap_graph.cli import main
-from test_runtime import RequestModel, response, tool, finish
+from test_graph_runtime import Model as FrameModel, frame, response
+from rdflib import Graph, URIRef
+from bootstrap_graph.graph_exchange import X
 import test_web
 from test_web import wait_for
 
@@ -42,20 +44,18 @@ class APIClientTests(unittest.TestCase):
 
     def test_headless_request_answer_and_reply_continue_to_completion(self):
         self.post('init', {})
-        self.panel.save_configuration('model="test"\n[limits]\nmin_call_interval=0\n',
+        self.panel.save_configuration('model="test"\nexecution_protocol="graph"\n[limits]\nmax_cycles=8\nmin_call_interval=0\n',
                                       self.panel.configuration()['digest'])
-        class Model(RequestModel):
+        class Model(FrameModel):
             def __init__(self):
-                self.calls = 0
-            def respond(self, instructions, messages, tools, max_output_tokens):
-                self.calls += 1
-                if self.calls == 1:
-                    return response(tool('request_message', {'message': 'Which task?'}))
-                if self.calls == 2:
-                    result = json.loads(messages[-1]['output'])['result']
-                    return response(tool('send_message', {'message': 'Received ' + result['answer'],
-                                                         'reply_to': result['message_id']}))
-                return response(finish(False))
+                super().__init__([frame('request_message','Which task?'), self.reply, frame()])
+            def reply(self, request):
+                graph=Graph().parse(data=request['input'][0]['content'],format='turtle')
+                target=URIRef('urn:result:current')
+                answer=str(graph.value(target,X.answer))
+                identifier=str(graph.value(target,X.messageId))
+                return response(frame('send_message','Received '+answer,
+                                      'x:Round x:replyTo '+json.dumps(identifier)+' .'))
         with patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy'}), \
              patch('bootstrap_graph.cli.OpenAIModel', return_value=Model()):
             self.post('start', {})
