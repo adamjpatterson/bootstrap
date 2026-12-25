@@ -5,9 +5,32 @@ are exploratory records, not part of the application contract. Each note separat
 what was observed from its interpretation and identifies the evidence available
 with it. They have not undergone independent human review.
 
+Start with the concepts, then choose the observations relevant to your question:
+
+- [Continuation concepts](continuation-concepts.md): medium, organization, process,
+  and fresh-context boundaries.
+- [Earlier native-workflow experiments](native-workflow-observations-2026-12.md):
+  selective Reflect calls, representation comparisons, and interface failures.
+- [Graph protocol development](graph-protocol-development-2026-12.md): execution
+  identity, information loss, literal bodies, prefix inheritance, and caching.
+- [Process and retention](evolving-process-and-retention-2026-12.md): connected
+  findings, process simplification, a retained method, and changing rule scope.
 - [Retention-instruction comparison](retention-instructions-2026-12-25.md): two
-  organization choices and a later historical-information check.
+  organization choices, existing-file links, and a historical-information check.
+
+## Evidence availability
 
 Raw transcripts, instance snapshots, personal discussions, credentials, and local
 deployment details are not included. A summary without its complete experimental
 artifacts should not be treated as an independently reproducible result.
+
+The summaries were curated from the study protocols, findings, and recorded audit
+qualifications. This pass did not rerun model calls or independently recompute
+every study. Archive labels identify the underlying studies, but are not links
+to a public replication package. Tests and provider counts are historical
+observations with the scope stated in each note.
+
+The archive also includes deployment checks, intermediate prototypes, exploratory
+mathematics, and unexecuted proposals. Those are not presented here as additional
+confirmed findings. Selected notes retain negative results, interrupted comparisons,
+and evaluator corrections where they affect interpretation.
