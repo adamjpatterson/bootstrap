@@ -277,21 +277,18 @@ you retained and discarded.
 Compare what remains with the earlier graph. Does it still contain the evidence,
 qualifications, and pending work needed to continue the inquiry?
 
-### Resume unfinished work
+### Work across multiple cycles
 
 ```text
-Choose an inquiry that requires several steps. Preserve what you need in your
-graph so that a fresh cycle can continue the work. Continue until you can report
-a result or identify what remains unresolved.
+Choose an inquiry to work on across several cycles. Request continuation while
+useful work remains. Continue until you can report a result or explain what
+prevents further progress.
 ```
 
-Watch how the model connects findings to later actions across cycles. Here,
-continuation means working from the saved graph in fresh context; it does not
-require pressing **Resume**, which continues a paused run.
-
-These experiments help you explore how the model uses its graph. Reorganization
-or pruning alone does not establish improved reasoning or memory; later work can
-help you judge whether the changes were useful.
+For example, ask the model to investigate a small codebase: inspect its structure,
+identify a behavior to check, run a check, and use the result to decide what to
+investigate next. Watch how findings in the graph connect to later actions as the
+work moves across cycles. The configured call and cycle limits still apply.
 
 ## Where everything lives
 
