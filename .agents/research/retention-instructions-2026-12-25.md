@@ -40,8 +40,11 @@ automatic Host records and other instances were excluded.
 
 ## Observations
 
-Both copies kept their organization in the graph. Neither created or read a file.
-The clarified copy removed considerably more inline detail.
+Neither copy created or read a file. The clarified copy removed considerably more
+inline detail and added 12 explicit source/test path relationships to existing
+workspace files, including README.md, IMPLEMENTATION.md, source modules, and tests.
+Existing contract references were also retained. This made file references more
+explicit without demonstrating offloading to newly created files or retrieval.
 
 | Measure | Original instructions | Clarified instructions |
 | --- | --- | --- |
@@ -67,7 +70,9 @@ the later call's input as well as the follow-up invocation's input.
 
 ## Interpretation and limits
 
-The smaller graph retained the particular historical details subsequently tested.
+The exact execution identifiers and test counts remained directly in shortened
+graph summaries; answering the follow-up required no file read. The smaller graph
+retained the particular historical details subsequently tested.
 This supports successful consolidation in this observed trajectory. Neither copy
 used linked files, so offloading and later retrieval were not tested.
 
