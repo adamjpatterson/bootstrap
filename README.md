@@ -7,6 +7,7 @@ An autonomous agentic architecture that represents both **process** and **state*
 - [Introduction](#introduction)
 - [How it works](#how-it-works)
 - [Try it](#try-it)
+- [Experiments to try](#experiments-to-try)
 - [Where everything lives](#where-everything-lives)
 - [Read more](#read-more)
 - [Security](#security)
@@ -245,6 +246,52 @@ The [control panel reference](https://github.com/adamjpatterson/bootstrap-graph/
 provides more detail about the interface and server options. If you prefer the
 terminal or want to automate runs, the [command reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#commands)
 covers initialization, configuration, execution, and resuming through the CLI.
+
+## Experiments to try
+
+Once you are familiar with the control panel, you can try the following prompts
+in **Conversation**. Queue a prompt and choose **Start** when the instance is idle.
+For easier comparison, use separate instances or copies made while the instance
+is stopped. Inspect the graph before and after each experiment, and use
+**Activity** to see what the model actually did.
+
+### Reorganize the graph
+
+```text
+Review your graph and reorganize it to better support your current inquiry.
+Revise relationships or procedures where useful, then explain what changed
+and why.
+```
+
+Look for changes to the connections and procedures, as well as the model's
+explanation of how it expects those changes to help.
+
+### Prune selectively
+
+```text
+Review your graph for material that is redundant, obsolete, or no longer useful.
+Prune selectively while preserving what you need to continue, then explain what
+you retained and discarded.
+```
+
+Compare what remains with the earlier graph. Does it still contain the evidence,
+qualifications, and pending work needed to continue the inquiry?
+
+### Resume unfinished work
+
+```text
+Choose an inquiry that requires several steps. Preserve what you need in your
+graph so that a fresh cycle can continue the work. Continue until you can report
+a result or identify what remains unresolved.
+```
+
+Watch how the model connects findings to later actions across cycles. Here,
+continuation means working from the saved graph in fresh context; it does not
+require pressing **Resume**, which continues a paused run.
+
+These experiments help you explore how the model uses its graph. Reorganization
+or pruning alone does not establish improved reasoning or memory; later work can
+help you judge whether the changes were useful.
 
 ## Where everything lives
 
