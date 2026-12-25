@@ -67,9 +67,9 @@ The Control Panel GUI lets you explore an instance’s graph, follow its activit
 
 The graph contains nodes that define operations and nodes that store state. Guided by the **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-bootstrap-instructions)**, the model enters the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** at `host:Bootstrap`, which leads to the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)’s** entry point, initially `q:Orient`.
 
-<a href="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/submission-example-760x520.svg"><img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/submission-example-760x520.svg" alt="Example submission: graph edits request a shell action, followed by a boundary and the literal command ls -la; the result is saved at q:DirectoryListing" align="right" width="380" height="260"></a>
-
 Each cycle works like this:
+
+<a href="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/submission-example-640x520.svg"><img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/submission-example-640x520.svg" alt="Example submission: graph edits request a shell action, followed by a boundary and the literal command ls -la; the result is saved at q:DirectoryListing" align="right" width="320" height="260"></a>
 
 1. The **Host** supplies the complete saved **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** as a user-role message, alongside the fixed **System instructions**.
 2. The model interprets the graph’s procedures and submits graph edits. The submission can also describe one action and name the resource where its result should be stored.

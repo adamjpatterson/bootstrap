@@ -281,17 +281,17 @@ def graph_exchange_system():
 
 
 def submission_example():
-    svg = canvas(760, 520, 'A model submission: list the working directory',
+    svg = canvas(640, 520, 'A model submission: list the working directory',
         'Graph edits set x:Round to execute a shell action and save its result at '
         'q:DirectoryListing. A boundary separates the edits from the literal ls -la '
         'command body. The x and q prefixes are inherited from the supplied graph.')
-    element(svg, 'rect', x=10, y=10, width=740, height=500, rx=12,
+    element(svg, 'rect', x=10, y=10, width=620, height=500, rx=12,
             fill='#ffffff', stroke='#cbd5e1', stroke_width=2)
-    text(svg, 380, 43, 'A model submission', size=27)
+    text(svg, 320, 43, 'A model submission', size=27)
 
-    element(svg, 'rect', x=35, y=106, width=690, height=178, rx=8,
+    element(svg, 'rect', x=35, y=106, width=570, height=178, rx=8,
             fill='#f2f6fc', stroke='#cbd5e1', stroke_width=1)
-    text(svg, 380, 84, 'Graph edits', size=22, color=BLUE)
+    text(svg, 320, 84, 'Graph edits', size=22, color=BLUE)
     lines = ['Edit: set', 'x:Round x:directive x:execute ;',
              '    x:action "shell" ;', '    x:result q:DirectoryListing .']
     for index, line in enumerate(lines):
@@ -303,13 +303,13 @@ def submission_example():
     boundary = element(svg, 'text', x=57, y=319, fill=INK,
                        font_family='Consolas, Liberation Mono, monospace', font_size=24)
     boundary.text = '---BOOTSTRAP-BODY---'
-    text(svg, 380, 352, 'Command body', size=22, color='#197b79')
-    element(svg, 'rect', x=35, y=371, width=690, height=59, rx=8,
+    text(svg, 320, 352, 'Command body', size=22, color='#197b79')
+    element(svg, 'rect', x=35, y=371, width=570, height=59, rx=8,
             fill='#e6f5f2', stroke='#197b79', stroke_width=1)
     command = element(svg, 'text', x=57, y=409, fill='#152536',
                       font_family='Consolas, Liberation Mono, monospace', font_size=26)
     command.text = 'ls -la'
-    text(svg, 380, 469, ['The Host saves the edits, runs the command,',
+    text(svg, 320, 469, ['The Host saves the edits, runs the command,',
                          'and records its result at q:DirectoryListing.'], size=22)
     save(svg, 'submission-example.svg')
 
