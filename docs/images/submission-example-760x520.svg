@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 520" width="760" height="520" role="img" aria-labelledby="title description">
+  <title id="title">A model submission: list the working directory</title>
+  <desc id="description">Graph edits set x:Round to execute a shell action and save its result at q:DirectoryListing. A boundary separates the edits from the literal ls -la command body. The x and q prefixes are inherited from the supplied graph.</desc>
+  <rect width="760" height="520" fill="#ffffff" rx="8" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" />
+    </marker>
+    <marker id="restart" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563a6" />
+    </marker>
+  </defs>
+  <rect x="10" y="10" width="740" height="500" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
+  <text x="380" y="43" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="27" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="380" y="43.0">A model submission</tspan>
+  </text>
+  <rect x="35" y="106" width="690" height="178" rx="8" fill="#f2f6fc" stroke="#cbd5e1" stroke-width="1" />
+  <text x="380" y="84" fill="#2563a6" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="380" y="84.0">Graph edits</tspan>
+  </text>
+  <text x="57" y="142" fill="#152536" font-family="Consolas, Liberation Mono, monospace" font-size="25" xml:space="preserve">Edit: set</text>
+  <text x="57" y="181" fill="#152536" font-family="Consolas, Liberation Mono, monospace" font-size="25" xml:space="preserve">x:Round x:directive x:execute ;</text>
+  <text x="57" y="220" fill="#152536" font-family="Consolas, Liberation Mono, monospace" font-size="25" xml:space="preserve">    x:action "shell" ;</text>
+  <text x="57" y="259" fill="#152536" font-family="Consolas, Liberation Mono, monospace" font-size="25" xml:space="preserve">    x:result q:DirectoryListing .</text>
+  <text x="57" y="319" fill="#475569" font-family="Consolas, Liberation Mono, monospace" font-size="24">---BOOTSTRAP-BODY---</text>
+  <text x="380" y="352" fill="#197b79" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="380" y="352.0">Command body</tspan>
+  </text>
+  <rect x="35" y="371" width="690" height="59" rx="8" fill="#e6f5f2" stroke="#197b79" stroke-width="1" />
+  <text x="57" y="409" fill="#152536" font-family="Consolas, Liberation Mono, monospace" font-size="26">ls -la</text>
+  <text x="380" y="469" fill="#152536" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" dominant-baseline="middle">
+    <tspan x="380" y="455.36">The Host saves the edits, runs the command,</tspan>
+    <tspan x="380" y="482.64">and records its result at q:DirectoryListing.</tspan>
+  </text>
+</svg>

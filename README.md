@@ -67,12 +67,16 @@ The Control Panel GUI lets you explore an instance’s graph, follow its activit
 
 The graph contains nodes that define operations and nodes that store state. Guided by the **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-bootstrap-instructions)**, the model enters the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** at `host:Bootstrap`, which leads to the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)’s** entry point, initially `q:Orient`.
 
+<a href="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/submission-example-760x520.svg"><img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/submission-example-760x520.svg" alt="Example submission: graph edits request a shell action, followed by a boundary and the literal command ls -la; the result is saved at q:DirectoryListing" align="right" width="380" height="260"></a>
+
 Each cycle works like this:
 
 1. The **Host** supplies the complete saved **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** as a user-role message, alongside the fixed **System instructions**.
 2. The model interprets the graph’s procedures and submits graph edits. The submission can also describe one action and name the resource where its result should be stored.
 3. The **Host** saves the edits, carries out the action if one was requested, and records the actual result at that resource.
 4. If the model requests continuation and limits permit, the **Host** starts another cycle with the updated graph in fresh context.
+
+The example lists the worker’s current directory and names `q:DirectoryListing` as the result resource. A [copyable version](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#graph-exchange) is in the reference.
 
 The preceding conversation is left out of the new context. Knowledge, procedures, action results, and other information saved in the graph remain available. Each submission can include several related graph edits and at most one action.
 

@@ -1137,11 +1137,18 @@ New instances use `execution_protocol = "graph"`. The model submits one plain-te
 
 ```text
 Edit: set
-@prefix x: <urn:bootstrap:exchange:> .
-x:Round x:directive x:execute ; x:action "shell" ; x:result <urn:example:Listing> .
+x:Round x:directive x:execute ;
+    x:action "shell" ;
+    x:result q:DirectoryListing .
 ---BOOTSTRAP-BODY---
 ls -la
 ```
+
+This example lists the worker’s current directory. It uses `x:` and `q:` from
+the supplied Process graph: `x:` is `urn:bootstrap:exchange:` and `q:` is
+`urn:bootstrap:`. The Host saves these edits, runs `ls -la`, and records its
+actual outcome at `q:DirectoryListing`. The next cycle receives the updated
+graph with that result linked through `x:Round x:latestResult`.
 
 A frame begins with one `Edit:` line, followed by Turtle edits and a complete
 `---BOOTSTRAP-BODY---` boundary line. It contains no Markdown fences or introductory
