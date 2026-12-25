@@ -190,7 +190,11 @@ function describe(event) {
   if(event.summary) return event.summary;
   if(event.reason) return event.reason;
   if(event.event==='api_error')return [event.status_code,event.error_code||event.error_type,event.error_message?.slice(0,160)].filter(value=>value!==undefined&&value!==null&&value!=='').join(' · ');
-  if(event.event==='api_request')return `Call ${event.call} · ${event.request?.model||'model'} · ${event.input_bytes.toLocaleString()} input bytes`;
+  if(event.event==='api_request') {
+    const parts=[`Call ${event.call}`,event.request?.model||'model'];
+    if(Number.isFinite(event.input_bytes)&&event.input_bytes>=0)parts.push(`${event.input_bytes.toLocaleString()} input bytes`);
+    return parts.join(' · ');
+  }
   if(event.response) return `${event.response.status || 'response'} · ${event.response.usage?.total_tokens ?? '?'} tokens`;
   if(event.revision) return event.revision;
   if(event.result) return event.result.ok===false ? 'Tool failed' : 'Tool completed';
