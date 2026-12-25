@@ -1,5 +1,7 @@
 # Operator reference
 
+> This document is agent-maintained and has not yet undergone human review. Human review is planned.
+
 You can use this reference to look up commands, settings, tool behavior, and what
 happens during a run. For installation and a first run, start with the
 [README](../README.md#try-it). The examples assume you have installed Bootstrap

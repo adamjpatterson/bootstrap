@@ -1,5 +1,7 @@
 # Host API
 
+> This document is agent-maintained and has not yet undergone human review. Human review is planned.
+
 You can use the Host API to control an instance from another agent or application.
 It is the same HTTP and Server-Sent Events interface used by the GUI. You do not
 need to launch a browser.

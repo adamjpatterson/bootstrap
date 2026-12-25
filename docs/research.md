@@ -1,5 +1,7 @@
 # Research questions
 
+> This document is agent-maintained and has not yet undergone human review. Human review is planned.
+
 Bootstrap Graph explores whether a model can develop useful capabilities by repeatedly
 revising the persistent structure that guides its work. That structure contains
 both procedures and knowledge, so a revision can change what a later cycle knows

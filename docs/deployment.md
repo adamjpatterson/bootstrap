@@ -1,5 +1,7 @@
 # Deployment
 
+> This document is agent-maintained and has not yet undergone human review. Human review is planned.
+
 You can run Bootstrap Graph in the supplied container or set up separate Host and
 worker accounts directly on Linux. Both approaches use the same application and
 account boundary.
