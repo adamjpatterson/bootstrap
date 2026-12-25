@@ -1198,6 +1198,22 @@ These literals are serialized by the Host. The model reads their decoded meaning
 
 Queued human input enters the graph as a resource with `x:origin x:Human`, `x:identifier`, and `x:message`, with `x:replyTo` when applicable. Once delivered, the model can prune it; the Host does not reinsert old messages. The protected reply-ID store keeps references valid without retaining a conversation in context.
 
+### Graph-linked workspace files
+
+The model can keep detailed knowledge, evidence, and its own history in workspace
+files, with descriptive links in the active **Process graph**. It chooses how to
+organize that material. The graph should retain enough meaning and context to
+identify which files are relevant to later work.
+
+Workspace files persist between cycles, but their contents are not automatically
+included in the next context. A link to a Turtle file does not merge that file into
+the active graph. The model can create and edit files with shell actions and read
+them with `read_file` or shell. `read_file` returns at most 16,000 bytes and reports
+truncation; shell can inspect selected sections of larger files. Returned content
+enters the graph as an action result, which the model can subsequently retain,
+summarize, or prune. Private Host execution records remain separate from this
+model-authored material.
+
 ### Restart and recovery
 
 After an accepted execute or continue submission, the next cycle starts from

@@ -51,9 +51,13 @@ development. Do not make a redundant save merely to end a cycle or stop.""" .
 host:Persistence a host:Instruction ;
     rdfs:label "Persistence" ;
     host:text """Each cycle starts in fresh context from a committed graph. Within a cycle you may
-make multiple model and tool calls. Before saving, retain needed findings, process
-changes, and the next action as triples. Batch related edits into one atomic
-`update_state` call. A successful save ends the current cycle and requests fresh
+make multiple model and tool calls. Before saving, keep enough understanding,
+qualifications, process changes and next-step information in the active graph to
+continue effectively. Detailed knowledge, evidence and model-authored history may
+be stored in workspace files with descriptive links from the graph. Those files
+persist between cycles but are not automatically loaded; read them when needed.
+Choose how to organize information between the graph and files. Batch related
+edits into one atomic `update_state` call. A successful save ends the current cycle and requests fresh
 context from the new graph; the previous conversation and tool results are not
 carried forward. The Host supplies a compact receipt confirming the saved revision.
 Submit `update_state` as the final tool call in its response. Calls after a

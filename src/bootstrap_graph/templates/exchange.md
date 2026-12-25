@@ -51,9 +51,16 @@ Continue, stop and wait require an empty body and no active action fields.
 Stop ends the invocation. Wait ends it with waiting status; a later launch and
 new input are needed. Use request_message to wait for a human reply through the Host.
 
-You can combine any number of related graph edits with that one action. Retain
-needed understanding, evidence, qualifications and a next step in the graph before
-submitting. There is no separate explanation/reason field carried forward.
+Shell can create and edit files in the workspace; read_file retrieves their
+contents within its output limit. Workspace files persist between cycles. A graph
+link does not automatically load a file or merge a linked Turtle graph into the
+active graph. Read relevant files when their contents are needed.
+
+You can combine any number of related graph edits with that one action. Keep
+enough understanding, qualifications, next-step information and descriptive file
+links in the active graph to continue. Choose what to retain in the graph and what
+to store in workspace files. There is no separate explanation/reason field
+carried forward.
 Do not invent findings or redundant changes merely to continue. Multiple lines
 of inquiry and their relationships can coexist; no domain schema is prescribed.
 

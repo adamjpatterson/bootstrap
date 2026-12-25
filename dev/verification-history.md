@@ -384,3 +384,20 @@ without shell replay pass with temporary resources and a dummy provider. The
 complete standard suite still passes 356 tests. No application change or version
 bump was needed. MAINTENANCE now calls for this diagnostic on execution-protocol
 changes even when the Dockerfile itself is unchanged.
+
+
+## 2026-12-25: explicit graph-linked file retention
+
+Clarified both bundled System graphs and the fixed graph-exchange action description:
+the active graph retains enough understanding, qualifications, next-step information
+and descriptive links for continuation; detailed knowledge, evidence and model-authored
+history may live in workspace files. Files persist but are not automatically loaded
+or merged into the active graph. Placement and pruning remain model choices.
+The reference now documents these existing capabilities and the file-read limit.
+
+All 413 Python tests passed. After a final line-wrap edit, all 18 host-graph tests
+passed again. Wheel and source builds passed Twine validation. No execution code,
+tool schema, active instance, container, version number or live model behavior was
+changed or tested. Built artifacts retain the development version and are not a
+new publication candidate. The behavioral offloading comparison remains to be run
+with explicitly recorded instruction variants.
