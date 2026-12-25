@@ -27,7 +27,7 @@ The model can revise both the _process_ (instructions) and the state (data) stor
 
 The Control Panel GUI lets you explore an instance’s graph, follow its activity, and exchange messages with the model.
 
-[![Bootstrap Graph control panel showing the instance tree, process graph, and Conversation sidebar.](https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/explorer.png)](https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/explorer.png)
+[![Bootstrap Graph control panel showing the instance tree, a selected graph assessment with connected evidence, and the Conversation sidebar.](https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/control-panel-graph-assessment.png)](https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/control-panel-graph-assessment.png)
 
 ### Concepts
 
