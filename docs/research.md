@@ -78,21 +78,11 @@ continuation better than an increasingly long account of what happened.
 
 ## Graph-mediated execution
 
-The model could have one tool: submit a graph revision. To request an external
-action, it would add a request node describing the action and its intended result
-location. The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** would execute the request, record its outcome in the graph,
-and supply that graph to a fresh model context. The model would then interpret
-the outcome and choose its next revision.
+Graph mode uses one submission interface for edits and action selection. Turtle describes changes to the Process graph and names the action’s result resource; a separate literal body carries a command or human message. The Host saves the proposal, performs the action, records the actual outcome in the graph, and supplies the complete graph to fresh context.
 
-The graph would carry procedures, knowledge, pending actions, and results.
-Even with just one tool, the model could still revise its procedures and
-relationships. The **Host** would retain control of credentials, permitted actions,
-call rates, and execution limits.
+The graph carries procedures, knowledge, pending work, and results. The model can revise their relationships while the Host controls credentials, available actions, call rates, and execution limits. Native function-tool mode remains a comparison architecture.
 
-**Hypothesis:** expressing interaction through the same structure used for process
-and knowledge may help the model organize and revise its direction across cycles.
-The current implementation already permits process revision; the proposed change
-would make graph requests drive external execution as well.
+**Hypothesis:** expressing interaction through the same structure used for process and knowledge may help the model organize and revise its direction across cycles. Successful execution and continuation establish that the interface works; comparative reasoning benefits remain an open research question.
 
 ### Open questions
 

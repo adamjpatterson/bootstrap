@@ -118,6 +118,10 @@ migration intent. Test migration on fixtures or copies, not active instances.
 
 ## Context and tool protocol
 
+New instances select graph exchange; missing execution_protocol retains native behavior. Match System and Process templates to the chosen protocol. Graph-mode instructions append the fixed exchange contract and do not send native function-tool schemas. Each accepted submission saves its proposal and actual action outcome before fresh graph-only context. Preserve literal body bytes, inherited prefix scope, revision binding, conservative recovery, and worker identity checks. Human input is committed once; never reinsert it after model pruning. Keep the protected transaction ledger compact and separate from model-authored history. Test lost acknowledgements, uncertain effects, Pause/Resume, and cross-protocol refusal.
+
+The native-mode invariants below remain applicable to native execution.
+
 Compile the instance's Operator-owned `bootstrap.md` before `system.ttl`, separated
 by two newlines, into API instructions. The Process graph is a separate user
 message; native tools are separate schemas. Never promote worker statements to

@@ -5,6 +5,8 @@ Agent-maintained notes for development. Operator documentation lives in
 
 Read selectively:
 
+- [Graph exchange integration](graph-exchange.md): current integration design and verification scope.
+
 - [Fresh-context commits](fresh-context-commits.md): graph-save cycle boundaries and verification scope.
 
 - [Host bookkeeping](host-bookkeeping.md): mechanics delegated to the Host and boundaries for future changes.

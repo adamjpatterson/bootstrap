@@ -228,7 +228,58 @@ def runtime():
     save(svg,'runtime-commit-boundary.svg')
 
 
+def graph_exchange_workflow():
+    svg = canvas(760, 900, 'Graph exchange workflow',
+        'host:Bootstrap enters q:Orient. Orient chooses Reflect for an unassessed result, Act for a new action, or Finish. Preserve submits graph edits. The Host saves edits, performs the optional action, and saves its result before fresh context.', background=False)
+    element(svg, 'rect', x=100, y=145, width=390, height=575, rx=12,
+            fill='#f8fafc', stroke='#cbd5e1', stroke_width=2)
+    text(svg, 295, 172, 'Editable Process graph', size=21)
+    for label, y in [('host:Bootstrap',25), ('q:Orient',200), ('q:Reflect',330),
+                     ('q:Act',460), ('q:Preserve',615)]:
+        node(svg, 185, y, 220, 65, label)
+    arrow(svg, [(295,90),(295,200)])
+    arrow(svg, [(295,265),(295,330)])
+    arrow(svg, [(295,395),(295,460)])
+    arrow(svg, [(295,525),(295,615)])
+    arrow(svg, [(185,232),(135,232),(135,492),(185,492)])
+    text(svg, 125, 365, 'Act', size=17, background='#ffffff')
+    text(svg, 295, 295, 'Assess a result', size=17, background='#ffffff')
+    text(svg, 295, 575, ['Describe one action', 'and retain understanding'], size=18)
+    node(svg, 510, 330, 210, 65, 'q:Finish')
+    arrow(svg, [(405,232),(615,232),(615,330)])
+    arrow(svg, [(615,395),(615,647),(405,647)])
+    text(svg, 615, 495, 'Stop or wait', size=17, background='#ffffff')
+    node(svg, 110, 765, 370, 85, ['Host saves graph', 'and actual result'])
+    arrow(svg, [(295,680),(295,765)])
+    text(svg, 295, 739, 'Submit edits + optional body', size=18, background='#ffffff')
+    arrow(svg, [(480,807),(740,807),(740,57),(405,57)], dashed=True)
+    text(svg, 620, 730, ['Continue:', 'fresh context'], size=18, color=BLUE, background='#ffffff')
+    save(svg, 'workflow-graph-exchange.svg')
+
+
+def graph_exchange_system():
+    svg = canvas(560, 610, 'System instructions for graph exchange',
+        'Operator-controlled bootstrap instructions, System graph and fixed exchange contract accompany the model-editable Process graph in each fresh context.')
+    element(svg, 'rect', x=30, y=20, width=500, height=395, rx=12,
+            fill='#f2f6fc', stroke='#cbd5e1', stroke_width=2)
+    text(svg, 280, 52, 'System instructions', size=26, color=BLUE)
+    text(svg, 280, 83, 'Operator-controlled', size=19, color=INK)
+    for y, label in [(115, ['Bootstrap instructions', 'bootstrap.md']),
+                     (215, ['System graph', 'system.ttl · host:Bootstrap']),
+                     (315, ['Fixed exchange contract', 'exchange.md'])]:
+        node(svg, 65, y, 430, 70, label)
+    arrow(svg, [(280,185),(280,215)])
+    arrow(svg, [(280,285),(280,315)])
+    arrow(svg, [(280,415),(280,480)])
+    element(svg, 'rect', x=30, y=480, width=500, height=100, rx=12,
+            fill='#e6f5f2', stroke='#197b79', stroke_width=2)
+    text(svg, 280, 530, ['Process entry point', 'q:Orient (initial target)'], size=24, color='#145e5c')
+    save(svg, 'system-graph-exchange.svg')
+
+
 if __name__ == '__main__':
     workflow()
     system_instructions()
     runtime()
+    graph_exchange_workflow()
+    graph_exchange_system()

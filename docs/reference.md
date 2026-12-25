@@ -18,6 +18,7 @@ graph revisions are saved whenever the model updates its graph.
 - [Commands](#commands)
 - [Command-line arguments](#command-line-arguments)
 - [Configuration](#configuration)
+- [Graph exchange](#graph-exchange)
 - [Tools](#tools)
 - [Execution behavior](#execution-behavior)
 
@@ -384,6 +385,19 @@ rerunning completed tools. See [API retries](#api-retries) for the delay policy.
 
 ### Tools, graph saves, and reflection
 
+Graph mode adds these events. `tool_requested` and `tool_result` describe Host execution of a graph-selected action; `source: "graph"` distinguishes it from a native function call.
+
+| Event | What it means | Fields to inspect |
+| --- | --- | --- |
+| `frame_submitted` | The Host parsed and materialized a frame before transaction validation | `frame`, `execution`, `bound_revision` |
+| `proposal_rejected` | Validation rejected a proposal without starting an action; correction is possible | `cycle`, `error` |
+| `exchange_commit` | A graph-exchange revision was saved | `revision`, `parent`, `origin` |
+| `exchange_result` | An action outcome was durably recorded in the transaction ledger | `execution`, `status`, `revision` |
+| `graph_input_delivered` | Queued human input was committed before the next request | `cycle`, `revision` |
+| `exchange_error` | Exchange recovery or persistence could not complete safely | `error_type` |
+
+The native-mode events below retain their existing meanings.
+
 For `update_state`, the Host records its revision precondition as
 `tool_requested.expected_revision`. The original model arguments stay unchanged
 in `tool.arguments`.
@@ -408,7 +422,7 @@ A normal return can still report a shell command's nonzero exit code, a human
 request timeout, or unavailable input. Check the tool's returned fields as well
 as `ok`. Each tool's entry in [Tools](#tools) explains those fields.
 
-There is no separate graph-saved event. Look for a successful `tool_result` whose
+In native mode there is no separate graph-saved event. Look for a successful `tool_result` whose
 matching `tool_requested` names `update_state`. Its returned
 `result.result.revision` identifies the activated revision. A `read_state` result
 also includes a revision, but does not mean the model saved a change.
@@ -453,7 +467,7 @@ include startup information, an error, or a final status. It is not a model
 message or a tool result. The console-only `result` summarizes the invocation;
 ordinary `run --json` output provides the summary without an event label.
 
-### Example: a graph update followed by stopping
+### Example: a native graph update followed by stopping
 
 This shortened sequence shows a model reading state, saving a change, and ending
 its cycle. It is in journal order; Activity displays the newest event at the top.
@@ -888,9 +902,7 @@ Before running an instance, you should review its `runtime.toml`. The bundled
 [runtime.example.toml](../src/bootstrap_graph/templates/runtime.example.toml)
 provides starting settings, including a model and reasoning effort.
 
-**The example's settings differ from some built-in defaults.** It selects two
-cycles instead of one, ten calls per cycle instead of twelve, and a two-second
-interval instead of one second. The defaults in the tables below apply only when
+**The example's settings differ from some built-in defaults.** It selects graph exchange, 32 cycles, 64 calls per invocation, ten calls per cycle, an 8,192-token output limit, and a two-second interval. The defaults in the tables below apply only when
 you leave a setting out of your configuration.
 
 ### Host settings
@@ -899,11 +911,12 @@ These settings belong at the top level of `runtime.toml`, before `[limits]`.
 
 | Setting | Type | Built-in default | Purpose and accepted values |
 | --- | --- | --- | --- |
+| `execution_protocol` | string | `"native"` when omitted | `"graph"` uses graph submissions and fresh result-bearing context; `"native"` uses function tools. The bundled starting configuration selects `"graph"`. Match the System and Process instructions to the selected protocol |
 | `model` | string | Required for `run` | Model identifier understood by the selected service; must match the original model when resuming |
 | `base_url` | string | `OPENAI_BASE_URL`, otherwise `https://api.openai.com/v1` | HTTP(S) API base URL; its Responses endpoint and request options must be compatible; must match when resuming |
 | `api_key_env` | string | `"OPENAI_API_KEY"` | Name of the environment variable containing the credential; put the key in the environment, not this file |
 | `reasoning_effort` | string | Omitted from the API request | Reasoning effort sent to the service; supported values depend on the selected model |
-| `reflection_roles` | array of strings | `["user"]` | Nonempty, duplicate-free list of roles allowed for `reflect`: `user`, `assistant`, `developer`, or `system`; the tool schema exposes this list |
+| `reflection_roles` | array of strings | `["user"]` | Nonempty, duplicate-free list of roles allowed for native-mode `reflect`: `user`, `assistant`, `developer`, or `system`; the tool schema exposes this list |
 | `worker_user` | string | Unset | Existing non-root Linux account for separate-user execution; required without `--local` and must be unset with `--local` |
 | `workspace` | string | `<home>/work/` | Shell starting directory; relative configured paths resolve from the configuration file’s directory |
 | `log_dir` | string | `<home>/records/` | Parent directory for invocation records; relative configured paths resolve from the configuration file’s directory |
@@ -1108,7 +1121,75 @@ including a resume, has a new call and cycle allowance. The resumed cycle counts
 toward its new `max_cycles`, and the minimum call interval starts afresh.
 Completed tools are not run again.
 
+## Graph exchange
+
+New instances use `execution_protocol = "graph"`. The model submits one plain-text frame containing Turtle edits and an optional literal body. It does not call native function tools. The [fixed exchange contract](../src/bootstrap_graph/templates/exchange.md) is appended to the System instructions and describes the exact format.
+
+```text
+Edit: set
+@prefix x: <urn:bootstrap:exchange:> .
+x:Round x:directive x:execute ; x:action "shell" ; x:result <urn:example:Listing> .
+---BOOTSTRAP-BODY---
+ls -la
+```
+
+The first complete boundary line separates the Turtle section from the body. Everything after it is literal body text, including whitespace and further boundary lines. The body has no closing delimiter and needs no Turtle or JSON escaping; the command still follows its own language’s syntax.
+
+### Graph edits
+
+| Mode | Effect |
+| --- | --- |
+| `set` | Replace the values of each supplied subject/property pair; leave other pairs unchanged |
+| `add` | Add the supplied triples |
+| `remove` | Remove exact existing triples; a missing triple is an error |
+| `patch` | Remove triples before a complete `---BOOTSTRAP-ADD---` line, then add triples after it |
+| `replace` | Replace the entire Process graph, including its entry point and procedures |
+
+Selective edits inherit prefixes from the graph supplied to that model request. An explicit declaration overrides a binding within its edit; patch sections inherit independently. Replacement graphs declare their own prefixes. Relative IRIs use the supplied graph’s base. The Host validates the complete graph before saving or starting an action, and never rebases an edit onto unseen state.
+
+Stable presentation keeps existing named subject blocks in order and appends new blocks. Formatting may be normalized. Selective edits require a graph without anonymous nodes; use replacement when blank nodes are present or needed.
+
+### Directives and actions
+
+Use the namespace `x: <urn:bootstrap:exchange:>`. Exactly one `x:Round x:directive` chooses the next step:
+
+| Directive | Effect |
+| --- | --- |
+| `x:execute` | Save graph edits, perform one action, and save its actual result before fresh context |
+| `x:continue` | Save graph edits and start fresh context without an external action |
+| `x:stop` | Save graph edits and end the invocation |
+| `x:wait` | Save graph edits and end with waiting status; a later Start and new input continue the instance |
+
+Execute requires one literal `x:action` and one IRI `x:result` directly on `x:Round`. The result cannot be `x:Round` itself. Other directives require an empty body and no active action fields.
+
+| Action | Turtle fields on `x:Round` | Literal body |
+| --- | --- | --- |
+| `"shell"` | `x:result` | Command to run under the worker identity |
+| `"read_file"` | `x:result`, string `x:path` relative to the workspace | Empty |
+| `"send_message"` | `x:result`, optional string `x:replyTo` identifying delivered human input | Message to send without waiting |
+| `"request_message"` | `x:result` | Question to ask and wait for through the GUI/API |
+
+The shell has the same permissions and output/time limits as [native shell execution](#shell). File reads are bounded to at most 16,000 bytes and report truncation. Direct CLI questions return `unavailable`; GUI/API clients can answer them. A wait directive is different from requesting a message: it ends the run rather than holding a question open.
+
+### Actual results and human input
+
+The Host consumes active request fields and links `x:Round x:latestResult` to the named result resource. It records the action, executed command/path/message, working directory, Host execution ticket, status, and available outcome fields. A shell result includes `x:exitCode`, `x:stdout`, `x:stderr`, `x:timedOut`, `x:stdoutTruncated`, and `x:stderrTruncated`. A file result includes `x:content`, `x:bytes`, and `x:truncated`. Messaging results can include `x:messageId`, `x:requestId`, `x:replyTo`, `x:messageStatus`, and `x:answer`. `x:outcome` contains the complete serialized outcome; errors use `x:error` when available.
+
+These literals are serialized by the Host. The model reads their decoded meaning and writes its next body as literal text. Reusing a result resource replaces its Host outcome fields while preserving other relationships. Distinct result resources retain distinct outcomes. The model decides how to link, retain, summarize, or prune them.
+
+Queued human input enters the graph as a resource with `x:origin x:Human`, `x:identifier`, and `x:message`, with `x:replyTo` when applicable. Once delivered, the model can prune it; the Host does not reinsert old messages. The protected reply-ID store keeps references valid without retaining a conversation in context.
+
+### Restart and recovery
+
+Each accepted submission starts a new context from the complete result-bearing graph and receipt. Rejected proposals can be corrected in the current context only when no mutation or action has started. There is no separate `reflect` tool in graph mode; reflection remains an editable graph procedure.
+
+The Host keeps a small transaction ledger in `<home>/.graph-exchange/` so a restart can finish saving a known outcome without repeating its action. This is protected recovery metadata, not model memory. Invocation records retain the audit history. If an action was claimed but its outcome was not saved, the Host marks it uncertain and pauses rather than repeating it. Inspect uncertain effects before continuing.
+
+Existing configurations without `execution_protocol` use native mode. To initialize a new native instance, choose `execution_protocol = "native"` in its configuration before `init`; the application selects matching bundled native templates when no input overrides are present. Changing the setting alone does not convert an existing graph or its instructions. A paused run must resume under its original protocol.
+
 ## Tools
+
+This section documents `execution_protocol = "native"`. For the default graph mode, see [Graph exchange](#graph-exchange). Native function-tool definitions are sent separately to the API.
 
 The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** supplies these seven tools through the Responses API function-calling interface.
 The graphs guide their use; they do not define or replace their implementations.
@@ -1620,7 +1701,8 @@ independent instances.
 | `graph.ttl` | `<home>/initial-graph.ttl` | Starting **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**; not the live saved state |
 | `runtime.example.toml` | `<home>/runtime.toml` | Model and execution settings |
 
-The Host also creates `human-message-ids.sqlite3` when human input is delivered.
+Graph mode also maintains a Host-owned `.graph-exchange/` directory for transaction recovery.
+The Host creates `human-message-ids.sqlite3` when human input is delivered.
 It keeps reply references valid across cycles and runs without storing message
 contents. See [send_message](#send_message) for its behavior.
 
@@ -1630,31 +1712,18 @@ The `current` directory is a symbolic link to a saved revision containing the
 graph and its metadata. When `update_state` saves a new revision, it switches
 that link only after the new revision is ready; the successful save ends the cycle.
 
-RDFLib reads and writes patched graphs, so their formatting and triple order may
-change. A complete replacement can keep the supplied Turtle layout. The saved
+Graph mode preserves named subject block order through stable presentation. Native mode uses RDFLib serialization for patched graphs, so their formatting and triple order may change. A complete replacement can keep the supplied Turtle layout. The saved
 base declaration keeps relative RDF links anchored to the original source.
 
 ### Host execution cycle
 
-The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** supplies instructions, native tool schemas, and the current Process
-graph. Within the cycle, model responses, tool calls, and results accumulate.
-A reflection request adds its self-authored role message to that conversation.
-A successful `update_state` ends the cycle and requests fresh context from the
-new graph. A `read_state` that discovers a different revision also restarts from
-that revision. `finish_cycle` can request a restart without a save, or stop.
-The next cycle receives the saved graph and, for a committed revision, a compact
-revision receipt rather than the old transcript. Limits may prevent the restart.
+In graph mode, each fresh cycle contains the complete saved Process graph and a revision receipt, alongside fixed System instructions. The model submits edits and at most one action. The Host saves the proposal, executes the action under the worker identity, and saves its actual result before constructing the next context. No preceding conversation is carried into that context. See [Graph exchange](#graph-exchange) for the frame, actions, and recovery rules.
 
-![Execution cycle](images/runtime-commit-boundary-1040x1000.svg)
+The initial procedures route an unassessed result through Reflect, then choose another action or completion. The model can revise those procedures and relationships. The Host validates graph entry and exchange requests; it does not enforce traversal of the Process graph.
 
-The dashed arrow is a **Host** restart, not an edge in the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**. The model
-interprets the graph's procedures; the **Host** does not enforce their traversal.
-The starting `Act → Reflect` loop can lead to another action or preservation;
-Preserve identifies what to retain and returns to Act for any saves or checks,
-and ordinary results pass through Reflect. A successful save instead requests a
-fresh cycle, whose entry operation can continue the retained work or choose Finish.
-Saved instances retain their own procedures
-when application defaults change.
+In native mode, responses and tool results accumulate within a cycle. A successful `update_state` ends that cycle; `finish_cycle` can request continuation or stop. A failed update can be corrected only when the saved state is known to be unchanged.
+
+![Graph exchange cycle](images/workflow-graph-exchange-760x900.svg)
 
 ### System and Process instructions
 
@@ -1665,7 +1734,7 @@ The two Turtle graphs have different ownership and positions in context:
 | `system.ttl` | **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** | Preceded by `bootstrap.md` in the API `instructions` field |
 | `state/current/graph.ttl` | Model | User message at the start of each fresh cycle |
 
-Native tool definitions are supplied separately as API schemas.
+In graph mode, the fixed [exchange contract](../src/bootstrap_graph/templates/exchange.md) follows the compiled instructions. Native mode instead supplies function-tool definitions separately as API schemas.
 
 The **[Bootstrap instructions](../src/bootstrap_graph/templates/bootstrap.md)** direct
 entry at `host:Bootstrap`. The **[System graph](../src/bootstrap_graph/templates/system.ttl)**
@@ -1688,8 +1757,8 @@ exactly one nonempty procedure, one connection to `q:Process`, and one operating
 conditions instruction set. That set must be declared and contain instructions
 with nonempty literal text. The supplied Turtle layout is preserved.
 
-`update_state` edits only the **Process graph**. **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and tool definitions
-remain fixed for the invocation. The `reflect` tool can append model-authored
+Graph submissions and native `update_state` edit only the **Process graph**. **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and tool definitions
+remain fixed for the invocation. In native mode, the `reflect` tool can append model-authored
 messages under [Operator-allowed roles](#host-settings), but does not replace the
 **System instructions**. In separate-user deployment, protect **Operator** inputs from
 worker shell writes; local mode does not enforce that filesystem boundary.
@@ -1717,7 +1786,7 @@ editable. See [System and Process instructions](#system-and-process-instructions
 
 ### Tool execution and human input
 
-The seven tools are `read_state`, `update_state`, `shell`, `request_message`, `send_message`, `reflect`,
+Native mode’s seven tools are `read_state`, `update_state`, `shell`, `request_message`, `send_message`, `reflect`,
 and `finish_cycle`. Their arguments and returned fields are defined in the
 [tool reference](#tools). The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** and worker share the selected Python
 environment; shell `PATH` searches its interpreter directory first, including
@@ -1829,7 +1898,9 @@ logging. The run continues until it completes, pauses, or is interrupted.
 A control-panel pause uses the reason `operator_stop` and supports explicit resume
 when the saved conversation and state pass the normal checks.
 
-A **completed cycle** ends with a successful graph save, an observed revision
+In graph mode, an accepted submission completes a cycle after its action result is saved. Stop and wait directives end the invocation. A cycle ceiling pauses at a safe boundary and can be resumed with a new allowance.
+
+In native mode, a **completed cycle** ends with a successful graph save, an observed revision
 change, or an accepted `finish_cycle` call. If another cycle follows, its
 context contains the saved graph, without the preceding conversation or
 tool results. The prior transcript remains on disk as a record.
@@ -1861,7 +1932,11 @@ semantics also require a fresh start from the saved graph.
 
 | Final reason | Meaning |
 | --- | --- |
-| `model_requested_stop` | The model called `finish_cycle` and chose to stop |
+| `model_requested_stop` | The model selected stop, or native `finish_cycle` chose to stop |
+| `model_requested_wait` | The graph directive ended the invocation with waiting status |
+| `exchange_uncertain` | An action may have started but lacks a durable outcome; inspect it before a fresh start |
+| `exchange_conflict` / `exchange_error` | Transaction state needs inspection; automatic resume is unavailable |
+| `input_delivery_error` / `invalid_graph_response` | Input delivery or graph response could not be accepted safely |
 | `cycle_limit` | A cycle finished, but the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**'s cycle ceiling prevents another |
 | `cycle_call_limit` | The current cycle reached its model-call allowance |
 | `run_call_limit` | This invocation reached its total model-call allowance |

@@ -1,0 +1,20 @@
+# Graph exchange integration
+
+The 0.7.0 baseline remains available through Git and the local rollback container image. Work is on feature/graph-exchange; no PyPI publication is part of this review.
+
+New instances use framed Turtle edits plus a literal body, one optional external action per accepted submission, and a fresh result-bearing graph. Existing configurations without execution_protocol remain native. The Process vocabulary is open; Host request fields and transaction recovery are fixed.
+
+Verification covers exact framing, stable named-subject presentation, prefix inheritance, graph entry, revision binding, self-contained outcomes, input delivery and pruning, messaging references, API retries, conservative action recovery, and protocol-specific checkpoints. The Docker diagnostic uses a scripted provider with a real separate worker account, then checks human answers, messages, call-limit Resume, Pause during a question, server restart, and no action replay. These checks establish mechanics, not improved reasoning or autonomous development.
+
+Review before release: complete Python/JavaScript suites, package build and validation, native and graph Docker diagnostics, browser inspection, protected volume backup, then a bounded live check through the VPN. Operator reviews the GUI before final version/publication.
+
+## Review verification
+
+- 413 Python tests and 41 JavaScript tests passed.
+- Wheel and source distributions built, passed Twine checks, and initialized from an independent installed environment outside the checkout.
+- Scripted Docker checks passed for both native and graph execution, separate-worker permissions, human request/reply/send, call-limit Resume, Pause during a question, and server restart without repeated actions.
+- Chrome displayed the updated graph and correlated human messages without page errors.
+- Live VPN-container instance `graph-exchange-live-check` completed in four calls and four cycles: request_message, shell, send_message, then stop. Every request contained only the current graph and receipt, with no native tool schemas. No proposal rejection, exchange error, or API error occurred. The saved graph contains the actual successful shell result and retained marker.
+- The pre-upgrade instance snapshot was restore-verified; temporary research tooling was archived separately. The local rollback image is bootstrap-graph:rollback-0.7.0. The GUI review image is bootstrap-graph:graph-exchange-review (0.8.0rc1).
+
+The live check verifies this workflow only. Existing instances retain their own inputs and native mode when execution_protocol is absent. Review uses a new graph-mode instance; no existing research graph was converted. No PyPI upload or release tag was made.
