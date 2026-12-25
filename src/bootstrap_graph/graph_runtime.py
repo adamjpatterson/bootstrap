@@ -23,9 +23,14 @@ def load_graph_resume(directory, executor, model, local, base_url=None):
         raise ValueError("This graph-exchange pause requires inspection rather than automatic resume")
     if not isinstance(value.get("messages"), list) or not value["messages"] or not isinstance(value.get("instructions"), str) or not value["instructions"].strip():
         raise ValueError("Incomplete graph-exchange checkpoint")
+    identifiers = value.get("human_message_ids", [])
+    if not isinstance(identifiers, list) or not all(valid_id(item) for item in identifiers):
+        raise ValueError("Invalid human message IDs in graph-exchange checkpoint")
     configuration = None
     for line in (directory / "events.jsonl").read_text(encoding="utf-8").splitlines():
         event = json.loads(line)
+        if not isinstance(event, dict):
+            raise ValueError("Invalid event in graph-exchange record")
         if event.get("event") == "configuration":
             configuration = event
     if not configuration or configuration.get("model") != model or configuration.get("local") != local:

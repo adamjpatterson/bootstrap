@@ -101,3 +101,23 @@ class GraphOnlyCompatibilityTests(unittest.TestCase):
         self.assertEqual(loaded['execution_policy'],'graph_exchange_v1')
         self.assertEqual(loaded['messages'],fixture['checkpoint']['messages'])
         self.assertEqual(calls,['read_state'])
+
+    def test_malformed_resume_data_is_refused_without_writes(self):
+        from types import SimpleNamespace
+        from bootstrap_graph.graph_runtime import load_graph_resume
+        fixture=json.loads((FIXTURES.parent/'pre_refactor_pause.json').read_text())
+        folder=Path(self.temp.name)/'malformed';folder.mkdir()
+        worker=SimpleNamespace(worker_user=None,call=lambda action:fixture['state'])
+        event=json.dumps({'event':'configuration',**fixture['configuration']})+'\n'
+        for changes in ({'messages':['invalid']},{'instructions':' '},
+                        {'human_message_ids':'not-a-list'},{'human_message_ids':['invalid']},
+                        {'saved_state':None},{'state_format':1}):
+            with self.subTest(changes=changes):
+                (folder/'checkpoint.json').write_text(json.dumps({**fixture['checkpoint'],**changes}))
+                (folder/'events.jsonl').write_text(event)
+                before={p.name:p.read_bytes() for p in folder.iterdir()}
+                with self.assertRaises(ValueError):load_graph_resume(folder,worker,'test-model',True)
+                self.assertEqual(before,{p.name:p.read_bytes() for p in folder.iterdir()})
+        (folder/'checkpoint.json').write_text(json.dumps(fixture['checkpoint']))
+        (folder/'events.jsonl').write_text('[]\n')
+        with self.assertRaises(ValueError):load_graph_resume(folder,worker,'test-model',True)

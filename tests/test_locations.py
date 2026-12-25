@@ -23,10 +23,8 @@ LEGACY_INSTRUCTIONS = ROOT/'tests/fixtures/instructions.md'
 class LocationTests(unittest.TestCase):
     def test_state_tools_report_exact_snapshots_and_custom_invocation_locations(self):
         with tempfile.TemporaryDirectory() as temp:
-            root=Path(temp);home=root/'instance'
+            root=Path(temp)
             executor=Executor(root/'task-files',root/'saved-state',local=True)
-            executor.instance_home=home
-            executor.records_directory=root/'records-elsewhere'/'invocation'
             executor.invocation_id='invocation'
             initial=executor.call('initialize',graph_path=str(TEMPLATES/'graph.ttl'))
             updated=executor.call('update_state',{'expected_revision':initial['revision'],
@@ -37,7 +35,9 @@ class LocationTests(unittest.TestCase):
                 self.assertEqual(Path(locations['workspace']),root/'task-files')
                 self.assertEqual(Path(locations['graph_path']).read_text(),state['graph'])
                 self.assertEqual(Path(locations['graph_path']).parent.name,state['revision'])
-                self.assertNotIn('locations',json.loads((Path(locations['graph_path']).parent/'metadata.json').read_text()))
+                metadata=json.loads((Path(locations['graph_path']).parent/'metadata.json').read_text())
+                self.assertNotIn('locations',metadata)
+                self.assertEqual(metadata['invocation_id'],'invocation')
             self.assertNotEqual(initial['locations']['graph_path'],updated['locations']['graph_path'])
 
     def test_snapshot_path_is_recomputed_after_moving_state(self):
