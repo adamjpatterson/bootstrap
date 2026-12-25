@@ -128,7 +128,8 @@ class RecordTests(unittest.TestCase):
         self.assertFalse(missing.exists())
 
     def test_resume_flag_is_only_a_candidate_not_validation(self):
-        (self.folder / 'checkpoint.json').write_text('{"status":"paused"}')
+        (self.folder / 'checkpoint.json').write_text(json.dumps({'status':'paused','state_format':2,
+            'execution_policy':'graph_exchange_v1','reason':'api_error'}))
         record = list_records(self.home / 'records', self.home)[0]
         self.assertTrue(record['resumable'])
         self.assertEqual(summarize(record)['record']['status'], 'stopped')

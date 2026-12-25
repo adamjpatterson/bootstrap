@@ -1,0 +1,51 @@
+{
+  "source_commit": "b795005",
+  "checkpoint": {
+    "execution_policy": "graph_exchange_v1",
+    "human_message_ids": [],
+    "saved_state": {
+      "format_version": 2,
+      "revision": "20261225-195010-451209-2769de2fdc7e4c63b1024aca6fe631a3",
+      "parent": "20261225-195010-445088-733c9b54c14c475e9dfe02291ef19f45",
+      "reason": "Model graph submission",
+      "base_iri": null,
+      "graph": "@prefix q: <urn:bootstrap:> .\n@prefix x: <urn:bootstrap:exchange:> .\n\nq:Process\n    q:entryPoint q:Orient .\n\nq:Orient\n    <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> q:Operation ;\n    q:procedure \"Inspect.\" .\n\nx:Round\n    x:directive x:continue .\n",
+      "locations": {
+        "graph_path": "/fixture/instance/state/revisions/20261225-195010-451209-2769de2fdc7e4c63b1024aca6fe631a3/graph.ttl"
+      }
+    },
+    "status": "paused",
+    "reason": "run_call_limit",
+    "cycle": 2,
+    "calls": 1,
+    "messages": [
+      {
+        "role": "user",
+        "content": "@prefix q: <urn:bootstrap:> .\n@prefix x: <urn:bootstrap:exchange:> .\n\nq:Process\n    q:entryPoint q:Orient .\n\nq:Orient\n    <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> q:Operation ;\n    q:procedure \"Inspect.\" .\n\nx:Round\n    x:directive x:continue .\n"
+      },
+      {
+        "role": "user",
+        "content": "{\"type\": \"exchange_revision\", \"revision\": \"20261225-195010-451209-2769de2fdc7e4c63b1024aca6fe631a3\", \"presentation\": \"stable\", \"policy\": \"One graph round; previous transcript omitted. Read actual results and assess before your next proposal.\"}"
+      }
+    ],
+    "instructions": "Fixed fixture instructions",
+    "state_format": 2
+  },
+  "configuration": {
+    "model": "test-model",
+    "base_url": "https://api.openai.com/v1",
+    "local": true,
+    "worker_user": null
+  },
+  "state": {
+    "format_version": 2,
+    "revision": "20261225-195010-451209-2769de2fdc7e4c63b1024aca6fe631a3",
+    "parent": "20261225-195010-445088-733c9b54c14c475e9dfe02291ef19f45",
+    "reason": "Model graph submission",
+    "base_iri": null,
+    "graph": "@prefix q: <urn:bootstrap:> .\n@prefix x: <urn:bootstrap:exchange:> .\n\nq:Process\n    q:entryPoint q:Orient .\n\nq:Orient\n    <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> q:Operation ;\n    q:procedure \"Inspect.\" .\n\nx:Round\n    x:directive x:continue .\n",
+    "locations": {
+      "graph_path": "/fixture/instance/state/revisions/20261225-195010-451209-2769de2fdc7e4c63b1024aca6fe631a3/graph.ttl"
+    }
+  }
+}

@@ -19,9 +19,9 @@ SAFE_PAUSES = {"operator_stop", "run_call_limit", "cycle_call_limit", "cycle_lim
 def load_graph_resume(directory, executor, model, local, base_url=None):
     directory = Path(directory).absolute()
     value = json.loads((directory / "checkpoint.json").read_text(encoding="utf-8"))
-    if value.get("execution_policy") != POLICY or value.get("status") != "paused" or value.get("reason") not in SAFE_PAUSES:
+    if not isinstance(value, dict) or value.get("state_format") != 2 or value.get("execution_policy") != POLICY or value.get("status") != "paused" or value.get("reason") not in SAFE_PAUSES:
         raise ValueError("This graph-exchange pause requires inspection rather than automatic resume")
-    if not isinstance(value.get("messages"), list) or not value["messages"] or not isinstance(value.get("instructions"), str):
+    if not isinstance(value.get("messages"), list) or not value["messages"] or not isinstance(value.get("instructions"), str) or not value["instructions"].strip():
         raise ValueError("Incomplete graph-exchange checkpoint")
     configuration = None
     for line in (directory / "events.jsonl").read_text(encoding="utf-8").splitlines():
@@ -35,6 +35,8 @@ def load_graph_resume(directory, executor, model, local, base_url=None):
     if configuration.get("base_url") is None or normalize_base_url(configuration["base_url"]) != resolve_base_url(base_url):
         raise ValueError("Resume requires the same recorded API endpoint")
     state = executor.call("read_state")
+    if not all(isinstance(item, dict) for item in value["messages"]):
+        raise ValueError("Invalid graph-exchange checkpoint messages")
     if value['messages'][0].get('role') != 'user' or value['messages'][0].get('content') != state['graph']:
         raise ValueError('Resume conversation does not describe the saved graph')
     if not isinstance(value.get("saved_state"), dict) or any(value["saved_state"].get(k) != state.get(k) for k in ("revision", "graph")):

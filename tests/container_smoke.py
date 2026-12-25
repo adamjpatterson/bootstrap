@@ -98,6 +98,14 @@ def run(image,browser=False,screenshot=None):
      page.on('pageerror',lambda error:errors.append(str(error)));page.goto(url)
      page.frame_locator('#graph-frame').get_by_text('Process graph',exact=False).first.wait_for()
      page.locator('#messages .bubble').filter(has_text='Saved: '+MARKER).wait_for()
+     page.get_by_role('button',name='Configuration',exact=True).click()
+     page.locator('#config-fields').wait_for()
+     assert page.locator('#setting-reflection_roles').count()==0
+     assert page.locator('#start').is_enabled()
+     assert page.locator('#stop').is_disabled() and page.locator('#resume').is_disabled()
+     page.get_by_role('button',name='Activity',exact=True).click()
+     page.get_by_role('button',name='Graph',exact=True).click()
+     page.frame_locator('#graph-frame').get_by_text('Process graph',exact=False).first.wait_for()
      if screenshot:page.screenshot(path=screenshot)
      assert not errors,errors
   print('PASS: graph defaults, queued input, real worker boundary, graph-only handoff, request/reply/send, and resume without replay')

@@ -73,7 +73,7 @@ class ConfigurationHTTPTests(unittest.TestCase):
 
     def test_partial_init_preserves_existing_files_and_requires_explicit_config_save(self):
         self.panel.home.mkdir(parents=True,exist_ok=True)
-        text='# operator note\nmodel="test"\n'
+        text='# operator note\nmodel="test"\nexecution_protocol="graph"\n'
         (self.panel.home/'runtime.toml').write_text(text)
         config=self.configuration()
         with self.assertRaises(HTTPError) as caught:self.post('init',{'text':'model="new"\n','digest':config['digest']})

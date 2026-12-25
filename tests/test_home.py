@@ -10,7 +10,7 @@ from unittest.mock import patch
 from bootstrap_graph.cli import main
 from bootstrap_graph.executor import Executor
 from graph_fixture import initialize_instance
-from test_runtime import ScriptedModel, finish, response, tool
+from graph_script import ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT/'src/bootstrap_graph/templates'
@@ -36,7 +36,7 @@ class InstanceHomeTests(unittest.TestCase):
 
     def config(self, home, extra=''):
         home.mkdir(parents=True, exist_ok=True)
-        (home/'runtime.toml').write_text('model="test-model"\n' + extra +
+        (home/'runtime.toml').write_text('model="test-model"\nexecution_protocol="graph"\n' + extra +
             '\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
         self.assertEqual(self.invoke('init', home, *self.initial_inputs())[0], 0)
 
@@ -96,7 +96,7 @@ class InstanceHomeTests(unittest.TestCase):
         self.assertTrue((home/'state/current/graph.ttl').is_file())
         self.assertEqual((home/'instructions.md').read_text(), LEGACY_INSTRUCTIONS.read_text())
         # The model is instructed to revise the graph; the runtime does not enforce an edit.
-        self.assertEqual(len(list((home/'state/revisions').iterdir())), 1)
+        self.assertEqual(len(list((home/'state/revisions').iterdir())), 2)
 
     def test_workspace_setting_is_relative_to_instance_configuration(self):
         home = self.root/'instance'
@@ -141,7 +141,7 @@ class InstanceHomeTests(unittest.TestCase):
 
     def test_init_copies_template_then_run_preserves_existing_files(self):
         template = self.root/'runtime.example.toml'
-        template.write_text('model="test-model"\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
+        template.write_text('model="test-model"\nexecution_protocol="graph"\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
         home = self.root/'new-instance'
         with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
              patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy-not-a-key'}):
@@ -164,7 +164,7 @@ class InstanceHomeTests(unittest.TestCase):
             self.assertEqual((home/'runtime.toml').read_bytes(), config)
             self.assertEqual((home/'instructions.md').read_bytes(), instructions)
             self.assertEqual((home/'state/current/graph.ttl').read_bytes(), graph)
-            self.assertEqual((home/'state/current').readlink(), revision)
+            self.assertEqual((home/'state'/revision/'graph.ttl').read_bytes(), graph)
 
     def test_missing_explicit_configuration_is_not_created(self):
         home = self.root/'instance'
@@ -202,7 +202,7 @@ class InstanceHomeTests(unittest.TestCase):
 
     def test_run_without_init_creates_no_inputs_or_model_calls(self):
         template = self.root/'runtime.example.toml'
-        template.write_text('model="test-model"\n')
+        template.write_text('model="test-model"\nexecution_protocol="graph"\n')
         home = self.root/'instance'
         with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
              patch.dict(os.environ, {}, clear=True), patch('bootstrap_graph.cli.OpenAIModel') as model:

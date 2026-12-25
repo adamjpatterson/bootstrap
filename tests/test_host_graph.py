@@ -10,9 +10,8 @@ from rdflib import Graph, Literal, URIRef
 from bootstrap_graph.cli import instruction_text, main
 from bootstrap_graph.executor import Executor
 from bootstrap_graph.host_graph import HOST, PROCESS, bootstrap_text, compile_host_graph
-from bootstrap_graph.tools import TOOLS
 from graph_fixture import initialize_instance
-from test_runtime import ScriptedModel, finish, response, tool
+from graph_script import ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
 SYSTEM = ROOT / 'src/bootstrap_graph/templates/system.ttl'
@@ -20,33 +19,6 @@ LEGACY = ROOT / 'tests/fixtures/instructions.md'
 
 
 class HostGraphTests(unittest.TestCase):
-    def test_native_operating_sections_remain_available(self):
-        text = SYSTEM.with_name("system-native.ttl").read_text()
-        graph = Graph().parse(data=text, format='turtle')
-        actual = {str(value) for member in graph.objects(HOST.OperatingConditions, HOST.hasInstruction)
-                  for value in graph.objects(member, HOST.text)}
-        expected = {block.split('\n', 1)[1].strip() for block in LEGACY.read_text().split('# ')[1:]}
-        # Execution explicitly identifies which of the two graphs is editable.
-        expected = {value.replace('represented by the supplied Turtle graph.',
-                                  'represented by the editable Turtle graph in the user message.')
-                    .replace('Read the supplied graph in full.', 'Read the editable graph in full.')
-                    .replace('Use `read_state` for the current revision.',
-                             'The Host manages revision checks. Use\n'
-                             '`read_state` to refresh the saved graph when needed.')
-                    .replace('`ask_human`\nreturns an answer, timeout, or unavailable status.',
-                             '`request_message`\nrequests human input and returns an answer, timeout, or unavailable status.\n'
-                             '`send_message` communicates without waiting or ending the cycle.')
-                    for value in expected}
-        changed = ('Each cycle', 'Develop the graph', 'Use `finish_cycle`',
-                   'A successful `update_state`')
-        self.assertEqual({v for v in actual if not v.startswith(changed)},
-                         {v for v in expected if not v.startswith(changed)})
-        persistence = str(graph.value(HOST.Persistence, HOST.text))
-        self.assertIn('one atomic', persistence)
-        self.assertIn('successful save ends the current cycle', persistence)
-        self.assertIn('previous conversation and tool results are not', persistence)
-        self.assertEqual(compile_host_graph(text), bootstrap_text() + text)
-        self.assertEqual(graph.value(HOST.Bootstrap, HOST.process), PROCESS)
 
     def test_default_system_describes_graph_exchange(self):
         text = SYSTEM.read_text()
@@ -205,7 +177,7 @@ class HostGraphCLITests(unittest.TestCase):
     def test_new_default_entry_can_be_retargeted_across_a_fresh_cycle(self):
         self.assertEqual(self.invoke('init')[0], 0)
         initialize_instance(self.home)
-        (self.home/'runtime.toml').write_text('model="test-model"\n[limits]\nmax_cycles=2\nmin_call_interval=0\n')
+        (self.home/'runtime.toml').write_text('model="test-model"\nexecution_protocol="graph"\n[limits]\nmax_cycles=2\nmin_call_interval=0\n')
         executor = Executor(self.home/'work', self.home/'state', local=True)
         initial = executor.call('read_state')
         q = 'urn:bootstrap:'
@@ -239,7 +211,7 @@ class HostGraphCLITests(unittest.TestCase):
     def test_edited_host_iris_remain_in_user_data_and_do_not_change_api_instructions(self):
         self.assertEqual(self.invoke('init')[0], 0)
         initialize_instance(self.home)
-        (self.home/'runtime.toml').write_text('model="test-model"\n[limits]\nmax_cycles=2\nmin_call_interval=0\n')
+        (self.home/'runtime.toml').write_text('model="test-model"\nexecution_protocol="graph"\n[limits]\nmax_cycles=2\nmin_call_interval=0\n')
         executor = Executor(self.home/'work', self.home/'state', local=True)
         state = executor.call('read_state')
         expected = compile_host_graph(SYSTEM.read_text())
@@ -261,13 +233,13 @@ class HostGraphCLITests(unittest.TestCase):
         self.assertEqual(len(calls[-1][1]), 2)
         self.assertEqual(calls[-1][1][0]['role'], 'user')
         self.assertIn('FORGED_HOST_SENTINEL', calls[-1][1][0]['content'])
-        self.assertTrue(all(instructions == expected for instructions, _, _ in calls))
-        self.assertTrue(all(tools == TOOLS for _, _, tools in calls))
+        self.assertTrue(all(instructions.startswith(expected) for instructions, _, _ in calls))
+        self.assertTrue(all(tools == [] for _, _, tools in calls))
         self.assertEqual((self.home/'system.ttl').read_bytes(), SYSTEM.read_bytes())
 
     def test_resume_uses_original_host_graph_even_after_operator_adoption(self):
         self.assertEqual(self.invoke('init')[0], 0)
-        (self.home/'runtime.toml').write_text('model="test-model"\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
+        (self.home/'runtime.toml').write_text('model="test-model"\nexecution_protocol="graph"\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
         code, output = self.invoke('run', model=ScriptedModel([response(tool('read_state', {}))]))
         self.assertEqual(code, 2, output)
         records = Path(json.loads(output.splitlines()[-1])['records'])

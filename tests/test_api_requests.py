@@ -11,54 +11,11 @@ import unittest
 import httpx
 from openai import OpenAI
 
-from bootstrap_graph.runtime import Journal, Limits, OpenAIModel, Runtime
+from bootstrap_graph.runtime import Journal, Limits, OpenAIModel
 from test_runtime import MemoryExecutor, finish, response, tool
 
 
 class APIRequestTests(unittest.TestCase):
-    def test_journal_payload_matches_sdk_body_on_every_request(self):
-        sent = []
-        outputs = iter([tool('shell', {'command': 'inspect'}), finish(False)])
-
-        def handle(request):
-            sent.append(json.loads(request.content))
-            return httpx.Response(200, json={
-                'id': 'resp_fixture', 'object': 'response', 'created_at': 0,
-                'model': 'test-model', **response(next(outputs)),
-            })
-
-        credential = 'credential-must-not-enter-the-journal'
-        model = OpenAIModel('test-model', credential, reasoning_effort='medium')
-        model.client.close()
-        model.client = OpenAI(api_key=credential, max_retries=0,
-            http_client=httpx.Client(transport=httpx.MockTransport(handle)))
-        self.addCleanup(model.client.close)
-        with tempfile.TemporaryDirectory() as temp:
-            journal = Journal(Path(temp)/'records')
-            result = Runtime(model, MemoryExecutor(), 'fixture system instructions', journal,
-                Limits(min_call_interval=0, max_output_tokens=1234), emit=lambda _:None).run()
-            text = journal.path.read_text()
-            events = [json.loads(line) for line in text.splitlines()]
-        self.assertEqual(result['reason'], 'model_requested_stop')
-        requests = [event for event in events if event['event'] == 'api_request']
-        self.assertEqual([event['request'] for event in requests], sent)
-        self.assertEqual([event['call'] for event in requests], [1, 2])
-        self.assertEqual([event['call'] for event in events if event['event'] == 'api_response'], [1, 2])
-        body = sent[0]
-        self.assertEqual(body['model'], 'test-model')
-        self.assertEqual(body['instructions'], 'fixture system instructions')
-        self.assertEqual(body['input'], [{'role':'user', 'content':'initial graph'}])
-        self.assertEqual(body['reasoning'], {'effort':'medium'})
-        self.assertEqual(body['max_output_tokens'], 1234)
-        self.assertFalse(body['store'])
-        self.assertFalse(body['parallel_tool_calls'])
-        self.assertEqual(body['include'], ['reasoning.encrypted_content'])
-        self.assertTrue(body['tools'])
-        self.assertNotIn('TRANSIENT_TOOL_RESULT', json.dumps(body))
-        self.assertIn('TRANSIENT_TOOL_RESULT', json.dumps(sent[1]['input']))
-        self.assertNotIn(credential, text)
-        self.assertNotIn('headers', body)
-        self.assertNotIn('api_key', body)
 
     def test_request_preparation_copies_mutable_inputs_and_omits_unset_reasoning(self):
         model = OpenAIModel('test-model', 'unused-key')

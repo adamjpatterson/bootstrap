@@ -10,7 +10,7 @@ from rdflib import Graph, URIRef
 from bootstrap_graph.cli import main, parser
 from bootstrap_graph.executor import Executor
 from graph_fixture import initialize_instance, process_graph
-from test_runtime import ScriptedModel, finish, response
+from graph_script import ScriptedModel, finish, response
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT/'src/bootstrap_graph/templates'
@@ -26,11 +26,6 @@ class OperatorInputTests(unittest.TestCase):
 
     def invoke(self, command, *options, model=None, key=True):
         output = io.StringIO()
-        if command == 'run' and model is not None and (self.home/'runtime.toml').is_file():
-            import tomlkit
-            target=self.home/'runtime.toml';config=tomlkit.parse(target.read_text())
-            if config.get('execution_protocol')=='graph':
-                config['execution_protocol']='native';target.write_text(tomlkit.dumps(config))
         with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
              patch('sys.stdout', output), patch('sys.stderr', output), \
              patch.dict(os.environ, {'OPENAI_API_KEY':'dummy'} if key else {}, clear=True), \
@@ -124,7 +119,7 @@ class OperatorInputTests(unittest.TestCase):
         system = (self.home/'system.ttl').read_text().replace('Each cycle, develop', 'For this inquiry, develop')
         (self.home/'system.ttl').write_text(system)
         (self.home/'initial-graph.ttl').write_text(process_graph('urn:PreparedStart'))
-        (self.home/'runtime.toml').write_text('model="test-model"\n[limits]\nmin_call_interval=0\n')
+        (self.home/'runtime.toml').write_text('model="test-model"\nexecution_protocol="graph"\n[limits]\nmin_call_interval=0\n')
         captured = []
 
         class Model(ScriptedModel):
@@ -137,7 +132,7 @@ class OperatorInputTests(unittest.TestCase):
         model = Model([response(finish(False))])
         code, output, _ = self.invoke('run',model=model)
         self.assertEqual(code, 0, output)
-        self.assertEqual(captured,[bootstrap.rstrip()+'\n\n'+system])
+        self.assertEqual(captured,[bootstrap.rstrip()+'\n\n'+system+'\n\n'+(TEMPLATES/'exchange.md').read_text()])
         self.assertIn('urn:PreparedStart',model.requests[0][0]['content'])
         for name,data in before.items():
             self.assertEqual((self.home/name).read_bytes(),data)
@@ -148,11 +143,13 @@ class OperatorInputTests(unittest.TestCase):
         current=(self.home/'state/current').readlink()
         (self.home/'initial-graph.ttl').write_text('invalid unused seed')
         self.assertEqual(self.invoke('run',model=ScriptedModel([response(finish(False))]))[0],0)
-        self.assertEqual((self.home/'state/current').readlink(),current)
+        self.assertTrue((self.home/'state'/current/'graph.ttl').is_file())
+        self.assertNotIn('invalid unused seed',(self.home/'state/current/graph.ttl').read_text())
         (self.home/'initial-graph.ttl').unlink()
         (self.home/'initial-graph.ttl').symlink_to('missing')
         self.assertEqual(self.invoke('run',model=ScriptedModel([response(finish(False))]))[0],0)
-        self.assertEqual((self.home/'state/current').readlink(),current)
+        self.assertTrue((self.home/'state'/current/'graph.ttl').is_file())
+        self.assertNotIn('invalid unused seed',(self.home/'state/current/graph.ttl').read_text())
 
     def test_external_graph_reads_stay_with_worker_and_relative_links_survive(self):
         source=self.root/'source.ttl'
@@ -192,7 +189,8 @@ class OperatorInputTests(unittest.TestCase):
         code, output, _ = self.invoke('run', model=ScriptedModel([response(finish(False))]))
         self.assertEqual(code, 0, output)
         self.assertFalse(seed.exists())
-        self.assertEqual((self.home/'state/current').readlink(), current)
+        self.assertTrue((self.home/'state'/current/'graph.ttl').is_file())
+        self.assertIn('q:Orient',(self.home/'state/current/graph.ttl').read_text())
 
     def test_run_rejects_unreviewed_graph_and_purpose_arguments(self):
         self.assertEqual(self.invoke('init')[0], 0)
@@ -226,7 +224,8 @@ class OperatorInputTests(unittest.TestCase):
         client.assert_not_called()
         for name,data in before.items():
             self.assertEqual((self.home/name).read_bytes(),data)
-        self.assertEqual((self.home/'state/current').readlink(),current)
+        self.assertTrue((self.home/'state'/current/'graph.ttl').is_file())
+        self.assertNotIn('invalid unused seed',(self.home/'state/current/graph.ttl').read_text())
 
     def test_damaged_state_is_not_treated_as_uninitialized(self):
         self.assertEqual(self.invoke('init')[0],0)
@@ -243,8 +242,8 @@ class OperatorInputTests(unittest.TestCase):
 
     def test_resume_retains_bootstrap_from_checkpoint_after_operator_edit(self):
         self.assertEqual(self.invoke('init')[0],0)
-        (self.home/'runtime.toml').write_text('model="test-model"\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
-        from test_runtime import tool
+        (self.home/'runtime.toml').write_text('model="test-model"\nexecution_protocol="graph"\n[limits]\nmax_calls_per_cycle=1\nmin_call_interval=0\n')
+        from graph_script import tool
         code,output,_=self.invoke('run',model=ScriptedModel([response(tool('read_state',{}))]))
         self.assertEqual(code,2,output)
         records=Path(json.loads(output.splitlines()[-1])['records'])

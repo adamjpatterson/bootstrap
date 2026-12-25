@@ -8,12 +8,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-from test_runtime import RequestModel
+from graph_script import RequestModel, ScriptedModel, response, tool, finish
 
 from bootstrap_graph.cli import main
 from bootstrap_graph.executor import Executor
 from bootstrap_graph.host_graph import compile_host_graph
-from bootstrap_graph.runtime import Journal, Limits, OpenAIModel, Runtime
+from bootstrap_graph.runtime import Journal, Limits, OpenAIModel
+from bootstrap_graph.graph_runtime import GraphRuntime as Runtime
 from bootstrap_graph.worker import parse_graph
 from graph_fixture import initialize_instance, process_graph
 
@@ -28,31 +29,21 @@ class IntegrationTests(unittest.TestCase):
             folder = Path(temp)
             executor = Executor(folder, folder/'state', local=True)
             initial = executor.call('initialize', graph_path=str(TEMPLATES/'graph.ttl'))
-            class Model(RequestModel):
-                requests = []
-                def respond(self, instructions, messages, tools, max_output_tokens):
-                    self.requests.append(messages)
-                    index = len(self.requests)
-                    if index == 1:
-                        name = 'update_state'
-                        args = {'expected_revision': initial['revision'],
-                                'graph_turtle': process_graph('urn:New', '<urn:New> <urn:retained> "fixture observation" .'), 'reason': 'mechanics test'}
-                    else:
-                        name = 'finish_cycle'
-                        args = {'summary': 'mechanics checked', 'continue_running': False}
-                    return {'status': 'completed', 'output': [{'type': 'function_call',
-                        'name': name, 'call_id': f'call{index}', 'arguments': json.dumps(args)}]}
-            model = Model()
+            model=ScriptedModel([response(tool('update_state',{
+                'graph_turtle':process_graph('urn:New','<urn:New> <urn:retained> "fixture observation" .')})),
+                response(finish(False))])
             runtime = Runtime(model, executor, 'fixed', Journal(folder/'logs'),
                               Limits(max_cycles=2, min_call_interval=0), emit=lambda t: None)
             result = runtime.run()
             self.assertEqual(result['cycles'], 2)
             self.assertEqual(len(model.requests[-1]), 2)
             self.assertIn('fixture observation', model.requests[-1][0]['content'])
-            self.assertEqual(model.requests[-1][0]['content'], executor.call('read_state')['graph'])
+            final=executor.call('read_state')
+            prior=folder/'state/revisions'/final['parent']/'graph.ttl'
+            self.assertEqual(model.requests[-1][0]['content'],prior.read_text())
             active = folder/'state/current'
             self.assertTrue(active.is_symlink())
-            self.assertEqual(len(parse_graph((active/'graph.ttl').read_text())), 4)
+            self.assertIn('fixture observation',(active/'graph.ttl').read_text())
             self.assertFalse(list(active.glob('bootstrap.*')))
 
     def test_concurrent_updates_from_same_revision_commit_only_one_graph(self):

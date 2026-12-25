@@ -11,14 +11,15 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from unittest.mock import patch
 
-from test_runtime import RequestModel
+from graph_script import RequestModel
 
 from bootstrap_graph.cli import main
 from bootstrap_graph.interaction import Interaction
-from bootstrap_graph.runtime import Journal, Limits, Runtime, load_resume
+from bootstrap_graph.runtime import Journal, Limits
+from bootstrap_graph.graph_runtime import GraphRuntime as Runtime, load_graph_resume as load_resume
 from bootstrap_graph.web import Panel, PanelServer, graph_error_page
 from bootstrap_graph.viewer import render
-from test_runtime import MemoryExecutor, ScriptedModel, response, tool, finish
+from graph_script import MemoryExecutor, ScriptedModel, response, tool, finish
 
 
 def wait_for(predicate, seconds=5):
@@ -78,97 +79,11 @@ class InteractionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             channel.enqueue(' ')
 
-    def test_input_enters_after_tool_results_and_is_not_automatically_retained(self):
-        channel = Interaction()
-        executor = MemoryExecutor()
-        class Model(ScriptedModel):
-            def respond(self, *args):
-                if not self.requests:
-                    channel.enqueue('New information')
-                return super().respond(*args)
-        model = Model([response(tool('shell', {'command':'one'})), response(finish(False))])
-        with tempfile.TemporaryDirectory() as temp:
-            result = Runtime(model, executor, 'fixed', Journal(Path(temp)/'records'),
-                             Limits(min_call_interval=0), inbox=channel.drain,
-                             emit=lambda _:None).run()
-        self.assertEqual(result['reason'], 'model_requested_stop')
-        inputs = model.requests[1]
-        self.assertEqual(inputs[-2]['type'], 'function_call_output')
-        self.assertEqual(inputs[-1]['role'],'user')
-        self.assertEqual(json.loads(inputs[-1]['content'])['message'],'New information')
-        self.assertEqual(executor.state['graph'], 'initial graph')
 
-    def test_message_queued_during_spacing_reaches_the_upcoming_request(self):
-        channel=Interaction()
-        model=ScriptedModel([response(tool('read_state',{})),response(finish(False))])
-        with tempfile.TemporaryDirectory() as temp:
-            Runtime(model,MemoryExecutor(),'fixed',Journal(Path(temp)/'records'),
-                    Limits(min_call_interval=10),inbox=channel.drain,
-                    sleep=lambda _:channel.enqueue('Arrived during spacing'),emit=lambda _:None).run()
-        self.assertEqual(json.loads(model.requests[1][-1]['content'])['message'],'Arrived during spacing')
 
-    def test_fresh_cycle_does_not_automatically_retain_a_human_message(self):
-        channel=Interaction();channel.enqueue('Transient human input')
-        model=ScriptedModel([response(finish(True)),response(finish(False))])
-        with tempfile.TemporaryDirectory() as temp:
-            Runtime(model,MemoryExecutor(),'fixed',Journal(Path(temp)/'records'),
-                    Limits(max_cycles=2,min_call_interval=0),inbox=channel.drain,
-                    emit=lambda _:None).run()
-        self.assertEqual(json.loads(model.requests[0][-1]['content'])['message'],'Transient human input')
-        self.assertEqual(model.requests[1],[{'role':'user','content':'initial graph'}])
 
-    def test_queued_input_does_not_change_retry_payload(self):
-        import httpx
-        from openai import APIConnectionError
-        from bootstrap_graph.retries import RetryPolicy
-        channel = Interaction()
-        class Model(ScriptedModel):
-            def respond(self, *args):
-                if not self.requests:
-                    channel.enqueue('Arrived during the failed request')
-                return super().respond(*args)
-        model = Model([APIConnectionError(request=httpx.Request('POST','https://example.test')),
-                       response(tool('read_state',{})),response(finish(False))])
-        with tempfile.TemporaryDirectory() as temp:
-            result = Runtime(model,MemoryExecutor(),'fixed',Journal(Path(temp)/'records'),
-                             Limits(min_call_interval=0),inbox=channel.drain,
-                             retry_policy=RetryPolicy(api_retries=1),sleep=lambda _:None,
-                             emit=lambda _:None).run()
-        self.assertEqual(result['reason'],'model_requested_stop')
-        self.assertEqual(model.requests[0],model.requests[1])
-        self.assertEqual(json.loads(model.requests[2][-1]['content'])['message'],'Arrived during the failed request')
 
-    def test_stop_preserves_completed_tool_and_resumes_without_replay(self):
-        channel = Interaction()
-        executor = MemoryExecutor(); executor.worker_user = None
-        class Model(ScriptedModel):
-            def respond(self, *args):
-                channel.stop()
-                return super().respond(*args)
-        model = Model([response(tool('shell', {'command':'once'}))])
-        with tempfile.TemporaryDirectory() as temp:
-            journal = Journal(Path(temp)/'records')
-            from bootstrap_graph.endpoints import DEFAULT_BASE_URL
-            journal.event('configuration', model='test',local=True,worker_user=None,base_url=DEFAULT_BASE_URL)
-            result = Runtime(model,executor,'fixed',journal,Limits(min_call_interval=0),
-                             should_stop=channel.stopping.is_set,emit=lambda _:None).run()
-            self.assertEqual(result['reason'], 'operator_stop')
-            loaded = load_resume(journal.directory,executor,'test',True,base_url=DEFAULT_BASE_URL)
-            following = Runtime(ScriptedModel([response(finish(False))]),executor,'fixed',
-                                Journal(Path(temp)/'next'),Limits(min_call_interval=0),emit=lambda _:None).run(loaded)
-            self.assertEqual(following['reason'], 'model_requested_stop')
-        self.assertEqual(executor.shell_calls,1)
 
-    def test_stop_during_spacing_prevents_another_api_call(self):
-        channel=Interaction()
-        model=ScriptedModel([response(tool('read_state', {}))])
-        with tempfile.TemporaryDirectory() as temp:
-            runtime=Runtime(model,MemoryExecutor(),'fixed',Journal(Path(temp)/'records'),
-                            Limits(min_call_interval=10),sleep=lambda _:channel.stop(),
-                            should_stop=channel.stopping.is_set,emit=lambda _:None)
-            result=runtime.run()
-        self.assertEqual(result['reason'],'operator_stop')
-        self.assertEqual(result['calls'],1)
 
 
 @unittest.skipIf(os.geteuid()==0,'Local mode refuses root')
@@ -228,7 +143,7 @@ class WebTests(unittest.TestCase):
         self.assertIn(b'Synthetic control panel check',graph)
         self.assertEqual(headers['Content-Type'],'text/html; charset=utf-8')
         configuration=json.loads(self.request('api/config')[0])
-        saved=self.post('config',{'text':'model="test"\n[limits]\nmin_call_interval=0\n', 'digest':configuration['digest']})
+        saved=self.post('config',{'text':'model="test"\nexecution_protocol="graph"\n[limits]\nmax_cycles=8\nmin_call_interval=0\n', 'digest':configuration['digest']})
         self.assertEqual(saved['digest'],self.panel.configuration()['digest'])
         with self.assertRaises(HTTPError):
             self.post('config',{'text':'model="other"','digest':configuration['digest']})
@@ -238,7 +153,7 @@ class WebTests(unittest.TestCase):
 
     def test_real_host_run_human_answer_logs_and_message_delivery(self):
         self.post('init',{})
-        self.panel.save_configuration('model="test"\n[limits]\nmin_call_interval=0\n',self.panel.configuration()['digest'])
+        self.panel.save_configuration('model="test"\nexecution_protocol="graph"\n[limits]\nmax_cycles=8\nmin_call_interval=0\n',self.panel.configuration()['digest'])
         self.post('message',{'text':'Hello from browser'})
         model=ScriptedModel([response(tool('ask_human',{'question':'Which fixture?'})),response(finish(False))])
         with patch.dict(os.environ,{'OPENAI_API_KEY':'dummy-secret'}),patch('bootstrap_graph.cli.OpenAIModel',return_value=model):
@@ -253,9 +168,8 @@ class WebTests(unittest.TestCase):
             self.panel.thread.join(5)
         self.assertEqual(self.panel.exit_code,0)
         self.assertEqual(self.panel.channel.result['reason'],'model_requested_stop')
-        self.assertEqual(json.loads(model.requests[0][-1]['content'])['message'],'Hello from browser')
-        tool_output=next(i for i in model.requests[1] if i.get('type')=='function_call_output')
-        self.assertEqual(json.loads(tool_output['output'])['result'],{'status':'answered','answer':'Fixture A'})
+        self.assertIn('Hello from browser',model.requests[0][0]['content'])
+        self.assertIn('Fixture A',model.requests[1][0]['content'])
         records=json.loads(self.request('api/records')[0])
         self.assertEqual(records[0]['status'], 'stopped')
         self.assertIsInstance(records[0]['created_at'], (int, float))
@@ -295,7 +209,7 @@ class WebTests(unittest.TestCase):
 
     def test_saved_graph_revision_is_available_to_the_panel(self):
         self.panel.initialize()
-        self.panel.save_configuration('model="test"\n[limits]\nmin_call_interval=0\n',self.panel.configuration()['digest'])
+        self.panel.save_configuration('model="test"\nexecution_protocol="graph"\n[limits]\nmax_cycles=8\nmin_call_interval=0\n',self.panel.configuration()['digest'])
         class Model(RequestModel):
             count=0
             def respond(inner,instructions,messages,tools,max_output_tokens):
@@ -303,8 +217,7 @@ class WebTests(unittest.TestCase):
                 if inner.count==1:
                     return response(tool('read_state',{}))
                 if inner.count==2:
-                    state=json.loads(messages[-1]['output'])['result']
-                    return response(tool('update_state',{'expected_revision':state['revision'],
+                    return response(tool('update_state',{
                         'add_turtle':'<urn:fixture:new> <urn:fixture:label> "Added by test" .',
                         'remove_turtle':None,'graph_turtle':None,'reason':'Synthetic graph update'}))
                 return response(finish(False))

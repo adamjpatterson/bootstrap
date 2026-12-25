@@ -10,8 +10,9 @@ class ConfigurationEditor {
     document.getElementById('config-text').value=value.draft_text;
     this.render(value.values);
     if(!value.values)this.mode='toml';
-    document.getElementById('config-error').textContent=value.form_error || '';
-    document.getElementById('config-error').hidden=!value.form_error;
+    const notice=value.form_error || value.execution_error || value.compatibility_note || '';
+    document.getElementById('config-error').textContent=notice;
+    document.getElementById('config-error').hidden=!notice;
     this.show();
   }
   render(values) {

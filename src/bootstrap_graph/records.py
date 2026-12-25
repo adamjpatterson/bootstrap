@@ -46,7 +46,9 @@ def list_records(directory, instance_home=None, limit=0):
         checkpoint = _object(folder / "checkpoint.json")
         result.append({"path": str(folder), "name": folder.name,
                        "resumable": (checkpoint.get("status") == "paused"
-                                     and checkpoint.get("reason") not in {"uncertain_graph_commit", "exchange_error", "exchange_conflict", "exchange_uncertain", "input_delivery_error", "invalid_graph_response", "incomplete_response"}),
+                                     and checkpoint.get("state_format") == 2
+                                     and checkpoint.get("execution_policy") == "graph_exchange_v1"
+                                     and checkpoint.get("reason") in {"operator_stop", "run_call_limit", "cycle_call_limit", "cycle_limit", "input_size_limit", "api_error"}),
                        "created_at": created, "status": status})
         if limit and len(result) >= limit:
             break

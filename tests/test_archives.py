@@ -13,7 +13,7 @@ from bootstrap_graph.cli import main
 from bootstrap_graph.runtime import Journal
 from bootstrap_graph.worker import state_action
 from graph_fixture import process_graph
-from test_runtime import ScriptedModel, finish, response, tool
+from graph_script import ScriptedModel, finish, response, tool
 
 
 class ArchiveNamingTests(unittest.TestCase):
@@ -181,7 +181,7 @@ class ArchiveCLITests(unittest.TestCase):
         self.home = Path(self.temp.name)/'instance'
         self.home.mkdir()
         self.config = self.home/'runtime.toml'
-        self.config.write_text('model="test-model"\n[limits]\nmin_call_interval=0\nmax_calls_per_cycle=1\n')
+        self.config.write_text('model="test-model"\nexecution_protocol="graph"\n[limits]\nmin_call_interval=0\nmax_calls_per_cycle=1\n')
         with patch('sys.stdout', io.StringIO()):
             self.assertEqual(main(['init', '--local', '--home', str(self.home)]), 0)
 
@@ -205,18 +205,19 @@ class ArchiveCLITests(unittest.TestCase):
         marker = json.loads((records/'record.json').read_text())
         self.assertEqual(marker['status'], 'stopped')
         events = [json.loads(line) for line in (records/'events.jsonl').read_text().splitlines()]
-        self.assertTrue(any(e['event'] == 'state_ready' and e['revision'] == metadata['revision'] for e in events))
+        initial_revision=next(e['revision'] for e in events if e['event']=='state_ready')
+        self.assertTrue((self.home/'state/revisions'/initial_revision).is_dir())
         code, second, _ = self.invoke(response(finish(False)))
         self.assertEqual(code, 0)
         self.assertNotEqual(second['records'], first['records'])
-        self.assertEqual(json.loads((self.home/'state/current/metadata.json').read_text()), metadata)
+        self.assertEqual(json.loads((self.home/'state/revisions'/metadata['revision']/'metadata.json').read_text()),metadata)
 
     def test_updated_revision_identifies_its_new_invocation(self):
         _, initial_run, _ = self.invoke(response(finish(False)))
         before = json.loads((self.home/'state/current/metadata.json').read_text())
         code, updated_run, _ = self.invoke(response(tool('update_state', {
             'expected_revision': before['revision'], 'reason': 'new invocation'})))
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 2)
         self.assertEqual(updated_run['reason'], 'cycle_limit')
         saved = json.loads((self.home/'state/current/metadata.json').read_text())
         self.assertEqual(saved['parent'], before['revision'])
@@ -226,7 +227,7 @@ class ArchiveCLITests(unittest.TestCase):
         self.assertEqual(json.loads(old.read_text()), before)
 
     def test_resume_source_survives_record_limit_and_remains_unchanged(self):
-        self.config.write_text('model="test-model"\nmax_records=1\n[limits]\nmin_call_interval=0\nmax_calls_per_cycle=1\n')
+        self.config.write_text('model="test-model"\nexecution_protocol="graph"\nmax_records=1\n[limits]\nmin_call_interval=0\nmax_calls_per_cycle=1\n')
         code, paused, _ = self.invoke(response(tool('read_state', {})))
         self.assertEqual(code, 2)
         source = Path(paused['records'])
@@ -255,7 +256,7 @@ class ArchiveCLITests(unittest.TestCase):
 
     def test_bad_record_limit_is_rejected_before_model_calls(self):
         for value in ('-1', 'true', '1.5', '"2"'):
-            self.config.write_text(f'model="test-model"\nmax_records={value}\n')
+            self.config.write_text(f'model="test-model"\nexecution_protocol="graph"\nmax_records={value}\n')
             with self.subTest(value=value), patch('sys.stderr', io.StringIO()), \
                  patch('bootstrap_graph.cli.OpenAIModel') as client:
                 self.assertEqual(main(['run', '--local', '--home', str(self.home)]), 1)

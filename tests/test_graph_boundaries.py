@@ -107,6 +107,13 @@ class GraphMessageBoundaryTests(unittest.TestCase):
         from test_graph_candidate import SEED
         state=self.worker.call('read_state')
         self.worker.call('update_state',{'expected_revision':state['revision'],'graph_turtle':SEED,'reason':'prune'})
+        import shutil
+        moved=self.home.with_name(self.home.name+'-relocated')
+        shutil.move(str(self.home),moved)
+        self.addCleanup(shutil.rmtree,moved,True)
+        self.home=moved
+        self.worker.state_dir=moved/'state';self.worker.workspace=moved/'work'
+        shutil.rmtree(moved/'records')
         sent=[]
         runtime,model,_=self.build([frame('send_message','Acknowledged',
             'x:Round x:replyTo "'+identifier+'" .'),frame()],send=sent.append)

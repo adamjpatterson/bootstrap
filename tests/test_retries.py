@@ -12,7 +12,7 @@ from openai import APIConnectionError, APITimeoutError, APIStatusError
 from bootstrap_graph.retries import RetryPolicy, classify, retry_after
 from bootstrap_graph.runtime import Limits
 import test_runtime
-from test_runtime import MemoryExecutor, response, tool, finish
+from graph_script import MemoryExecutor, response, tool, finish
 
 
 def failure(status=503, header=None, body=None):
@@ -74,7 +74,7 @@ class RetryRuntimeTests(unittest.TestCase):
         executor = MemoryExecutor()
         result, model, events, _ = self.execute([
             response(tool("shell", {"command": "check"})), failure(), response(finish(False))],
-            executor=executor, limits=Limits(min_call_interval=2))
+            executor=executor, limits=Limits(max_cycles=16, min_call_interval=2))
         self.assertEqual(result["calls"], 3)
         self.assertEqual(executor.shell_calls, 1)
         self.assertEqual(model.requests[1], model.requests[2])
@@ -84,7 +84,7 @@ class RetryRuntimeTests(unittest.TestCase):
 
     def test_exhaustion_preserves_conversation(self):
         result, model, events, journal = self.execute([failure(), failure(), failure()],
-                                                      limits=Limits(min_call_interval=0))
+                                                      limits=Limits(max_cycles=16, min_call_interval=0))
         self.assertEqual(result["reason"], "api_error")
         self.assertEqual(result["calls"], 3)
         self.assertEqual(self.waits, [1, 2])
@@ -108,12 +108,12 @@ class RetryRuntimeTests(unittest.TestCase):
             self.assertEqual(result["reason"], reason)
             self.assertEqual(result["calls"], 1)
             self.assertEqual(self.waits, [])
-            self.assertFalse(any(e["event"] == "api_retry_scheduled" for e in events))
+            self.assertEqual(sum(e['event']=='api_request' for e in events),1)
 
     def test_retry_after_and_reset_after_success(self):
         result, _, _, _ = self.execute([
             failure(header="40"), response(tool("read_state", {})),
-            failure(), response(finish(False))], limits=Limits(min_call_interval=0),
+            failure(), response(finish(False))], limits=Limits(max_cycles=16, min_call_interval=0),
             retry_policy=RetryPolicy(api_retries=1))
         self.assertEqual(result["reason"], "model_requested_stop")
         self.assertEqual(self.waits, [40, 1])
@@ -138,11 +138,12 @@ class RetryRuntimeTests(unittest.TestCase):
         self.addCleanup(model.client.close)
         # Use the real SDK adapter with a fake HTTP transport; no network or credit.
         with tempfile.TemporaryDirectory() as temp:
-            from bootstrap_graph.runtime import Runtime, Journal
+            from bootstrap_graph.runtime import Journal
+            from bootstrap_graph.graph_runtime import GraphRuntime as Runtime
             journal = Journal(Path(temp)/"records")
             result = Runtime(model, MemoryExecutor(), "fixed", journal,
-                             Limits(min_call_interval=0), sleep=lambda _: None,
-                             emit=lambda _: None).run()
+                             Limits(max_cycles=16,min_call_interval=0), sleep=lambda _: None,
+                             emit=lambda _: None,instance_home=Path(temp)).run()
             events = [json.loads(line) for line in journal.path.read_text().splitlines()]
         self.assertEqual(result["calls"], 2)
         self.assertEqual(result["reason"], "model_requested_stop")
@@ -175,7 +176,7 @@ class RetryRuntimeTests(unittest.TestCase):
         from bootstrap_graph.cli import main
         with tempfile.TemporaryDirectory() as temp:
             config = Path(temp)/"runtime.toml"
-            config.write_text('model = "test-model"\napi_retries = 0\n'
+            config.write_text('model = "test-model"\nexecution_protocol = "graph"\napi_retries = 0\n'
                               'retry_initial_delay = 3.0\nretry_max_delay = 5.0\n')
             args = ["--local", "--home", temp]
             with patch("sys.stdout", io.StringIO()), patch("sys.stderr", io.StringIO()):
@@ -187,6 +188,6 @@ class RetryRuntimeTests(unittest.TestCase):
             self.assertEqual(len(model.requests), 1)
             records = list((Path(temp)/"records").glob("*/events.jsonl"))
             events = [json.loads(line) for line in records[0].read_text().splitlines()]
-            started = next(e for e in events if e["event"] == "started")
-            self.assertEqual(started["retry_policy"], {"api_retries": 0,
-                "retry_initial_delay": 3.0, "retry_max_delay": 5.0})
+            configured = next(e['config'] for e in events if e['event']=='configuration')
+            self.assertEqual({name:configured[name] for name in ('api_retries','retry_initial_delay','retry_max_delay')},
+                {'api_retries':0,'retry_initial_delay':3.0,'retry_max_delay':5.0})

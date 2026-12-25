@@ -79,7 +79,8 @@ class RuntimeDiagnosticTests(unittest.TestCase):
         import tempfile
         from pathlib import Path
         from openai import OpenAI
-        from bootstrap_graph.runtime import OpenAIModel, Runtime, Journal
+        from bootstrap_graph.runtime import OpenAIModel, Journal
+        from bootstrap_graph.graph_runtime import GraphRuntime as Runtime
         from test_runtime import MemoryExecutor
         key = 'opaque-client-credential-that-is-not-an-environment-variable'
         def handler(request):
@@ -94,7 +95,7 @@ class RuntimeDiagnosticTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             journal = Journal(Path(temp)/'records')
             result = Runtime(model, MemoryExecutor(), 'instructions', journal,
-                             Limits(min_call_interval=0), emit=lambda _: None).run()
+                             Limits(min_call_interval=0), emit=lambda _: None,instance_home=Path(temp)).run()
             text = journal.path.read_text()
         self.assertNotIn(key, text)
         event = next(e for e in map(json.loads, text.splitlines()) if e['event']=='api_error')

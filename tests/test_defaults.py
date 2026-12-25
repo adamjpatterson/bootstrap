@@ -59,11 +59,11 @@ class DefaultTemplateTests(unittest.TestCase):
             root=Path(temp)
             (root/'graph.ttl').write_text(process_graph('urn:LocalStart'))
             (root/'instructions.md').write_text('Local operator instructions.')
-            (root/'runtime.example.toml').write_text('model="local-model"\n')
+            (root/'runtime.example.toml').write_text('model="local-model"\nexecution_protocol="graph"\n')
             self.assertEqual(self.invoke(root)[0],0)
             home=root/'instance'
             self.assertEqual((home/'instructions.md').read_text(),'Local operator instructions.')
-            self.assertEqual((home/'runtime.toml').read_text(),'model="local-model"\n')
+            self.assertEqual((home/'runtime.toml').read_text(),'model="local-model"\nexecution_protocol="graph"\n')
             q=Namespace('urn:bootstrap:')
             self.assertFalse((home/'state/current').exists())
             graph=Graph().parse(home/'initial-graph.ttl',format='turtle')
@@ -74,7 +74,7 @@ class DefaultTemplateTests(unittest.TestCase):
             self.assertEqual(self.invoke(root)[0],0)
             self.assertEqual((home/'initial-graph.ttl').read_bytes(),seed)
             self.assertEqual((home/'instructions.md').read_text(),'Local operator instructions.')
-            self.assertEqual((home/'runtime.toml').read_text(),'model="local-model"\n')
+            self.assertEqual((home/'runtime.toml').read_text(),'model="local-model"\nexecution_protocol="graph"\n')
 
     def test_explicit_missing_file_is_not_replaced_by_a_default(self):
         for flag in ('--graph','--instructions'):

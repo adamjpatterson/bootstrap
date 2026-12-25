@@ -20,7 +20,7 @@ from .progress import JSONProgress, Progress
 from .reflection import validate_reflection_roles
 from .host_graph import BOOTSTRAP_TEMPLATE, compile_host_graph
 from .retries import RetryPolicy
-from .runtime import Journal, Limits, OpenAIModel, Runtime, load_resume
+from .runtime import Journal, Limits, OpenAIModel
 
 
 def absolute(path):
@@ -299,14 +299,8 @@ def prepare_worker_directories(home, executor):
 
 def prepare_inputs(home, executor, *, purpose=None, graph=None, instructions=None, system_graph=None, execution_protocol="graph"):
     """Prepare missing inputs under the caller's instance lock, without active state."""
+    require_graph_execution({"execution_protocol": execution_protocol})
     prepare_worker_directories(home, executor)
-    if execution_protocol == "native":
-        if graph is None and not (Path.cwd()/"graph.ttl").exists():
-            graph = template_path("graph-native.ttl")
-        if (system_graph is None and instructions is None
-                and not any((home/name).exists() or (home/name).is_symlink() for name in ("system.ttl", "instructions.md"))
-                and not any((Path.cwd()/name).exists() for name in ("system.ttl", "instructions.md"))):
-            system_graph = template_path("system-native.ttl")
     if purpose is not None:
         if not isinstance(purpose, str) or not purpose.strip():
             raise ValueError("Purpose must not be empty")
@@ -421,6 +415,14 @@ def migrate_instance(home, executor, source, entry_point):
     return state
 
 
+def require_graph_execution(config):
+    """Keep inspection/configuration repair independent of executable protocol support."""
+    if config.get("execution_protocol") != "graph":
+        raise ValueError('This version executes only execution_protocol = "graph". '
+                         'Native or unspecified protocols remain available for inspection; '
+                         'use the matching older release to execute them. No conversion was made.')
+
+
 def validate_configuration(config):
     """Validate settings shared by the CLI and control panel without starting work."""
     allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "workspace",
@@ -523,7 +525,9 @@ def main(argv=None, *, interface=None):
             raise ValueError(f"Configuration does not exist: {config_path}")
         if args.worker_user is not None and config.get("worker_user") != args.worker_user:
             raise ValueError("Existing configuration has a different worker account; edit runtime.toml explicitly")
-        base_url, max_records, reflection_roles, limits, retry_policy = validate_configuration(config)
+        base_url, max_records, _reflection_roles, limits, retry_policy = validate_configuration(config)
+        if args.command in ("init", "run"):
+            require_graph_execution(config)
         if args.workspace:
             workspace = absolute(args.workspace)
         elif config.get("workspace"):
@@ -554,15 +558,14 @@ def main(argv=None, *, interface=None):
                 reject_pending_migration(home)
                 seed = prepare_inputs(home, executor, purpose=args.purpose, graph=args.graph,
                                       instructions=args.instructions, system_graph=args.system_graph,
-                                      execution_protocol=config.get("execution_protocol", "native"))
+                                      execution_protocol="graph")
             report(json.dumps({"home": str(home), "initial_graph": str(seed)}))
             return 0
         if args.command == "adopt-system-graph":
             with instance_lock(home):
                 reject_pending_migration(home)
                 state = executor.call("read_state")
-                source = absolute(args.system_graph) if args.system_graph else template_path(
-                    "system.ttl" if config.get("execution_protocol", "native") == "graph" else "system-native.ttl")
+                source = absolute(args.system_graph) if args.system_graph else template_path("system.ttl")
                 system_graph_text(home, source, replace=True)
             report(json.dumps({"home": str(home), "revision": state["revision"],
                               "system_graph": str(home / "system.ttl")}))
@@ -586,22 +589,13 @@ def main(argv=None, *, interface=None):
         with instance_lock(home):
             reject_pending_migration(home)
             from .graph_runtime import GraphRuntime, load_graph_resume
-            graph_mode = config.get("execution_protocol", "native") == "graph"
-            if not graph_mode:
-                exchange_path = home / ".graph-exchange" / "ledger.json"
-                if exchange_path.is_file():
-                    transaction = json.loads(exchange_path.read_text(encoding="utf-8"))
-                    if transaction.get("pending") or transaction.get("human_pending"):
-                        raise ValueError("Resolve pending graph exchange before changing execution protocols")
-            runtime_class = GraphRuntime if graph_mode else Runtime
-            resume_loader = load_graph_resume if graph_mode else load_resume
             resume = None
             if args.resume:
-                resume = resume_loader(args.resume, executor, config["model"], args.local, base_url=base_url)
+                resume = load_graph_resume(args.resume, executor, config["model"], args.local, base_url=base_url)
                 instructions = resume["instructions"]
             else:
                 instructions = instruction_text(home, args.instructions, args.system_graph, prepare=False)
-            if graph_mode and resume is None:
+            if resume is None:
                 instructions += "\n\n" + template_path("exchange.md").read_text(encoding="utf-8")
             json_output = JSONProgress(sys.stdout) if args.json else None
             progress = (json_output if args.json else Progress(sys.stderr)) if args.verbose else None
@@ -631,8 +625,8 @@ def main(argv=None, *, interface=None):
                                      inbox=interface.drain,
                                      should_stop=interface.stopping.is_set,
                                      sleep=interface.stopping.wait)
-            runtime = runtime_class(model, executor, instructions, journal, limits, emit=emit, instance_home=home,
-                              reflection_roles=reflection_roles, retry_policy=retry_policy, **human_options)
+            runtime = GraphRuntime(model, executor, instructions, journal, limits, emit=emit, instance_home=home,
+                              retry_policy=retry_policy, **human_options)
             try:
                 result = runtime.run(resume=resume)
             except KeyboardInterrupt:

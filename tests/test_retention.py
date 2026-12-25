@@ -229,21 +229,13 @@ class RetentionExecutorTests(unittest.TestCase):
 
     def test_cli_passes_configured_retention_to_worker_saves(self):
         from bootstrap_graph.cli import main
-        from test_runtime import ScriptedModel, finish, response, tool
+        from graph_script import ScriptedModel, finish, response, tool
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)/'instance'
             home.mkdir()
             (home/'runtime.toml').write_text(
-                'model="test-model"\nmax_revisions=1\n[limits]\nmin_call_interval=0\n')
-            class Model(ScriptedModel):
-                def respond(self, instructions, messages, tools, max_output_tokens):
-                    if len(self.requests) == 1:
-                        state = json.loads(messages[-1]['output'])['result']
-                        self.responses = iter([response(tool('update_state', {
-                            'expected_revision': state['revision'], 'reason': 'configured retention'})),
-                            response(finish(False))])
-                    return super().respond(instructions, messages, tools, max_output_tokens)
-            model = Model([response(tool('read_state', {}))])
+                'model="test-model"\nexecution_protocol="graph"\nmax_revisions=1\n[limits]\nmin_call_interval=0\n')
+            model=ScriptedModel([response(finish(False))])
             with patch('sys.stdout', io.StringIO()), patch('sys.stderr', io.StringIO()), \
                  patch.dict(os.environ, {'OPENAI_API_KEY': 'dummy'}), \
                  patch('bootstrap_graph.cli.OpenAIModel', return_value=model):

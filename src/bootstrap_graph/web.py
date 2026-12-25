@@ -19,7 +19,7 @@ from urllib.parse import urlsplit, parse_qs, unquote
 from rdflib import Literal, URIRef
 from rdflib.namespace import RDFS
 
-from .cli import absolute, atomic_write, instance_lock, main, validate_configuration, prepare_inputs, reject_pending_migration
+from .cli import absolute, atomic_write, instance_lock, main, validate_configuration, require_graph_execution, prepare_inputs, reject_pending_migration
 from .configuration import FIELDS, preview
 from .defaults import runtime_text
 from .executor import Executor
@@ -145,6 +145,7 @@ class Panel:
             self.idle()
             if text is not None:
                 preview(text)
+                require_graph_execution(tomllib.loads(text))
                 self.home.mkdir(parents=True, exist_ok=True, mode=0o755)
                 with instance_lock(self.home):
                     reject_pending_migration(self.home)
@@ -201,6 +202,14 @@ class Panel:
         result['revision'] = digest(text + json.dumps(inventory) + str(active) + str(seed_stamp))
         try:
             result['values'] = preview(draft)['values']
+            config = tomllib.loads(draft)
+            try:
+                require_graph_execution(config)
+            except ValueError as error:
+                result['ready'] = False
+                result['execution_error'] = str(error)
+            if 'reflection_roles' in config:
+                result['compatibility_note'] = 'reflection_roles is retained for compatibility and has no effect on graph execution.'
         except (ValueError, TypeError, AttributeError) as error:
             result['values'] = None
             result['ready'] = False
@@ -269,7 +278,11 @@ class Panel:
         from .records import list_records
         self.require_home()
         directory = self.home/self.settings().get('log_dir', 'records')
-        return list_records(directory, self.home, limit=30)
+        records = list_records(directory, self.home, limit=30)
+        if self.settings().get('execution_protocol') != 'graph':
+            for record in records:
+                record['resumable'] = False
+        return records
 
     def saved_events(self, record):
         with self.lock:
@@ -293,6 +306,7 @@ class Panel:
     def start(self, resume=None):
         with self.lock:
             self.idle()
+            require_graph_execution(self.settings())
             if resume and resume not in [r['path'] for r in self.records() if r['resumable']]:
                 raise ValueError('Select a paused invocation from this instance')
             args = self.arguments('run')

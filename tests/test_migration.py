@@ -126,7 +126,7 @@ class MigrationTests(unittest.TestCase):
             self.assertEqual(self.migrate()[0], 1)
         self.assertTrue((self.home/'.migration.json').exists())
         revision = self.executor.call('read_state')['revision']
-        (self.home/'runtime.toml').write_text('model="test-model"\n')
+        (self.home/'runtime.toml').write_text('model="test-model"\nexecution_protocol="graph"\n')
         for command in ('init', 'run'):
             with patch('sys.stderr', io.StringIO()) as output, patch('bootstrap_graph.cli.OpenAIModel') as model:
                 self.assertEqual(main([command, '--local', '--home', str(self.home)]), 1)

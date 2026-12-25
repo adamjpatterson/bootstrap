@@ -91,7 +91,7 @@ class StreamTests(unittest.TestCase):
         import os
         from unittest.mock import patch
         self.post('init',{})
-        self.panel.save_configuration('model="test"\n[limits]\nmin_call_interval=0\n',self.panel.configuration()['digest'])
+        self.panel.save_configuration('model="test"\nexecution_protocol="graph"\n[limits]\nmax_cycles=8\nmin_call_interval=0\n',self.panel.configuration()['digest'])
         model=test_web.ScriptedModel([
             test_web.response(test_web.tool('request_message',{'message':'Continue?'})),
             test_web.response(test_web.finish(False))])

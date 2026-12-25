@@ -11,8 +11,9 @@ from openai import OpenAI
 
 from bootstrap_graph.cli import main
 from bootstrap_graph.endpoints import DEFAULT_BASE_URL, normalize_base_url, resolve_base_url
-from bootstrap_graph.runtime import Journal, Limits, OpenAIModel, Runtime, load_resume
-from test_runtime import MemoryExecutor, ScriptedModel, finish, response, tool
+from bootstrap_graph.runtime import Journal, Limits, OpenAIModel
+from bootstrap_graph.graph_runtime import GraphRuntime as Runtime, load_graph_resume as load_resume
+from graph_script import MemoryExecutor, ScriptedModel, finish, response, tool
 
 
 class EndpointTests(unittest.TestCase):
@@ -70,8 +71,8 @@ class EndpointAPITests(unittest.TestCase):
         executor = MemoryExecutor()
         with tempfile.TemporaryDirectory() as temp:
             journal = Journal(Path(temp)/'records')
-            result = Runtime(model, executor, 'fixed', journal, Limits(min_call_interval=0),
-                             sleep=lambda _: None, emit=lambda _: None).run()
+            result = Runtime(model, executor, 'fixed', journal, Limits(max_cycles=8,min_call_interval=0),
+                             sleep=lambda _: None, emit=lambda _: None,instance_home=Path(temp)).run()
             self.assertNotIn('dummy-router-key', journal.path.read_text())
         self.assertEqual(result['reason'], 'model_requested_stop')
         self.assertEqual(result['calls'], 3)
@@ -80,11 +81,12 @@ class EndpointAPITests(unittest.TestCase):
         self.assertTrue(all(url == 'https://router.test/api/v1/responses' for url, _, _ in requests))
         self.assertTrue(all(auth == 'Bearer dummy-router-key' for _, auth, _ in requests))
         self.assertEqual(requests[0][2], requests[1][2])
-        self.assertIn(retained, requests[2][2]['input'])
-        self.assertTrue(any(item.get('type') == 'function_call_output' for item in requests[2][2]['input']))
+        self.assertNotIn(retained, requests[2][2]['input'])
+        self.assertFalse(any(item.get('type') == 'function_call_output' for item in requests[2][2]['input']))
+        self.assertIn('exact result',requests[2][2]['input'][0]['content'])
         for _, _, body in requests:
             self.assertFalse(body['store'])
-            self.assertFalse(body['parallel_tool_calls'])
+            self.assertNotIn('parallel_tool_calls',body)
             self.assertEqual(body['include'], ['reasoning.encrypted_content'])
 
     def test_sdk_receives_resolved_default_or_environment_url(self):
@@ -106,7 +108,7 @@ class EndpointResumeTests(unittest.TestCase):
         journal.event('configuration', model='test-model', local=True, worker_user=None, **fields)
         Runtime(ScriptedModel([response(tool('shell', {'command': 'one'}))]), executor,
                 'fixed', journal, Limits(max_calls_per_cycle=1, min_call_interval=0),
-                emit=lambda _: None).run()
+                emit=lambda _: None,instance_home=Path(folder)).run()
         return executor, journal
 
     def test_resume_normalizes_equivalent_endpoints_and_rejects_changes(self):
@@ -116,14 +118,14 @@ class EndpointResumeTests(unittest.TestCase):
                                  base_url='https://router.test/api/v1')
             self.assertEqual(loaded['saved_state'], executor.state)
             for url in ('https://different.test/api/v1', 'https://router.test/different', 'http://router.test/api/v1'):
-                with self.subTest(url=url), self.assertRaisesRegex(ValueError, 'same API endpoint'):
+                with self.subTest(url=url), self.assertRaisesRegex(ValueError, 'same recorded API endpoint'):
                     load_resume(journal.directory, executor, 'test-model', True, base_url=url)
             self.assertEqual(executor.shell_calls, 1)
 
     def test_unknown_endpoint_blocks_resume_even_with_an_openai_default(self):
         with tempfile.TemporaryDirectory() as temp:
             executor, journal = self.make_pause(temp, None)
-            with self.assertRaisesRegex(ValueError, 'no recorded API endpoint'):
+            with self.assertRaisesRegex(ValueError, 'same recorded API endpoint'):
                 load_resume(journal.directory, executor, 'test-model', True, base_url=DEFAULT_BASE_URL)
 
 
@@ -132,7 +134,7 @@ class EndpointCLITests(unittest.TestCase):
     def test_cli_uses_selected_key_and_records_effective_url(self):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
-            (home/'runtime.toml').write_text('model="provider/test-model"\n'
+            (home/'runtime.toml').write_text('model="provider/test-model"\nexecution_protocol="graph"\n'
                 'base_url="https://ROUTER.test:443/api/v1/"\napi_key_env="ROUTER_KEY"\n'
                 '[limits]\nmin_call_interval=0\n')
             stdout, stderr = io.StringIO(), io.StringIO()
@@ -158,7 +160,7 @@ class EndpointCLITests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
             config = home/'runtime.toml'
-            settings = ('model="test-model"\nbase_url="https://first.test/v1/"\n'
+            settings = ('model="test-model"\nexecution_protocol="graph"\nbase_url="https://first.test/v1/"\n'
                         '[limits]\nmin_call_interval=0\nmax_calls=1\n')
             config.write_text(settings)
             stdout, stderr = io.StringIO(), io.StringIO()
@@ -177,7 +179,7 @@ class EndpointCLITests(unittest.TestCase):
                 self.assertEqual(main(['run', '--local', '--home', temp,
                                        '--resume', paused['records'], '--json']), 1)
                 client.assert_not_called()
-            self.assertIn('same API endpoint', json.loads(errors.getvalue())['error']['message'])
+            self.assertIn('same recorded API endpoint', json.loads(errors.getvalue())['error']['message'])
             self.assertEqual((home/'work/marker').read_text(), 'once')
 
     def test_cli_rejects_invalid_url_before_client_creation(self):
