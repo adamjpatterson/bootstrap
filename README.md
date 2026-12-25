@@ -9,6 +9,7 @@ An autonomous agentic architecture that represents both **process** and **state*
 - [Try it](#try-it)
 - [Experiments to try](#experiments-to-try)
 - [Where everything lives](#where-everything-lives)
+- [Agent-first interfaces](#agent-first-interfaces)
 - [Read more](#read-more)
 - [Security](#security)
 - [Motivation](#motivation)
@@ -316,6 +317,14 @@ By default, the application keeps all saved graph revisions and execution record
 You can limit how many it keeps through the retention settings in Configuration.
 The [retention reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#revision-retention)
 explains how those limits work.
+
+## Agent-first interfaces
+
+Bootstrap Graph is designed for agents as well as human users. An agent can
+control the application through the same [Host API](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/api.md)
+used by the GUI, without opening a browser. The [CLI reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#commands)
+covers unattended runs, and the [inspection commands](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#inspect-invocation-records)
+provide structured results for reviewing runs and tracing actions to their outcomes.
 
 ## Read more
 
