@@ -91,3 +91,69 @@ class GraphBoundaryTests(unittest.TestCase):
             self.assertEqual(result['status'],'paused')
             self.assertEqual(worker.calls,[])
             self.assertEqual(worker.call('read_state')['revision'],initial['revision'])
+
+
+class GraphMessageBoundaryTests(unittest.TestCase):
+    from test_graph_runtime import GraphRuntimeTests as _Fixture
+    setUp = _Fixture.setUp
+    build = _Fixture.build
+
+    def test_reply_reference_survives_runtime_restart_without_human_text(self):
+        identifier='a'*32
+        runtime,_,_=self.build([frame('request_message','Question?'),frame()],
+            request=lambda *args:{'status':'answered','answer':'Private answer','message_id':identifier})
+        self.assertEqual(runtime.run()['status'],'stopped')
+        # Clear all model-authored content; only the Host's ID index supplies scope.
+        from test_graph_candidate import SEED
+        state=self.worker.call('read_state')
+        self.worker.call('update_state',{'expected_revision':state['revision'],'graph_turtle':SEED,'reason':'prune'})
+        sent=[]
+        runtime,model,_=self.build([frame('send_message','Acknowledged',
+            'x:Round x:replyTo "'+identifier+'" .'),frame()],send=sent.append)
+        self.assertEqual(runtime.run()['status'],'stopped')
+        self.assertEqual(sent,['Acknowledged'])
+        self.assertNotIn('Private answer',model.requests[0]['input'][0]['content'])
+
+    def test_unknown_and_other_instance_references_never_send(self):
+        for identifier in ('b'*32,'not-an-id'):
+            with self.subTest(identifier=identifier):
+                sent=[]
+                runtime,_,journal=self.build([frame('send_message','Never send',
+                    'x:Round x:replyTo "'+identifier+'" .'),frame()],send=sent.append)
+                runtime.run()
+                self.assertEqual(sent,[])
+                self.assertIn('proposal_rejected',journal.path.read_text())
+
+    def test_acceptance_is_durable_before_display_and_display_failure_is_not_replayed(self):
+        journal_holder=[]
+        def display(text):
+            events=[json.loads(line) for line in journal_holder[0].path.read_text().splitlines()]
+            self.assertEqual(sum(e['event']=='message_sent' for e in events),1)
+            raise BrokenPipeError('closed display')
+        runtime,_,journal=self.build([frame('send_message','Visible update'),frame()],send=display)
+        journal_holder.append(journal)
+        self.assertEqual(runtime.run()['status'],'stopped')
+        events=[json.loads(line) for line in journal.path.read_text().splitlines()]
+        self.assertEqual(sum(e['event']=='message_sent' for e in events),1)
+        self.assertTrue(any(e['event']=='message_output_unavailable' for e in events))
+
+    def test_empty_answer_is_a_valid_identified_reply(self):
+        runtime,_,journal=self.build([frame('request_message','Question?'),frame()],
+            request=lambda *args:{'status':'answered','answer':''})
+        runtime.run()
+        reply=next(json.loads(line) for line in journal.path.read_text().splitlines()
+                   if json.loads(line)['event']=='human_reply_received')
+        self.assertEqual(reply['answer'],'')
+        self.assertTrue(reply['message_id'])
+
+    def test_timeout_and_unavailable_have_no_human_reply_identifier(self):
+        for status in ('timeout','unavailable'):
+            with self.subTest(status=status):
+                runtime,_,journal=self.build([frame('request_message','Question?'),frame()],
+                    request=lambda *args:{'status':status})
+                runtime.run()
+                events=[json.loads(line) for line in journal.path.read_text().splitlines()]
+                self.assertFalse(any(e['event']=='human_reply_received' for e in events))
+                result=next(e['result']['result'] for e in events if e['event']=='tool_result')
+                self.assertEqual(result['status'],status)
+                self.assertIsNone(result['message_id'])
