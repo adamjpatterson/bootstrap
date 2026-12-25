@@ -1133,7 +1133,7 @@ Completed tools are not run again.
 
 ## Graph exchange
 
-New instances use `execution_protocol = "graph"`. The model submits one plain-text frame containing Turtle edits and an optional literal body. It does not call native function tools. The [fixed exchange contract](../src/bootstrap_graph/templates/exchange.md) is appended to the System instructions and describes the exact format.
+New instances use the **Graph Exchange Protocol**, selected by `execution_protocol = "graph"`. The model submits one plain-text frame containing Turtle edits and a literal body, which may be empty. It does not call native function tools. The [fixed exchange contract](../src/bootstrap_graph/templates/exchange.md) is appended to the System instructions and describes the exact format.
 
 ```text
 Edit: set

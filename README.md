@@ -67,6 +67,10 @@ The Control Panel GUI lets you explore an instance’s graph, follow its activit
 
 The graph contains nodes that define operations and nodes that store state. Guided by the **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-bootstrap-instructions)**, the model enters the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** at `host:Bootstrap`, which leads to the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)’s** entry point, initially `q:Orient`.
 
+### Graph exchange protocol
+
+The **[Graph Exchange Protocol](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#graph-exchange)** is how the model submits graph edits and requests actions from the **Host**. Each submission has a Turtle section and a literal body, separated by `---BOOTSTRAP-BODY---`. The Turtle describes the edits and, when needed, one action and its result destination. The body carries the command or message without additional Turtle or JSON escaping.
+
 Each cycle works like this:
 
 <a href="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/submission-example-640x520.svg"><img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/submission-example-640x520.svg" alt="Example submission: graph edits request a shell action, followed by a boundary and the literal command ls -la; the result is saved at q:DirectoryListing" align="right" width="320" height="260"></a>
@@ -107,7 +111,7 @@ When the work is complete, `q:Finish` submits a stop directive. A wait directive
 | **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**             | Model            | Procedures, relationships, retained knowledge, and pending work                |
 | **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)** | **Operator**     | Direct the model to enter the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** at `host:Bootstrap`             |
 | **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**             | **Operator**     | Define operating conditions and connect to the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**’s entry point |
-| [Exchange contract](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#graph-exchange)                              | **Operator**     | Specify available actions and their arguments                                  |
+| [Exchange contract](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#graph-exchange)                              | **Operator**     | Specify the submission format and available actions                                  |
 | [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml)      | **Operator**     | Model selection, execution identity, and call limits                           |
 
 **These controls depend on deployment security**. The **Host**’s files, configuration,
