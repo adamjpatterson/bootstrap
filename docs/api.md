@@ -68,7 +68,8 @@ A status snapshot contains these fields:
 Conversation entries contain `role`, `text`, and `time`; message entries also
 carry IDs, reply references, kinds, or delivery status where applicable. A queued
 message has not yet reached the model. `human_message_delivered` records when it
-enters the conversation for the next request, not a provider acknowledgement.
+is prepared for the next request, not a provider acknowledgement. In graph mode,
+that input is saved in the graph; native mode adds it to the conversation.
 
 Configuration responses include `exists`, `text`, `draft_text`, `digest`, `fields`,
 `inventory`, `ready`, `purpose_available`, `starting_purpose`, `revision`, and `values`. A `form_error`
@@ -113,8 +114,8 @@ current home, readiness, and digest.
 | POST route | JSON fields | Effect |
 | --- | --- | --- |
 | `start` | `{}` | Start from the saved graph with fresh cycle context |
-| `start` | `resume`: absolute invocation-record path | Resume a selected paused conversation |
-| `stop` | `{}` | Request a pause after the current request and tools finish |
+| `start` | `resume`: absolute invocation-record path | Continue a supported paused run from its checkpoint |
+| `stop` | `{}` | Request a pause after the current request and action finish |
 
 A successful `start` response means execution was launched, not that it completed.
 Follow snapshots for `active`, `result`, pending questions, and progress. `stop`
@@ -134,7 +135,9 @@ conversation and loads the saved graph into new context.
 | `answer` | `id`, `text` | Answer the current pending question |
 | `typing` | `id` | Notify the Host that an answer is being composed; suspend that question's typing timeout |
 
-Queued input enters at a model request boundary after outstanding tool results.
+Queued input is delivered at a model request boundary, after an outstanding
+action completes. In graph mode it becomes a graph resource; native mode inserts
+a user-message envelope.
 Queuing while idle does not start a run. For a pending question, use its `id` with
 `answer`. A stale or expired ID is rejected; you can instead queue a late response
 through `message` with the request ID as `reply_to`. Message and answer text is
@@ -146,7 +149,9 @@ ask and wait. Both work through this interface even when no browser is open.
 The inbox, pending question, and live conversation buffers belong to the running
 server process. They are not a durable message queue across server restarts.
 Delivered input and accepted model messages are recorded in the invocation journal.
-The model chooses what information to save in its graph for future cycles.
+In graph mode, delivered input and action results are also saved in the graph.
+The model chooses how to connect, summarize, or remove them in later revisions.
+Native mode leaves graph retention to the model before its cycle ends.
 
 ## Follow live activity
 
@@ -209,6 +214,16 @@ check its result and saved events. Do not automatically retry `start` or other
 mutations after an uncertain response; inspect status first.
 
 ## Graph-save cycle boundaries
+
+In graph mode, the Host saves the submitted edits, performs at most one requested
+action, and saves its actual result before starting another fresh cycle.
+`exchange_commit` identifies each saved revision. `cycle_finished` records
+`cause: "graph_exchange"`, the directive, and whether continuation was requested.
+Stop and wait directives save the edits and end the invocation. Limits can pause
+continuation before the next request. See [Graph exchange](reference.md#graph-exchange)
+for the frame and recovery contract.
+
+The native-mode behavior is described below.
 
 A successful native `update_state` ends the current cycle. Its `tool_result`
 records the committed state; `cycle_finished` has `cause: "graph_commit"` and

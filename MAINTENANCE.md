@@ -31,7 +31,9 @@ in `docs/`. See `dev/README.md` for the development workspace index.
 
 - `src/bootstrap_graph/cli.py`: commands, input selection, initialization, migration.
 - `records.py`: read-only invocation listing, event filtering, and summaries.
-- `runtime.py`: API requests, cycle boundaries, checkpoints, and event journal.
+- `runtime.py`: provider adapter, native execution, checkpoints, and event journal.
+- `graph_runtime.py`: graph-mode requests, input delivery, fresh cycles, and checkpoints.
+- `graph_frame.py`, `graph_presentation.py`, `graph_exchange.py`: framing, selective edits, stable serialization, action transactions, and recovery.
 - `retries.py`: retry classification, header parsing, and exponential backoff.
 - `diagnostics.py`: allowlisted, bounded provider error fields with credential redaction.
 - `web.py`, `interaction.py`, `viewer.py`, and `web_assets/`: TCP control panel, human inbox, and embedded viewer.
@@ -214,7 +216,7 @@ reconstruct a logging-only payload or include transport credentials or headers.
 The panel invokes the same CLI application entry point through an injected
 interaction interface; it does not parse console output or redirect global streams.
 Keep human input and progress out of the browser server's execution logic. New
-messages enter as user messages only at API boundaries after tool results; defer
+messages enter the graph (native mode: a user-message envelope) only at API boundaries; defer
 them during retries so a retry repeats the same request. An Operator pause waits
 for tool completion and checkpoints an eligible `operator_stop` transcript.
 
@@ -260,7 +262,8 @@ without terminal access, regardless of TTY status or output flags. GUI and
 headless API runs inject the Interaction callbacks; preserve their waiting,
 typing, and messaging behavior. Do not restore terminal prompting in direct runs.
 
-Expose queued human input in a user-role JSON envelope with its Host-assigned ID.
+In graph mode, save queued input as a graph resource with its Host-assigned ID.
+In native mode, expose it in a user-role JSON envelope.
 Only human IDs delivered to the same instance are valid send reply references.
 Keep IDs valid across cycles, invocations, and Host restarts in the private
 `human-message-ids.sqlite3` index. Store no message text or reasoning there; never
@@ -275,7 +278,9 @@ Persist and fsync `message_sent` before UI/console delivery. Acceptance means
 Host-recorded, not human-read. Preserve its native acknowledgement in the normal
 checkpoint before another request. Resume must not replay completed sends; keep
 uncertain before-API or interrupted checkpoints ineligible for automatic replay.
-Neither communication tool issues an inner API call or implicitly ends a cycle.
+Neither communication action issues an inner API call. In graph mode its actual
+result is saved before the next fresh cycle; native tool acknowledgements remain
+in the current conversation.
 
 The main composer answers a pending request. Stale submissions keep their draft;
 a later submission can queue it with a request reference. Queued input while idle

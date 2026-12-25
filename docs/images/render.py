@@ -229,32 +229,35 @@ def runtime():
 
 
 def graph_exchange_workflow():
-    svg = canvas(760, 900, 'Graph exchange workflow',
-        'host:Bootstrap enters q:Orient. Orient chooses Reflect for an unassessed result, Act for a new action, or Finish. Preserve submits graph edits. The Host saves edits, performs the optional action, and saves its result before fresh context.', background=False)
-    element(svg, 'rect', x=100, y=145, width=390, height=575, rx=12,
+    svg = canvas(760, 900, 'Initial editable process and graph exchange',
+        'host:Bootstrap enters q:Orient. Orient chooses Reflect for an unassessed result, Act for a new action, or Finish. Reflect can lead to Act or Preserve. Preserve can revise the action or choose Finish. The Host saves the submitted graph and any actual action result before fresh context.', background=False)
+    element(svg, 'rect', x=100, y=145, width=620, height=565, rx=12,
             fill='#f8fafc', stroke='#cbd5e1', stroke_width=2)
-    text(svg, 295, 172, 'Editable Process graph', size=21)
+    text(svg, 500, 172, 'Initial editable Process graph', size=20)
     for label, y in [('host:Bootstrap',25), ('q:Orient',200), ('q:Reflect',330),
                      ('q:Act',460), ('q:Preserve',615)]:
         node(svg, 185, y, 220, 65, label)
+    node(svg, 490, 615, 210, 65, 'q:Finish')
     arrow(svg, [(295,90),(295,200)])
     arrow(svg, [(295,265),(295,330)])
     arrow(svg, [(295,395),(295,460)])
     arrow(svg, [(295,525),(295,615)])
-    arrow(svg, [(185,232),(135,232),(135,492),(185,492)])
-    text(svg, 125, 365, 'Act', size=17, background='#ffffff')
-    text(svg, 295, 295, 'Assess a result', size=17, background='#ffffff')
-    text(svg, 295, 575, ['Describe one action', 'and retain understanding'], size=18)
-    node(svg, 510, 330, 210, 65, 'q:Finish')
-    arrow(svg, [(405,232),(615,232),(615,330)])
-    arrow(svg, [(615,395),(615,647),(405,647)])
-    text(svg, 615, 495, 'Stop or wait', size=17, background='#ffffff')
-    node(svg, 110, 765, 370, 85, ['Host saves graph', 'and actual result'])
-    arrow(svg, [(295,680),(295,765)])
-    text(svg, 295, 739, 'Submit edits + optional body', size=18, background='#ffffff')
-    arrow(svg, [(480,807),(740,807),(740,57),(405,57)], dashed=True)
-    text(svg, 620, 730, ['Continue:', 'fresh context'], size=18, color=BLUE, background='#ffffff')
-    save(svg, 'workflow-graph-exchange.svg')
+    arrow(svg, [(405,232),(440,232),(440,492),(405,492)])
+    arrow(svg, [(185,362),(155,362),(155,647),(185,647)])
+    arrow(svg, [(405,647),(440,647),(440,492),(405,492)])
+    arrow(svg, [(405,647),(490,647)])
+    arrow(svg, [(405,232),(595,232),(595,615)])
+    text(svg, 295, 295, 'Assess a result', size=17, background='#f8fafc')
+    text(svg, 595, 290, ['Work', 'complete'], size=17, background='#f8fafc')
+    text(svg, 295, 571, ['Describe one action', 'and retain understanding'], size=18, background='#f8fafc')
+    node(svg, 110, 780, 370, 85, ['Host saves graph', 'and any action result'])
+    arrow(svg, [(295,680),(295,780)])
+    arrow(svg, [(595,680),(595,822),(480,822)])
+    text(svg, 295, 741, 'Submit edits + optional body', size=17, background='#ffffff')
+    text(svg, 595, 742, 'Stop or wait', size=17, background='#ffffff')
+    arrow(svg, [(480,842),(740,842),(740,57),(405,57)], dashed=True)
+    text(svg, 615, 875, ['Continue when requested', 'and limits permit'], size=16, color=BLUE)
+    save(svg, 'workflow-graph-process.svg')
 
 
 def graph_exchange_system():

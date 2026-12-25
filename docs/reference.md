@@ -8,7 +8,7 @@ Graph in your chosen Python environment on Linux. Shell tools use Bash.
 An **invocation** is one execution of `bootstrap-graph run`, from startup until
 it stops or pauses. It can include several cycles. A **revision** is a saved
 version of the **Process graph**. Execution records belong to an invocation;
-graph revisions are saved whenever the model updates its graph.
+graph revisions are saved when the model submits edits and when the Host records results or delivers input.
 
 ## Contents
 
@@ -19,7 +19,7 @@ graph revisions are saved whenever the model updates its graph.
 - [Command-line arguments](#command-line-arguments)
 - [Configuration](#configuration)
 - [Graph exchange](#graph-exchange)
-- [Tools](#tools)
+- [Native tools](#tools)
 - [Execution behavior](#execution-behavior)
 
 ## Control panel
@@ -184,7 +184,7 @@ The Instance footer keeps **Start**, **Pause**, and **Resume** together. Buttons
 are disabled when their actions are unavailable; their tooltips explain each action.
 **Start** starts a new invocation using the current saved graph and reviewed inputs
 with fresh context. The configured cycle and call limits still apply. **Pause**
-waits for the current request and tool calls to finish. **Resume** continues the
+waits for the current request and action to finish. **Resume** continues the
 most recent run when it has a resumable paused conversation, under the
 [resume checks](#completed-and-paused-cycles). Its target is independent of the
 run you are viewing in Activity. When Start and Resume are both available, a note
@@ -215,20 +215,26 @@ The **Conversation sidebar** shows model text and human messages. You can answer
 begins; once you start typing, the panel waits for you to submit the answer.
 You can use Ctrl+Enter or Command+Enter to submit a message or reply.
 
-You can also queue unsolicited input, including before starting an invocation.
-The **Host** adds it as a user message before the next API request, after all
-outstanding tool results. Its JSON envelope contains `type: "human_message"`,
-`message_id`, and `message`, plus a `reply_to` request reference for a late reply
-when present. This makes identifiers available for deliberate model replies. A retry retains its original request; new messages
-wait until the retry sequence ends. **Delivered** means the message has been
-added to the conversation for an API request, not that the provider has confirmed
-receipt. Messages remain subject to input-size limits and API failures.
+You can also queue input before or during a run. In graph mode, the **Host**
+records it in the Process graph before the next API request. The message resource
+contains its text and a Host-assigned ID so the model can send a reply to it.
+Answers to requested questions appear in the action’s saved result. The model
+chooses how to connect, summarize, or remove this information in later revisions.
 
-Human messages do not automatically change the graph. The model chooses what
-to retain, and completed-cycle transcripts remain excluded from fresh context.
-Queued messages and the panel's conversation display remain in memory while
-the panel is open; they do not survive a Host restart. Delivered messages and
-human answers are recorded in the invocation's private execution records.
+In native mode, queued input instead enters the conversation as a user message.
+Its JSON envelope contains `type: "human_message"`, `message_id`, and `message`,
+plus `reply_to` when it refers to an earlier request. The model chooses what to
+save into its graph before that conversation ends.
+
+A retry keeps the original API request; new messages wait until the retry sequence
+ends. **Delivered** means the input has been prepared for a model request, not
+that the provider has acknowledged it. Input-size limits or API failures can still
+pause the run before it is sent.
+
+The queue and Conversation display remain in memory while the server is running;
+they do not survive a Host restart. Delivered messages and answers are recorded
+in the invocation’s private execution records. In graph mode, their saved graph
+resources also remain until the model changes or removes them.
 
 The **Activity** view follows the current run automatically, or shows the most
 recent run when the instance is idle. You can select an earlier run from the
@@ -304,22 +310,22 @@ its in-memory observations; it is not a saved journal field or a graph revision.
 | --- | --- | --- |
 | `configuration` | Records the settings and System instructions selected for this invocation | `model`, `base_url`, `local`, `worker_user`, `home`, `state_dir`, `workspace`, `invocation_id`, `resume_source`, `instructions`, `config` |
 | `state_ready` | The Host has prepared or validated the working graph for a fresh run. This can reuse existing state; it does not necessarily create a revision. It is omitted when resuming a paused run. | `revision`, `invocation_id` |
-| `started` | The execution loop is beginning, including when resuming | `limits`, `retry_policy` |
+| `started` | The execution loop is beginning, including when resuming | `execution_policy` in graph mode; `limits`, `retry_policy` in native mode |
 | `cycle_started` | A fresh cycle receives the saved graph without the preceding cycle's conversation | `cycle`, `revision`, `graph` |
 | `cycle_resumed` | An eligible paused conversation is restored | `cycle`, `revision`, `graph`, `source`, `previous_cycle`, `previous_calls` |
-| `cycle_finished` | A graph save or observed revision change ended the cycle, or `finish_cycle` was accepted | `cycle`, `revision`, `summary`, `continue_running`, `cause` (`graph_commit`, `graph_changed`, or `finish_cycle`) |
+| `cycle_finished` | A graph exchange completed, or a native cycle ended through a save, observed revision change, or `finish_cycle` | `cycle`, `revision`, `summary`, `continue_running`, `cause`; graph mode also records `directive` |
 | `paused` | The cycle has unfinished work and execution is pausing | `reason`, `cycle`, `calls`, `total_tokens` |
-| `stopped` | The invocation ended because the model chose to stop or the completed-cycle limit was reached | `reason`, `calls` |
+| `stopped` | The model selected stop or wait; native mode also uses this event when its cycle ceiling ends the invocation | `reason`, `calls` |
 | `interrupted` | The Host caught a keyboard interruption during execution | No additional fields beyond `event` and `time` |
 | `record_retention_warning` | Final record bookkeeping or cleanup failed; the run outcome is unchanged | `warning` |
 
 `continue_running: true` in `cycle_finished` requests another fresh cycle; the
-Operator's limits still apply. It can therefore be followed by
-`stopped` with `reason: "cycle_limit"`.
+Operator's limits still apply. Graph mode records `paused` with `reason: "cycle_limit"`
+when that ceiling prevents continuation; native mode records `stopped`.
 
-Cycle and API-attempt numbering restart for each invocation. On resume,
-`previous_cycle` and `previous_calls` identify the earlier checkpoint's counters;
-`source` identifies its records directory.
+Cycle and API-attempt numbering restart for each invocation. On resume, `source`
+identifies the earlier records directory. Native mode also records `previous_cycle`
+and `previous_calls` from that checkpoint.
 
 See [Completed and paused cycles](#completed-and-paused-cycles) for stopping
 reasons and which pauses can be resumed. `interrupted` is not a supported pause;
@@ -330,7 +336,7 @@ inspect its records before deciding how to continue.
 | Event | What it means | Fields to inspect |
 | --- | --- | --- |
 | `api_request` | Records the request body immediately before the Host calls the API, after limit checks and any required delay | `cycle`, `call`, `input_bytes`, `request` |
-| `api_response` | The provider returned a response. The Host records it before checking its status and processing tool calls. | `cycle`, `call`, `response.status`, `response.output`, `response.usage` |
+| `api_response` | The provider returned a response. The Host records it before checking its status and interpreting the graph frame or native tool calls. | `cycle`, `call`, `response.status`, `response.output`, `response.usage` |
 | `api_error` | The API attempt raised an exception | `cycle`, `call`, `error_type`, `status_code`, `retryable`, and available `request_id`, `error_code`, `error_param`, `error_message` |
 | `api_retry_scheduled` | The Host scheduled a retry after an eligible API error | `cycle`, `call`, `retry`, `delay_seconds` |
 
@@ -439,7 +445,7 @@ for the tool's behavior.
 | --- | --- | --- |
 | `human_request` | The model's `request_message` call has been recorded before waiting for your answer | `cycle`, `source_call_id`, `request_id`, `message` |
 | `human_reply_received` | An answer to that request has been accepted | `cycle`, `request_id`, `message_id`, `answer` |
-| `human_message_delivered` | Queued human input has been added to the conversation for the next API request | `cycle`, `message_id`, `text` |
+| `human_message_delivered` | Queued human input has been saved in the graph, or added to the native conversation, for the next API request | `cycle`, `message_id`, `text` |
 | `message_sent` | The Host durably accepted a model message from `send_message` | `cycle`, `source_call_id`, `message_id`, `message`, `reply_to` |
 | `message_output_unavailable` | The message was accepted, but writing it to the output destination failed | `message_id` |
 
@@ -447,11 +453,11 @@ for the tool's behavior.
 `null` for an independent message or identifies human input the model is answering.
 
 A queued message can appear in Conversation before `human_message_delivered`.
-That event means it has entered the outgoing conversation; it is not a provider
+That event means it has been prepared for the next request; it is not a provider
 acknowledgement. An input-size check can still pause execution before sending it.
 
-A requested answer travels back through its tool result, so it does not also
-need a `human_message_delivered` event. A timeout or unavailable input produces
+A requested answer is recorded in the action result and, in graph mode, saved
+into the graph. It does not also need a `human_message_delivered` event. A timeout or unavailable input produces
 no `human_reply_received`; inspect the request's `tool_result` for its status.
 
 ### GUI notices and console summaries
@@ -467,10 +473,10 @@ include startup information, an error, or a final status. It is not a model
 message or a tool result. The console-only `result` summarizes the invocation;
 ordinary `run --json` output provides the summary without an event label.
 
-### Example: a native graph update followed by stopping
+### Example: an action followed by assessment and stopping
 
-This shortened sequence shows a model reading state, saving a change, and ending
-its cycle. It is in journal order; Activity displays the newest event at the top.
+This successful graph-mode run executes one command. The next cycle receives its
+actual result, saves an assessment, and stops:
 
 ```text
 configuration
@@ -478,24 +484,27 @@ state_ready
 started
 cycle_started
 api_request             call 1
-api_response            output requests read_state
-  tool_requested        read_state
-  tool_result           current graph and revision
-api_request             call 2, including the preceding tool result
-api_response            output requests update_state
-  tool_requested        update_state
-  tool_result           newly saved revision
-api_request             call 3, including the save result
-api_response            output requests finish_cycle
-  tool_requested        finish_cycle
-  tool_result           saved revision and summary
+api_response            frame selects a shell action
+frame_submitted
+exchange_commit         graph edits saved
+  tool_requested        shell
+  tool_result           actual command outcome
+exchange_commit         outcome saved in the graph
+exchange_result
+cycle_finished          continue_running: true
+cycle_started
+api_request             call 2, with the complete result-bearing graph
+api_response            frame saves an assessment and selects stop
+frame_submitted
+exchange_commit         assessment and stop directive saved
 cycle_finished          continue_running: false
 stopped                 reason: model_requested_stop
 ```
 
-One response can request several tools. Their events appear in processing order
-between that `api_response` and the next API request. A tool error, retry, human
-exchange, or reflection adds events to this sequence as described above.
+The assessment appears in the model’s graph edits; it has no separate reflection
+event. Rejections, retries, and human input can add events to this sequence.
+Native mode instead records the model’s function calls through `tool_requested`
+and `tool_result`, including `update_state` when it saves the graph.
 
 ## Commands
 
@@ -933,7 +942,7 @@ remaining processes in the command's process group; deliberately detached
 processes are not contained. `output_limit` applies separately to stdout and
 stderr and limits returned bytes, not writes to temporary capture files.
 
-Reflection uses ordinary model requests and the same limits. If you allow the
+In native mode, `reflect` uses ordinary model requests and the same limits. If you allow the
 `system` or `developer` role, the model can submit its own prompts under that role,
 which may affect how instructions are interpreted. The selected provider and model
 need to support the role. The [`reflect`](#reflect) section explains message order
@@ -965,12 +974,12 @@ and choose a model available to your account. If you started with the bundled
 configuration, remove `reasoning_effort` unless the selected model supports it.
 Your other settings, including call limits, can remain in the same file.
 
-The service needs to support the **Responses API**, including function tools,
-**[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)**, and the stateless request options used by the **Host**. The
-application calls `<base_url>/responses`, sends `store: false`, and carries
-returned output items into subsequent requests. Chat Completions compatibility
-alone is not sufficient, and support for reasoning settings and message roles
-can vary by model.
+The service needs a compatible **Responses API** that accepts System instructions,
+text output, and the configured request options. Native mode additionally needs
+function tools and any allowed reflection roles. The application calls
+`<base_url>/responses` and sends `store: false`; Chat Completions compatibility
+alone is not sufficient. Reasoning settings and message-role support can vary
+by model.
 
 OpenRouter [documents a stateless Responses API](https://openrouter.ai/docs/api_reference/responses/overview).
 
@@ -1058,13 +1067,14 @@ waits before typing begins.
 | `max_input_bytes` | integer | `1000000` | Positive limit on the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)**’s UTF-8 JSON size calculation for instructions, conversation, and tool definitions before a model request |
 | `human_timeout` | number | `0.0` | GUI/API requests: seconds to wait for typing to begin; `0` waits without a timer; typing suspends the timer. Direct CLI requests return `unavailable` immediately |
 
-A call means one API request to the model. That request can produce tool calls;
-the tools themselves do not each count as another API request. A cycle can include
-several requests and tools. `max_cycles` sets an upper limit, and the model may
+A call means one API attempt. In graph mode, an accepted submission completes
+the cycle after its selected action’s result is saved. Correction attempts and API
+retries can require additional calls within that cycle. Native mode can make
+several tool calls before completing a cycle. `max_cycles` sets an upper limit, and the model may
 choose to stop sooner.
 
-Before each request, the **Host** measures the combined instructions, conversation,
-and tool definitions as UTF-8 JSON. If that size exceeds `max_input_bytes`, the
+Before each request, the **Host** measures the complete API request body as
+UTF-8 JSON, including instructions, input messages, and any native tool definitions. If that size exceeds `max_input_bytes`, the
 run pauses. This byte limit is separate from the model's token-based context
 limit; increasing it does not increase the model's capacity.
 
@@ -1133,7 +1143,9 @@ x:Round x:directive x:execute ; x:action "shell" ; x:result <urn:example:Listing
 ls -la
 ```
 
-The first complete boundary line separates the Turtle section from the body. Everything after it is literal body text, including whitespace and further boundary lines. The body has no closing delimiter and needs no Turtle or JSON escaping; the command still follows its own language’s syntax.
+A frame begins with one `Edit:` line, followed by Turtle edits and a complete
+`---BOOTSTRAP-BODY---` boundary line. It contains no Markdown fences or introductory
+prose. That boundary separates the Turtle section from the body. Everything after it is literal body text, including whitespace and further boundary lines. The body has no closing delimiter and needs no Turtle or JSON escaping; the command still follows its own language’s syntax.
 
 ### Graph edits
 
@@ -1181,7 +1193,11 @@ Queued human input enters the graph as a resource with `x:origin x:Human`, `x:id
 
 ### Restart and recovery
 
-Each accepted submission starts a new context from the complete result-bearing graph and receipt. Rejected proposals can be corrected in the current context only when no mutation or action has started. There is no separate `reflect` tool in graph mode; reflection remains an editable graph procedure.
+After an accepted execute or continue submission, the next cycle starts from
+the complete saved graph and receipt when limits permit. Stop and wait submissions
+save the edits and end the invocation. Rejected proposals can be corrected in the current context only when no mutation or action has started. Reflection remains an editable graph procedure. The Host does not emit
+`reflection_queued` in graph mode. You can inspect the model’s `frame_submitted`
+edits and saved graph for assessments connected to action results.
 
 The Host keeps a small transaction ledger in `<home>/.graph-exchange/` so a restart can finish saving a known outcome without repeating its action. This is protected recovery metadata, not model memory. Invocation records retain the audit history. If an action was claimed but its outcome was not saved, the Host marks it uncertain and pauses rather than repeating it. Inspect uncertain effects before continuing.
 
@@ -1704,13 +1720,15 @@ independent instances.
 Graph mode also maintains a Host-owned `.graph-exchange/` directory for transaction recovery.
 The Host creates `human-message-ids.sqlite3` when human input is delivered.
 It keeps reply references valid across cycles and runs without storing message
-contents. See [send_message](#send_message) for its behavior.
+contents. See [Actual results and human input](#actual-results-and-human-input)
+and the native [send_message](#send_message) entry for reply behavior.
 
 Existing legacy instruction files remain supported until explicit adoption.
 You can read the current **Process graph** at `<state-dir>/current/graph.ttl`.
 The `current` directory is a symbolic link to a saved revision containing the
-graph and its metadata. When `update_state` saves a new revision, it switches
-that link only after the new revision is ready; the successful save ends the cycle.
+graph and its metadata. The worker switches that link only after a new revision
+is ready. A graph-mode action can create one revision for the model’s edits and
+another for the Host’s result before the next cycle begins.
 
 Graph mode preserves named subject block order through stable presentation. Native mode uses RDFLib serialization for patched graphs, so their formatting and triple order may change. A complete replacement can keep the supplied Turtle layout. The saved
 base declaration keeps relative RDF links anchored to the original source.
@@ -1723,7 +1741,7 @@ The initial procedures route an unassessed result through Reflect, then choose a
 
 In native mode, responses and tool results accumulate within a cycle. A successful `update_state` ends that cycle; `finish_cycle` can request continuation or stop. A failed update can be corrected only when the saved state is known to be unchanged.
 
-![Graph exchange cycle](images/workflow-graph-exchange-760x900.svg)
+![Graph exchange cycle](images/workflow-graph-process-760x900.svg)
 
 ### System and Process instructions
 
@@ -1823,7 +1841,7 @@ The **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.
 | `invocation_id` | Name of this invocation's records directory |
 | `instance_home` | Instance directory associated with the run |
 | `created_at` | Start time as a Unix timestamp |
-| `status` | `running` at startup, then `stopped` or `paused` when the run ends normally |
+| `status` | `running` at startup, then `stopped`, `waiting`, or `paused` when the run ends normally |
 | `resume_source` | Records path supplied with `--resume`, or `null` for a fresh run |
 | `finished_at` | End time as a Unix timestamp, added when the run stops or pauses |
 
@@ -1833,15 +1851,16 @@ A single invocation can create several graph revisions or none. Revisions saved
 during a run record its `invocation_id`; later runs can read the same revision
 without changing that identifier. Saves made outside a **Host** run may omit it.
 Events also identify the graph revision at the start of a cycle and after saves,
-and `state_ready` records the initial preparation of working state. These details
-link records to revisions without adding execution bookkeeping to the
-**[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** itself.
+and `state_ready` records the initial preparation of working state. These details link invocation records to graph revisions. In graph mode, action
+results also carry a Host execution ticket so the model can identify each result
+and the action that produced it.
 
 The terminal prints the invocation's records directory at startup and its final
 status when it ends, whether or not you use `--verbose`. In that directory:
 
-- `events.jsonl` records API request bodies, model responses and usage, tool arguments and results,
-  reflection prompts, cycle boundaries, and reasons for stopping or pausing.
+- `events.jsonl` records API request bodies, model responses and usage, graph
+  submissions, actions and results, cycle boundaries, and stopping or pausing
+  reasons. Native mode also records tool arguments and reflection prompts.
   See [Activity events](#activity-events) for event names and fields.
 - `checkpoint.json` saves the current cycle's conversation so you can investigate
   a problem or resume a supported pause.
@@ -1905,9 +1924,11 @@ change, or an accepted `finish_cycle` call. If another cycle follows, its
 context contains the saved graph, without the preceding conversation or
 tool results. The prior transcript remains on disk as a record.
 
-A **paused cycle** has unfinished work. A call limit, oversized input, API error,
-incomplete response, or ordinary response without a save or `finish_cycle` can cause a pause.
-A normal run starts fresh from saved graph state; it does not resume that transcript.
+A **paused run** has not completed its work. A call or cycle limit, oversized input,
+API error, incomplete response, or uncertain exchange can pause it. In native mode,
+a response without a save or `finish_cycle` also pauses the run.
+A normal Start uses fresh context from the saved graph; it does not restore the
+paused conversation.
 
 You can continue a supported pause by supplying that run's records path with
 `--resume`:
@@ -1919,16 +1940,16 @@ bootstrap-graph run --local --home .bootstrap \
 
 You need to replace the example path with the records directory printed by the
 paused run. Resume restores the original instructions, conversation, and completed
-tool results without running those tools again. The model, API endpoint, execution mode, worker
-account, and saved graph must match the paused run. You can move an instance's
-home and still resume it if those checks pass.
+tool results without running those tools again. The model, API endpoint, execution protocol, worker
+account, and saved graph must match the paused run. An unfinished graph exchange
+is also bound to its execution paths; inspect it before relocating an instance.
 
 Each invocation has a new call and cycle allowance. If `max_input_bytes` caused
 the pause, you may need to increase it before resuming, within the model's context
 capacity. If the checkpoint contains unfinished tool calls, or the run was
 interrupted or returned an incomplete response, you need to inspect it first;
-those cases cannot be resumed automatically. Pauses recorded under older cycle
-semantics also require a fresh start from the saved graph.
+those cases cannot be resumed automatically. Graph-exchange conflicts, uncertain
+actions, and failed input delivery also require inspection rather than Resume.
 
 | Final reason | Meaning |
 | --- | --- |

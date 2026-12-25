@@ -18,3 +18,13 @@ Review before release: complete Python/JavaScript suites, package build and vali
 - The pre-upgrade instance snapshot was restore-verified; temporary research tooling was archived separately. The local rollback image is bootstrap-graph:rollback-0.7.0. The GUI review image is bootstrap-graph:graph-exchange-review (0.8.0rc1).
 
 The live check verifies this workflow only. Existing instances retain their own inputs and native mode when execution_protocol is absent. Review uses a new graph-mode instance; no existing research graph was converted. No PyPI upload or release tag was made.
+
+## Documentation review
+
+The first Operator-facing pass explains the default graph-mode cycle, editable
+process, graph-retained assessments, and user-role graph placement. It corrects
+previous native-only statements about human input, action results, event sequences,
+and recovery. Native function tools and recursive self-prompting remain explicitly
+scoped to native mode in the reference. The process diagram reflects the initial
+graph’s branches and the Host boundary. Await Operator README review before merge
+and final release preparation; no runtime behavior changed during this pass.

@@ -434,4 +434,5 @@ can read. This command makes paid API calls.
 
 The current graph is under the instance's `state/current/`. Records go to the
 **Host**-only log directory. Inspect protected artifacts using sudo rather than
-loosening permissions. Tool results remain available within the current cycle.
+loosening permissions. Graph-mode action results are saved in the Process graph. Native tool results
+remain in the current cycle’s conversation.
