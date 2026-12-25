@@ -5,6 +5,8 @@ Agent-maintained notes for development. Operator documentation lives in
 
 Read selectively:
 
+- [Plan: Graph-Only Execution Transition](graph-only-transition-plan.md): staged implementation, compatibility rules and verification gates; not implemented.
+
 - [Native-mode removal review](native-mode-removal-review.md): shared dependencies, compatibility decisions, and staged regression gates; removal not implemented.
 
 - [Documentation/resource review](documentation-review-2026-12-25.md): protocol alignment, example corrections, and verification scope.
