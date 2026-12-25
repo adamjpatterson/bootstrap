@@ -10,7 +10,8 @@ and how it approaches a task.
 We are studying the model together with its **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)**, fixed instructions,
 tools, and graph. Saved graph revisions let us inspect, compare, and restore
 what guided the model's work. The fixed Development instruction asks the model
-to revise its graph each cycle; the model chooses what to change.
+to develop its graph as the inquiry progresses; the model chooses whether and
+what to change.
 
 ## Cumulative capability
 
@@ -57,7 +58,7 @@ Distinguish two kinds of history:
 - **Model-authored history:** findings, decision rationale, earlier approaches,
   and any other history the model chooses to retain. The model may organize it in
   the graph or in files linked from the graph and read those files as needed.
-  This proposal places no restriction on its ability to create or retain history.
+  The model chooses what history to create or retain.
 - **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)-authored history:** automatic transcripts, checkpoints, and execution
   logs. These should remain available to the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** but outside the model's
   reach, so they do not become an implicit continuation mechanism.

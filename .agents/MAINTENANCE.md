@@ -58,8 +58,8 @@ are not instructions for development agents.
 Update repository knowledge graphs only when the Operator requests it or approves
 a proposed update; do not maintain them automatically after routine edits.
 
-The Host owns Operator inputs, the instance lock, migration intent, and execution
-records. The worker owns revision state and its workspace. Production uses root
+The Host owns Operator inputs, the instance lock, migration intent, graph-exchange
+recovery metadata, and execution records. The worker owns revision state and its workspace. Production uses root
 plus a fixed unprivileged worker through `runuser`; local mode has no user isolation.
 Keep the installation, interpreter, import paths, and Host working directory outside
 worker-writable locations. Use isolated Python invocation in production.

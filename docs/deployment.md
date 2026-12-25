@@ -155,7 +155,7 @@ is not required by the application.
 | Installed runtime and Python environment | **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** | Read/execute as needed; no writes |
 | Instance home directory | **Operator** | Traverse; no writes |
 | `runtime.toml`, `bootstrap.md`, `system.ttl`, `initial-graph.ttl` (or legacy `instructions.md`) | **Operator** | No writes |
-| `records/`, `.runtime.lock`, and `.migration.json` | **Operator** | No writes; records should be private |
+| `records/`, `.graph-exchange/`, `.runtime.lock`, and `.migration.json` | **Operator** | No writes; records should be private |
 | `human-message-ids.sqlite3` | **Operator** | No access; the Host creates this ID-only reply index with mode `0600` |
 | `state/` | Worker | Read/write |
 | `work/` or configured workspace | Worker | Read/write |
@@ -213,11 +213,11 @@ sudo /usr/bin/python3 -m venv /opt/bootstrap-graph/venv
 The following command installs the application and its dependencies into that environment:
 
 ```bash
-sudo /opt/bootstrap-graph/venv/bin/python -m pip install 'bootstrap-graph==0.5.0'
+sudo /opt/bootstrap-graph/venv/bin/python -m pip install bootstrap-graph
 ```
 
-You can replace the version number with the version you intend to deploy. The
-installation and interpreter need to remain outside worker-writable locations; do not use an editable installation of worker-owned code.
+You can pin a reviewed version with `bootstrap-graph==VERSION` when you need a
+repeatable installation. The installation and interpreter need to remain outside worker-writable locations; do not use an editable installation of worker-owned code.
 
 ### 3. Create the instance directories
 
@@ -269,6 +269,7 @@ available to your API account and review the call limits before running:
 
 ```bash
 sudo tee /srv/bootstrap-graph/boundary-test/runtime.toml >/dev/null <<'EOF'
+execution_protocol = "graph"
 model = "gpt-6.2-sol"
 api_key_env = "OPENAI_API_KEY"
 reasoning_effort = "medium"

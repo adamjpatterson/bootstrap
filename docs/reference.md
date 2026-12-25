@@ -277,11 +277,15 @@ Each event names something the Host observed or did. You can search this section
 using the exact name shown in Activity, such as `api_request` or `api_response`.
 Expand a row in the GUI to see its fields.
 
-An API request asks the model what to do next. Its response may contain text or
-one or more tool calls. The Host processes those calls and usually sends their
-results in another API request. Several requests and tool calls can belong to one
-cycle, and one run can contain several cycles. A graph save creates a revision;
-it does not by itself finish a cycle.
+An API request asks the model what to do next. In graph mode, its response contains
+a graph exchange frame. The Host saves the edits and any selected action's result
+before completing the cycle. The next cycle receives the saved graph in fresh
+context. Rejected proposals and API retries can require more than one request.
+
+In native mode, a response can contain text or function-tool calls. Several
+requests and tool calls can belong to one cycle, until a graph update or
+`finish_cycle` ends it. In either mode, a run can contain several cycles; look for
+`cycle_finished` to identify their boundaries.
 
 ### Common fields and identifiers
 
@@ -357,11 +361,11 @@ API. The collapsed row identifies its model, call number, and input size.
 | --- | --- |
 | `model` | Which model receives this request |
 | `instructions` | The System instructions supplied for this invocation |
-| `input` | The conversation sent on this attempt: the graph, prior output and tool results from this cycle, and any added human or reflection messages |
-| `tools` | The available tool definitions and argument schemas |
+| `input` | The input sent on this attempt: normally the complete graph and revision receipt in graph mode; native mode also carries the current cycle’s conversation, tool results, and added human or reflection messages |
+| `tools` | Native function-tool definitions and argument schemas; omitted in graph mode |
 | `max_output_tokens` | The configured output-token allowance for the response |
 | `reasoning` | Reasoning settings when configured; otherwise omitted |
-| `parallel_tool_calls` | Whether parallel tool calls are enabled; the Host sets this to `false` |
+| `parallel_tool_calls` | Set to `false` in native mode; omitted in graph mode |
 | `store` | Whether provider-side response storage is requested; the Host sets this to `false` |
 | `include` | Additional response fields requested by the Host, including encrypted reasoning content for continuation |
 
@@ -647,7 +651,7 @@ from saved events; they do not assess factual accuracy or graph reasoning.
 You can select a cycle with `--cycle`, repeat `--event` to include several event
 types, or repeat `--tool` to include several tools. Different filter groups are
 combined: `--cycle 2 --tool reflect` selects reflection events from cycle two.
-Tool filters match native call IDs to results and related events, including
+Tool filters match native tool calls or graph actions to results and related events, including
 answers linked to a human request and failed delivery notices. They do not
 attribute neighboring API requests to a tool. Repeated filters accumulate even
 when you place some options before the command name and others after it.
@@ -787,12 +791,12 @@ arguments have no effect. The combinations listed after the table are rejected.
 | `--entry-point IRI` | Required for `migrate` | Absolute IRI of the existing operation to use after legacy migration; only `migrate` |
 | `--workspace PATH` | Configured `workspace`, otherwise `<home>/work` | Shell working directory for `run`; workspace location metadata for `inspect` |
 | `--state-dir PATH` | `<home>/state` | State location for `run`, `inspect`, `migrate`, and `adopt-system-graph`; there is no equivalent TOML setting |
-| `--log-dir PATH` | Configured `log_dir`, otherwise `<home>/records` | Records parent directory for `run` |
+| `--log-dir PATH` | Configured `log_dir`, otherwise `<home>/records` | Records parent directory for `run`, `runs`, `summary`, and `events` |
 | `--resume PATH` | Not set | Records directory for a supported pause; only `run` |
 | `--record` | Most recent | Invocation name or path for `summary` and `events` |
 | `--cycle` | All | Positive cycle number for `events` |
 | `--event` | All | Event type for `events`; repeat to include several |
-| `--tool` | All | Native tool name for `events`; repeat to include several |
+| `--tool` | All | Native tool or graph action name for `events`; repeat to include several |
 | `--limit` | `0` | Maximum records for `runs` or last matching events for `events`; `0` is unlimited |
 | `--verbose` | Off | Live progress for `run`; readable text on stderr, or full JSON events on stdout with `--json` |
 | `--json` | Off | Machine-readable errors; for `run`, final JSON or live events with `--verbose`; for `--serve`, one JSON connection descriptor |

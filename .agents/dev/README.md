@@ -5,6 +5,8 @@ Agent-maintained notes for development. Operator documentation lives in
 
 Read selectively:
 
+- [Documentation/resource review](documentation-review-2026-12-25.md): protocol alignment, example corrections, and verification scope.
+
 - [Graph exchange integration](graph-exchange.md): current integration design and verification scope.
 
 - [Fresh-context commits](fresh-context-commits.md): graph-save cycle boundaries and verification scope.
