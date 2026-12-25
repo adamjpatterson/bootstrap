@@ -422,3 +422,15 @@ graph-mode stop from an empty working directory with network requests blocked.
 The imported application came from the temporary installation, not the checkout.
 No model API calls, instance mutations, or container replacement were involved.
 No application execution code changed after the preceding 413-test verification.
+
+## 2026-12-25: optional file-resource descriptions
+
+Both bundled persistence instructions now encourage dedicated file resources when
+separate descriptions or relationships would help later work, while allowing
+related files to share a sufficient description. The reference explains this
+optional convention. No schema, node-per-file requirement, Host behavior, existing
+instance input, or running container was changed.
+
+All 413 Python tests passed. Both System graphs parsed as Turtle; wheel/source
+builds and Twine checks passed. This verifies packaging and mechanics, not a
+behavioral effect of the added guidance. No paid comparison or release was made.

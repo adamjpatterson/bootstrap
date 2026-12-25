@@ -1211,6 +1211,10 @@ files, with descriptive links in the active **Process graph**. It chooses how to
 organize that material. The graph should retain enough meaning and context to
 identify which files are relevant to later work.
 
+The starting instructions encourage dedicated file resources when separate
+descriptions or relationships would help future work. Related files can share a
+descriptive resource when that is sufficient; one resource per file is not required.
+
 Workspace files persist between cycles, but their contents are not automatically
 included in the next context. A link to a Turtle file does not merge that file into
 the active graph. The model can create and edit files with shell actions and read
