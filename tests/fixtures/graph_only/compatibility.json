@@ -1,0 +1,43 @@
+{
+  "graph_config": {
+    "model": "test-model",
+    "execution_protocol": "graph",
+    "reflection_roles": [
+      "user"
+    ]
+  },
+  "native_config": {
+    "model": "test-model",
+    "execution_protocol": "native"
+  },
+  "legacy_config": {
+    "model": "test-model"
+  },
+  "checkpoint_policies": {
+    "graph": "graph_exchange_v1",
+    "native": "fresh_context_on_commit",
+    "unknown": "unknown"
+  },
+  "historical_events": [
+    {
+      "event": "tool_requested",
+      "cycle": 1,
+      "tool": {
+        "name": "reflect",
+        "call_id": "historical",
+        "arguments": "{\"prompt\":\"Review the result\",\"role\":\"user\"}"
+      }
+    },
+    {
+      "event": "tool_result",
+      "cycle": 1,
+      "call_id": "historical",
+      "result": {
+        "ok": true,
+        "result": {
+          "status": "queued"
+        }
+      }
+    }
+  ]
+}
