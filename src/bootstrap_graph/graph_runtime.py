@@ -10,7 +10,7 @@ from .graph_exchange import ContextConflict, DATA_ERRORS, Exchange, RejectedProp
 from .graph_frame import parse_frame, response_text
 from .messaging import message_text, valid_id
 from .retries import classify, retry_after
-from .runtime import Runtime
+from .runtime import RuntimeServices
 
 POLICY = "graph_exchange_v1"
 SAFE_PAUSES = {"operator_stop", "run_call_limit", "cycle_call_limit", "cycle_limit", "input_size_limit", "api_error"}
@@ -44,7 +44,7 @@ def load_graph_resume(directory, executor, model, local, base_url=None):
     return {**value, "source": str(directory), "saved_state": state}
 
 
-class GraphRuntime(Runtime):
+class GraphRuntime(RuntimeServices):
     """Use existing provider, human interface, limits and worker identity boundaries."""
 
     def __init__(self, *args, **kwargs):

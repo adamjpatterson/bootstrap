@@ -4,7 +4,7 @@ import json
 from urllib.parse import quote
 from urllib.request import Request,urlopen
 import uuid
-from container_native_smoke import docker,connection,wait_for,PYTHON,HOME,MARKER,WORKER_CHECK
+from container_helpers import docker,connection,wait_for,PYTHON,HOME,MARKER,WORKER_CHECK
 
 PROVIDER=r'''
 import json,uuid

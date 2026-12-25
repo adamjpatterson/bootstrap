@@ -178,7 +178,7 @@ class OpenAIModel:
         return self.respond_request(self.prepare_request(instructions, messages, tools, max_output_tokens))
 
 
-class Runtime:
+class RuntimeServices:
     def __init__(self, model, executor, instructions, journal, limits=None,
                  human=ask_human, clock=time.monotonic, sleep=time.sleep, emit=print, instance_home=None,
                  reflection_roles=("user",), retry_policy=None, random_value=random.random, wall_clock=time.time,
@@ -186,8 +186,6 @@ class Runtime:
         self.inbox = inbox or (lambda: [])
         self.should_stop = should_stop or (lambda: False)
         self.model = model
-        self.reflection_roles = validate_reflection_roles(reflection_roles)
-        self.tools = tools_for_roles(self.reflection_roles)
         self.executor = executor
         if hasattr(executor, "invocation_id"):
             executor.invocation_id = journal.directory.name
@@ -209,9 +207,6 @@ class Runtime:
         self.last_call = None
         self.calls = 0
         self.total_tokens = 0
-
-    def checkpoint(self, **data):
-        self.journal.checkpoint(human_message_ids=sorted(self.human_message_ids), **data)
 
     def remember_human_message(self, identifier):
         self.message_references.remember(identifier)
@@ -255,6 +250,19 @@ class Runtime:
             self.journal.event("human_reply_received", durable=True, cycle=cycle,
                                request_id=identifier, message_id=human_id, answer=answer)
         return {"status": status, "answer": answer, "request_id": identifier, "message_id": human_id}
+
+
+
+class Runtime(RuntimeServices):
+    """Legacy function-tool execution, retained during graph coverage migration."""
+
+    def __init__(self, *args, reflection_roles=("user",), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.reflection_roles = validate_reflection_roles(reflection_roles)
+        self.tools = tools_for_roles(self.reflection_roles)
+
+    def checkpoint(self, **data):
+        self.journal.checkpoint(human_message_ids=sorted(self.human_message_ids), **data)
 
     def pause(self, reason, cycle, messages):
         self.journal.event("paused", reason=reason, cycle=cycle, calls=self.calls,
