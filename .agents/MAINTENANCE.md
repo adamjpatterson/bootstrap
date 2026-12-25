@@ -193,6 +193,13 @@ cycle, not a Process graph edge. Include public docs in source distributions.
 
 ## Documentation scope
 
+Treat tracked `.agents/` material as public-facing source: humans and other agents
+may review it. Curate research into self-contained notes with methods, observations,
+limits, and evidence availability. Exclude personal discussions, correspondence,
+credentials, raw session records, and unnecessary private deployment references.
+Review selected content rather than copying private research directories wholesale.
+
+
 Keep human-facing documentation conventional and useful over time: explain usage,
 configuration, behavior, and requirements. Do not add test reports, verification
 status, release-readiness notes, or development commentary to the README,

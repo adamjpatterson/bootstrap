@@ -7,12 +7,12 @@ independent human review.
 
 - [Maintenance instructions](MAINTENANCE.md): standing development guidance.
 - [Development notes](dev/README.md): plans, interface terminology, and dated checks.
+- [Research notes](research/README.md): selected observations, methods, and limits.
 - [Agent-first skill](https://github.com/adamjpatterson/agent-first/blob/main/SKILL.md):
   the maintained workflow for application architecture and programmatic interfaces.
 
 The root [AGENTS.md](../AGENTS.md) remains the entry point for coding agents.
-Application documentation remains in [docs/](../docs/). Curated research notes can
-be added here after selecting and reviewing them for publication; private instance
+Application documentation remains in [docs/](../docs/). Research notes are selected and reviewed before inclusion; private instance
 records, transcripts, and credentials remain outside this tracked workspace.
 
 ## Local skill source
