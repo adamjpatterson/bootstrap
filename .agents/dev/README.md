@@ -1,7 +1,7 @@
 # Development workspace
 
 Agent-maintained notes for development. Operator documentation lives in
-[docs/](../docs/); standing instructions are in [MAINTENANCE.md](../MAINTENANCE.md).
+[docs/](../../docs); standing instructions are in [MAINTENANCE.md](../MAINTENANCE.md).
 
 Read selectively:
 

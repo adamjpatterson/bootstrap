@@ -17,7 +17,7 @@ An autonomous agentic architecture that represents both **process** and **state*
 - [Development](#development)
 - [License](#license)
 
-This document is human-curated and written for human readers. Other documents in this repository may be processed more effectively using an agent. Agent-centric development instructions are maintained separately in [MAINTENANCE.md](MAINTENANCE.md).
+This document is human-curated and written for human readers. Other documents in this repository may be processed more effectively using an agent. Agent-centric development instructions are maintained separately in [.agents/MAINTENANCE.md](.agents/MAINTENANCE.md).
 
 ## Introduction
 
@@ -358,7 +358,7 @@ Bootstrap Graph was inspired in part by Google Research’s [SKILL.state: Scalab
 ## Development
 
 This is an agent-managed project. Development instructions in
-[MAINTENANCE.md](https://github.com/adamjpatterson/bootstrap-graph/blob/main/MAINTENANCE.md) are to be read by agents and are not intended for human consumption.
+[.agents/MAINTENANCE.md](https://github.com/adamjpatterson/bootstrap-graph/blob/main/.agents/MAINTENANCE.md) are to be read by agents and are not intended for human consumption.
 
 ## License
 

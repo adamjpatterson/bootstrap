@@ -2,7 +2,7 @@
 
 This document is maintained by agents for agent-led development. It is not part
 of the Operator documentation. Read the sections relevant to the change; historical
-verification is indexed separately in [dev/README.md](dev/README.md).
+verification is indexed separately in [.agents/dev/README.md](dev/README.md).
 
 ## Environment and verification
 
@@ -26,8 +26,8 @@ on the actual deployment; constructing privileged launch arguments is insufficie
 
 ## Code and documentation map
 
-Development notes and working plans belong in `dev/`; keep Operator documentation
-in `docs/`. See `dev/README.md` for the development workspace index.
+Development notes and working plans belong in `.agents/dev/`; keep Operator documentation
+in `docs/`. See `.agents/dev/README.md` for the development workspace index.
 
 - `src/bootstrap_graph/cli.py`: commands, input selection, initialization, migration.
 - `records.py`: read-only invocation listing, event filtering, and summaries.
@@ -86,7 +86,7 @@ boundary. Do not require the model to copy revision IDs, fetch the newest revisi
 to authorize an unseen edit, or let a read/save in the same response rebase other
 edits from that response. The worker/Executor interface retains explicit revision
 checks. Journal the bound revision separately from the unmodified native arguments.
-See dev/host-bookkeeping.md for the delegation audit and related candidates.
+See .agents/dev/host-bookkeeping.md for the delegation audit and related candidates.
 
 `init` exposes Operator inputs without active state or API calls; `--purpose`
 is init-only. `run` requires prepared configuration and instructions, plus the
@@ -196,7 +196,7 @@ cycle, not a Process graph edge. Include public docs in source distributions.
 Keep human-facing documentation conventional and useful over time: explain usage,
 configuration, behavior, and requirements. Do not add test reports, verification
 status, release-readiness notes, or development commentary to the README,
-reference, or deployment guide. Record those observations in `dev/` instead. Research
+reference, or deployment guide. Record those observations in `.agents/dev/` instead. Research
 hypotheses and proposed experiments belong in `docs/research.md`.
 
 Before finishing a documentation change, check for statements that will become
@@ -231,7 +231,7 @@ The embedded viewer and graph-data layout are adapted from ttl-explorer under MI
 retain `web_assets/TTL-EXPLORER-LICENSE.txt`. The copy is intentionally bundled,
 without depending on ttl-explorer's private CLI module. Review upstream changes
 explicitly rather than copying them automatically. Public docs describe operation;
-record test observations in `dev/verification-history.md`.
+record test observations in `.agents/dev/verification-history.md`.
 
 The panel uses three viewport-height columns. Conversation is independent of
 workspace tabs; keep its composer anchored and its waiting indicator available
@@ -239,7 +239,7 @@ when collapsed. Column layout preferences are browser-owned UI state, not graph
 content. The embedded viewer is adapted with a left details pane and its own
 Refresh control. When changing layout, check desktop and narrow geometry, both
 drag and keyboard resizing, iframe boundaries, and absence of outer-page scroll.
-See `dev/gui-terminology.md` for the shared layout names.
+See `.agents/dev/gui-terminology.md` for the shared layout names.
 
 Activity column geometry lives in `web_assets/activity-table.js`. The optional
 Node 18+ tests (`tests/test_activity_table.cjs`) run through the Python suite
@@ -356,7 +356,7 @@ auto-fit an existing view merely because its tab became visible.
 
 ## Asynchronous browser boundaries
 
-See `dev/review-2026-12-20.md` for the integration review. Configuration editing
+See `.agents/dev/review-2026-12-20.md` for the integration review. Configuration editing
 tracks changed fields and draft revisions; delayed loads/conversions must not
 replace newer edits. Capture instance home and config digest before awaiting.
 Keep controls locked during pending config work. Preserve large TOML integers
@@ -461,4 +461,4 @@ It uses temporary Docker resources and a scripted HTTP provider, not paid model
 calls. Check real worker permissions, initialization, messaging, graph mutation,
 graceful shutdown, persistent data, and resume without tool replay. The optional
 --browser mode requires Playwright and an installed Chromium/Chrome browser.
-Record results in dev/verification-history.md, not in the deployment guide.
+Record results in .agents/dev/verification-history.md, not in the deployment guide.

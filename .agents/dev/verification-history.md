@@ -401,3 +401,24 @@ tool schema, active instance, container, version number or live model behavior w
 changed or tested. Built artifacts retain the development version and are not a
 new publication candidate. The behavioral offloading comparison remains to be run
 with explicitly recorded instruction variants.
+
+
+## 2026-12-25: tracked agent workspace
+
+Moved maintenance guidance and development notes under .agents/, keeping root
+AGENTS.md as the entry point. Updated Markdown destinations, standing repository
+paths, README links, and explicit source-distribution includes. Local skill
+installations and the uncurated reference screenshot remain ignored.
+
+The older local agent-first installation was preserved under ignored .archive/;
+the local skill path now links to the maintained sibling checkout. AGENTS.md also
+links upstream for other clones. The symlink does not fetch remote updates and is
+not distributed with the project.
+
+Relative Markdown links and source/wheel contents were checked. Both artifacts
+passed Twine validation. Each was installed into a temporary virtual environment
+using the existing development dependencies, then initialized and ran a scripted
+graph-mode stop from an empty working directory with network requests blocked.
+The imported application came from the temporary installation, not the checkout.
+No model API calls, instance mutations, or container replacement were involved.
+No application execution code changed after the preceding 413-test verification.

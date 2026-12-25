@@ -15,5 +15,7 @@ runs/
 .instances/
 .archive/
 .claude/
-.agents/
+# Local skill installations and an uncurated reference capture.
+.agents/skills/
+.agents/explorer.png
 skills-lock.json
