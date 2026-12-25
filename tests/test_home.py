@@ -178,7 +178,11 @@ class InstanceHomeTests(unittest.TestCase):
 
     def test_missing_local_template_uses_packaged_default(self):
         home = self.root/'instance'
-        model = ScriptedModel([response(finish(False))])
+        class GraphModel(ScriptedModel):
+            def respond_request(inner, request):
+                inner.requests.append(request['input'])
+                return next(inner.responses)
+        model = GraphModel([{'status':'completed','output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':'Edit: set\n@prefix x: <urn:bootstrap:exchange:> . x:Round x:directive x:stop .\n---BOOTSTRAP-BODY---\n'}]}]}])
         with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
              patch.dict(os.environ, {'OPENAI_API_KEY':'dummy-not-a-key'}), \
              patch('bootstrap_graph.cli.OpenAIModel', return_value=model):

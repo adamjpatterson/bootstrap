@@ -297,9 +297,16 @@ def prepare_worker_directories(home, executor):
         os.close(descriptor)
 
 
-def prepare_inputs(home, executor, *, purpose=None, graph=None, instructions=None, system_graph=None):
+def prepare_inputs(home, executor, *, purpose=None, graph=None, instructions=None, system_graph=None, execution_protocol="graph"):
     """Prepare missing inputs under the caller's instance lock, without active state."""
     prepare_worker_directories(home, executor)
+    if execution_protocol == "native":
+        if graph is None and not (Path.cwd()/"graph.ttl").exists():
+            graph = template_path("graph-native.ttl")
+        if (system_graph is None and instructions is None
+                and not any((home/name).exists() or (home/name).is_symlink() for name in ("system.ttl", "instructions.md"))
+                and not any((Path.cwd()/name).exists() for name in ("system.ttl", "instructions.md"))):
+            system_graph = template_path("system-native.ttl")
     if purpose is not None:
         if not isinstance(purpose, str) or not purpose.strip():
             raise ValueError("Purpose must not be empty")
@@ -418,13 +425,15 @@ def validate_configuration(config):
     """Validate settings shared by the CLI and control panel without starting work."""
     allowed = {"model", "api_key_env", "reasoning_effort", "worker_user", "workspace",
                "log_dir", "tool_timeout", "output_limit", "max_revisions", "max_records", "base_url",
-               "reflection_roles", "limits", "api_retries", "retry_initial_delay", "retry_max_delay"}
+               "reflection_roles", "execution_protocol", "limits", "api_retries", "retry_initial_delay", "retry_max_delay"}
     unknown = config.keys() - allowed
     if unknown:
         raise ValueError("Unknown configuration fields: " + ", ".join(sorted(unknown)))
     for name in ("model", "api_key_env", "reasoning_effort", "worker_user", "workspace", "log_dir"):
         if name in config and (not isinstance(config[name], str) or not config[name].strip()):
             raise ValueError(f"{name} must be nonempty text")
+    if config.get("execution_protocol", "native") not in ("native", "graph"):
+        raise ValueError("execution_protocol must be graph or native")
     timeout = config.get("tool_timeout", 60)
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("tool_timeout must be positive and finite")
@@ -544,14 +553,16 @@ def main(argv=None, *, interface=None):
             with instance_lock(home):
                 reject_pending_migration(home)
                 seed = prepare_inputs(home, executor, purpose=args.purpose, graph=args.graph,
-                                      instructions=args.instructions, system_graph=args.system_graph)
+                                      instructions=args.instructions, system_graph=args.system_graph,
+                                      execution_protocol=config.get("execution_protocol", "native"))
             report(json.dumps({"home": str(home), "initial_graph": str(seed)}))
             return 0
         if args.command == "adopt-system-graph":
             with instance_lock(home):
                 reject_pending_migration(home)
                 state = executor.call("read_state")
-                source = absolute(args.system_graph) if args.system_graph else template_path("system.ttl")
+                source = absolute(args.system_graph) if args.system_graph else template_path(
+                    "system.ttl" if config.get("execution_protocol", "native") == "graph" else "system-native.ttl")
                 system_graph_text(home, source, replace=True)
             report(json.dumps({"home": str(home), "revision": state["revision"],
                               "system_graph": str(home / "system.ttl")}))
@@ -574,12 +585,24 @@ def main(argv=None, *, interface=None):
         # Operator-owned home lock is independent of the configurable records directory.
         with instance_lock(home):
             reject_pending_migration(home)
+            from .graph_runtime import GraphRuntime, load_graph_resume
+            graph_mode = config.get("execution_protocol", "native") == "graph"
+            if not graph_mode:
+                exchange_path = home / ".graph-exchange" / "ledger.json"
+                if exchange_path.is_file():
+                    transaction = json.loads(exchange_path.read_text(encoding="utf-8"))
+                    if transaction.get("pending") or transaction.get("human_pending"):
+                        raise ValueError("Resolve pending graph exchange before changing execution protocols")
+            runtime_class = GraphRuntime if graph_mode else Runtime
+            resume_loader = load_graph_resume if graph_mode else load_resume
             resume = None
             if args.resume:
-                resume = load_resume(args.resume, executor, config["model"], args.local, base_url=base_url)
+                resume = resume_loader(args.resume, executor, config["model"], args.local, base_url=base_url)
                 instructions = resume["instructions"]
             else:
                 instructions = instruction_text(home, args.instructions, args.system_graph, prepare=False)
+            if graph_mode and resume is None:
+                instructions += "\n\n" + template_path("exchange.md").read_text(encoding="utf-8")
             json_output = JSONProgress(sys.stdout) if args.json else None
             progress = (json_output if args.json else Progress(sys.stderr)) if args.verbose else None
             if interface is not None:
@@ -608,7 +631,7 @@ def main(argv=None, *, interface=None):
                                      inbox=interface.drain,
                                      should_stop=interface.stopping.is_set,
                                      sleep=interface.stopping.wait)
-            runtime = Runtime(model, executor, instructions, journal, limits, emit=emit, instance_home=home,
+            runtime = runtime_class(model, executor, instructions, journal, limits, emit=emit, instance_home=home,
                               reflection_roles=reflection_roles, retry_policy=retry_policy, **human_options)
             try:
                 result = runtime.run(resume=resume)

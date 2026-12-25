@@ -1,6 +1,7 @@
 @prefix q: <urn:bootstrap:> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix x: <urn:bootstrap:exchange:> .
 
 q:Operation a rdfs:Class ;
     rdfs:comment "A procedure interpreted during a cycle." .
@@ -12,6 +13,11 @@ q:Process q:entryPoint q:Orient .
 
 q:entryPoint a rdf:Property ;
     rdfs:comment "The operation at which a fresh cycle begins." .
+
+x:Round x:directive x:continue .
+
+q:focus a rdf:Property ;
+    rdfs:comment "A resource to follow when resuming the current inquiry." .
 
 q:next a rdf:Property ;
     rdfs:comment "A subsequent operation; choose a relevant successor where several exist." .
@@ -25,20 +31,31 @@ q:records a rdf:Property ;
 q:uses a rdf:Property ;
     rdfs:comment "Information used by an operation." .
 
-q:Finish a q:Operation ;
-    q:procedure "Call finish_cycle. Choose whether another fresh cycle would be useful or the run should stop." .
-
 q:Orient a q:Operation ;
     q:next q:Act,
-        q:Finish ;
-    q:procedure "Read the current purpose, retained findings, and continuation. Choose a concrete contribution using that information, the current process, and available resources. If the retained work is complete and no further contribution is needed, choose Finish to stop. Otherwise choose Act; if human input would help select or clarify the work, choose asking the human as the next action." ;
+        q:Finish,
+        q:Reflect ;
+    q:procedure "Read the current purpose, retained findings and continuation. Follow focus links and connected evidence, decisions, uncertainties and pending actions. Distinguish active work from completed or superseded approaches and check whether claims still apply. If x:Round x:latestResult identifies an actual result not yet accounted for in retained understanding, follow that self-contained result to Reflect before preparing another action. Otherwise choose Act, or Finish when no further contribution is needed. Consider new human-message resources when choosing work." ;
     q:uses q:Continuation,
         q:Purpose .
+
+q:Reflect a q:Operation ;
+    q:next q:Act,
+        q:Preserve ;
+    q:procedure "Assess the preceding request and actual Host result: How should this discovery change the structure from which I will continue? Consider what it supports or contradicts, retained claims needing qualification, affected decisions or actions, and justified procedure revisions. Retain consequential assessment as connected resources with evidence and qualifications. Choose Act for another request, or Preserve for graph-only continuation, completion or waiting. Reflection here is a graph operation, not a separate native tool." .
+
+q:Continuation a q:State ;
+    rdfs:label "Current inquiry" ;
+    rdfs:comment "Follow the focus links to the work from which to continue." ;
+    q:focus q:Purpose .
+
+q:Finish a q:Operation ;
+    q:procedure "Retain the outcome, evidence and limitations. Submit the graph with the stop directive when complete or blocked, or wait if human input is needed. Keep the reason in the graph." .
 
 q:Preserve a q:Operation ;
     q:next q:Act,
         q:Finish ;
-    q:procedure "Identify consequential findings, pending work, and useful process revisions to retain. Prepare all related graph edits together, including the next action or completion status. Choose Act for any needed checks, then for one update_state call. A successful save starts fresh context; do not expect to continue in this cycle. If the saved graph already contains what is needed, choose Act for further work or Finish when done." ;
+    q:procedure "Organize consequential findings as connected resources and meaningful relationships, retaining evidence, qualifications, alternatives and dependencies. Make current applicability and active, completed or superseded work explicit where useful. Qualify earlier claims when scope changes, preserving valid history. Choose and concisely define vocabulary; no particular reasoning predicates or status scheme are required. Revise procedures when justified and connect revisions to their reasons. Keep Continuation brief with focus links. Submit related edits once as a plain text frame, using set, add/remove patches, or a complete graph replacement. The resulting graph must select an exchange directive and its action if needed. The Host applies edits atomically to the graph already supplied in context. A successful submission ends this context; the next receives the result-bearing graph. Do not invent findings or dummy mutations." ;
     q:records q:Continuation .
 
 q:Purpose a q:State ;
@@ -46,14 +63,5 @@ q:Purpose a q:State ;
     rdfs:comment "Investigate how to make your graph a useful basis for continued inquiry. Choose a concrete question, investigate it using available tools, retain what you learn, and develop your process from the results." .
 
 q:Act a q:Operation ;
-    q:next q:Reflect ;
-    q:procedure "Call one tool for the next action. Treat reads, saves, and checks as actions. A successful update_state ends this cycle and starts fresh context from the new graph. For results that leave the active revision unchanged, including a failed save, proceed to Reflect before choosing another action." .
-
-q:Reflect a q:Operation ;
-    q:next q:Act,
-        q:Preserve ;
-    q:procedure "Call reflect with your own prompt to assess the preceding action's result, uncertainties, and whether the approach should change. Choose an allowed message role. In the response to that prompt, choose Act for further work or Preserve to retain consequential information." .
-
-q:Continuation a q:State ;
-    rdfs:label "Pending work and retained findings" ;
-    rdfs:comment "No findings or next step have been recorded yet." .
+    q:next q:Preserve ;
+    q:procedure "Choose one next workspace action using the exchange contract. Encode its action and result destination directly on x:Round. Put the shell command in the literal frame body; read_file uses x:path and an empty body. Retain the working understanding, uncertainty and next action needed after restart, then choose Preserve to submit it. Explicitly set the execute directive and active action to select a new action. The Host assigns its execution ID, performs the action, consumes the active request and links its actual result from x:Round x:latestResult before starting fresh context." .

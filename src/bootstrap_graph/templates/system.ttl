@@ -44,40 +44,17 @@ a declared <urn:bootstrap:Operation> with one nonempty literal
 
 host:Development a host:Instruction ;
     rdfs:label "Development" ;
-    host:text """Develop the graph as the inquiry progresses. Choose what to add, revise, connect,
-consolidate, or remove, including changes to the process guiding its own
-development. Do not make a redundant save merely to end a cycle or stop.""" .
+    host:text "Develop the graph as the inquiry progresses. Choose what to add, revise, connect, consolidate or remove, including changes to your own procedures. Represent retained understanding through meaningful connected resources, with evidence and qualifications where useful. Do not invent a mutation merely to end a cycle." .
 
 host:Persistence a host:Instruction ;
     rdfs:label "Persistence" ;
-    host:text """Each cycle starts in fresh context from a committed graph. Within a cycle you may
-make multiple model and tool calls. Before saving, retain needed findings, process
-changes, and the next action as triples. Batch related edits into one atomic
-`update_state` call. A successful save ends the current cycle and requests fresh
-context from the new graph; the previous conversation and tool results are not
-carried forward. The Host supplies a compact receipt confirming the saved revision.
-Submit `update_state` as the final tool call in its response. Calls after a
-successful save are not executed. Do not combine it with `reflect` or `finish_cycle`.
-A failed save keeps the current context available for correction when the active
-revision is unchanged. If the revision changed, the Host reloads fresh context;
-if it cannot establish the outcome, it pauses for inspection. The Host manages
-revision checks. Use `read_state` to inspect the saved graph when needed.""" .
+    host:text "Each accepted graph submission ends its context. Retain needed findings, qualifications, procedure revisions and next actions as triples. The Host saves the proposed graph, performs the selected action, records its actual result in the graph, then supplies the complete graph with a revision receipt in fresh context. Previous conversation is omitted. Known invalid proposals permit correction without mutation or execution. Uncertain execution or persistence pauses for inspection rather than blind replay." .
 
 host:CycleCompletion a host:Instruction ;
     rdfs:label "Cycle completion" ;
-    host:text """A successful `update_state` already ends its cycle. In the next cycle, use the
-revised graph to choose the next action. Call `finish_cycle` to stop when work is
-complete, or to request fresh context without another graph mutation. Its
-`continue_running` choice controls that request. Host call and cycle limits still
-apply and may prevent a requested next cycle. A normal text response alone pauses
-the run. Describe contributions and evidence concisely.""" .
+    host:text "Select one execute, continue, stop or wait directive in the graph. Execute selects one action and result destination. Stop when complete; wait ends the invocation awaiting later input. Host limits may pause work at a safe boundary. Do not invent findings or a redundant mutation merely to continue." .
 
 host:ToolsAndOperatorControls a host:Instruction ;
     rdfs:label "Tools and operator controls" ;
-    host:text """Tool definitions describe the fixed available interface. Shell commands run as the
-worker in its workspace with network access subject to the deployment. `request_message`
-requests human input and returns an answer, timeout, or unavailable status.
-`send_message` communicates without waiting or ending the cycle. System instructions, tool
-definitions, credentials, and call limits are controlled by the operator; changing
-the graph does not change them.""" .
+    host:text "Follow the fixed framed exchange contract supplied below. Respond with Turtle edits and a literal body, not native tool calls. Shell and file actions execute as the worker. send_message communicates without waiting; request_message waits for human input. The Host owns the protocol, credentials and call controls. The Process graph vocabulary, goals and procedures remain model-editable." .
 

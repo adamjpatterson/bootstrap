@@ -41,12 +41,12 @@ def list_records(directory, instance_home=None, limit=0):
         if isinstance(created, bool) or not isinstance(created, (int, float)) or not math.isfinite(created):
             created = None
         status = metadata.get("status", "unknown")
-        if status not in ("running", "paused", "stopped", "interrupted", "error"):
+        if status not in ("running", "paused", "stopped", "waiting", "interrupted", "error"):
             status = "unknown"
         checkpoint = _object(folder / "checkpoint.json")
         result.append({"path": str(folder), "name": folder.name,
                        "resumable": (checkpoint.get("status") == "paused"
-                                     and checkpoint.get("reason") != "uncertain_graph_commit"),
+                                     and checkpoint.get("reason") not in {"uncertain_graph_commit", "exchange_error", "exchange_conflict", "exchange_uncertain", "input_delivery_error", "invalid_graph_response", "incomplete_response"}),
                        "created_at": created, "status": status})
         if limit and len(result) >= limit:
             break

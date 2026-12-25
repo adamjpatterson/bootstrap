@@ -1,5 +1,6 @@
 # Copied to INSTANCE_HOME/runtime.toml during setup when configuration is missing.
 # Keep the home operator-owned in separated-user deployment.
+execution_protocol = "graph"
 model = "gpt-6.2-sol"
 api_key_env = "OPENAI_API_KEY"
 # base_url = "https://api.openai.com/v1"  # Override OPENAI_BASE_URL or the SDK default.
@@ -17,10 +18,10 @@ max_revisions = 0  # Unlimited snapshots; positive values include the active rev
 max_records = 0  # Unlimited invocation records.
 
 [limits]
-max_cycles = 2
-max_calls = 20
+max_cycles = 32
+max_calls = 64
 max_calls_per_cycle = 10
 min_call_interval = 2.0
-max_output_tokens = 4096
+max_output_tokens = 8192
 max_input_bytes = 1000000
 human_timeout = 0.0  # GUI/API: wait indefinitely; positive seconds limit time until typing begins.

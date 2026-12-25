@@ -82,7 +82,7 @@ class Journal:
 
     def checkpoint(self, **data):
         from .worker import atomic_json
-        atomic_json(self.directory / "checkpoint.json", {**data, "state_format": 2, "execution_policy": EXECUTION_POLICY})
+        atomic_json(self.directory / "checkpoint.json", {**data, "state_format": 2, "execution_policy": data.get("execution_policy", EXECUTION_POLICY)})
 
 
 def load_resume(directory, executor, model, local, base_url=None):

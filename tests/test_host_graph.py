@@ -20,8 +20,8 @@ LEGACY = ROOT / 'tests/fixtures/instructions.md'
 
 
 class HostGraphTests(unittest.TestCase):
-    def test_operating_sections_preserve_intent_with_current_host_bookkeeping(self):
-        text = SYSTEM.read_text()
+    def test_native_operating_sections_remain_available(self):
+        text = SYSTEM.with_name("system-native.ttl").read_text()
         graph = Graph().parse(data=text, format='turtle')
         actual = {str(value) for member in graph.objects(HOST.OperatingConditions, HOST.hasInstruction)
                   for value in graph.objects(member, HOST.text)}
@@ -47,6 +47,13 @@ class HostGraphTests(unittest.TestCase):
         self.assertIn('previous conversation and tool results are not', persistence)
         self.assertEqual(compile_host_graph(text), bootstrap_text() + text)
         self.assertEqual(graph.value(HOST.Bootstrap, HOST.process), PROCESS)
+
+    def test_default_system_describes_graph_exchange(self):
+        text = SYSTEM.read_text()
+        graph = Graph().parse(data=text, format='turtle')
+        self.assertIn('Each accepted graph submission', str(graph.value(HOST.Persistence, HOST.text)))
+        self.assertIn('framed exchange', str(graph.value(HOST.ToolsAndOperatorControls, HOST.text)))
+        self.assertEqual(compile_host_graph(text), bootstrap_text() + text)
 
     def test_bootstrap_comes_from_packaged_markdown_not_working_directory(self):
         template = SYSTEM.with_name('bootstrap.md')

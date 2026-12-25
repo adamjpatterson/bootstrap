@@ -324,7 +324,7 @@ class Panel:
             snapshot = self.channel.snapshot(after)
             revision = None
             for event in reversed(self.channel.snapshot()['events']):
-                if event['event'] in ('cycle_started', 'cycle_resumed', 'state_ready', 'cycle_finished'):
+                if event['event'] in ('cycle_started', 'cycle_resumed', 'state_ready', 'cycle_finished', 'exchange_commit'):
                     revision = event.get('revision')
                     break
                 if event['event'] == 'tool_result':

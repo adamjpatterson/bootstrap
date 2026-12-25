@@ -26,6 +26,11 @@ class OperatorInputTests(unittest.TestCase):
 
     def invoke(self, command, *options, model=None, key=True):
         output = io.StringIO()
+        if command == 'run' and model is not None and (self.home/'runtime.toml').is_file():
+            import tomlkit
+            target=self.home/'runtime.toml';config=tomlkit.parse(target.read_text())
+            if config.get('execution_protocol')=='graph':
+                config['execution_protocol']='native';target.write_text(tomlkit.dumps(config))
         with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
              patch('sys.stdout', output), patch('sys.stderr', output), \
              patch.dict(os.environ, {'OPENAI_API_KEY':'dummy'} if key else {}, clear=True), \

@@ -24,6 +24,7 @@ FIELDS = [
     field('worker_user', 'Worker account', 'text', 'Separate-user deployments only; leave blank in local mode.', advanced=True),
     field('workspace', 'Workspace directory', 'text', 'Relative to the instance directory, or an absolute path.', 'work', True),
     field('log_dir', 'Execution records directory', 'text', 'Relative to the instance directory, or an absolute path.', 'records', True),
+    field('execution_protocol', 'Execution protocol', 'text', 'graph for framed graph exchange; native for existing tool-call workflows. Use matching System and Process inputs.', 'native', True),
     field('reflection_roles', 'Allowed reflection roles', 'roles', 'Comma-separated roles: user, assistant, developer, system.', ['user'], True),
     field('tool_timeout', 'Shell timeout (seconds)', 'number', 'Positive maximum execution time for a shell command.', 60, True),
     field('output_limit', 'Shell output limit (bytes)', 'integer', 'Maximum captured shell output.', 32000, True),
