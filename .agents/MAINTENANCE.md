@@ -31,7 +31,7 @@ in `docs/`. See `.agents/dev/README.md` for the development workspace index.
 
 - `src/bootstrap_graph/cli.py`: commands, input selection, initialization, migration.
 - `records.py`: read-only invocation listing, event filtering, and summaries.
-- `runtime.py`: provider adapter, native execution, checkpoints, and event journal.
+- `runtime.py`: provider adapter, shared messaging services, checkpoints, and event journal.
 - `graph_runtime.py`: graph-mode requests, input delivery, fresh cycles, and checkpoints.
 - `graph_frame.py`, `graph_presentation.py`, `graph_exchange.py`: framing, selective edits, stable serialization, action transactions, and recovery.
 - `retries.py`: retry classification, header parsing, and exponential backoff.
@@ -43,7 +43,7 @@ in `docs/`. See `.agents/dev/README.md` for the development workspace index.
 - `executor.py` and `worker.py`: identity boundary and worker operations.
 - `worker.py`: graph validation, revision storage, and shell execution.
 - `host_graph.py`: System graph validation and bootstrap compilation.
-- `tools.py` and `reflection.py`: native tools and allowed reflection roles.
+- `reflection.py`: validation of the inactive compatibility setting in older graph configs.
 - `src/bootstrap_graph/templates/`: authoritative bundled Operator inputs.
 - `docs/reference.md`: commands, arguments, configuration, tools, execution behavior.
 - `docs/deployment.md`: separate-user installation and verification.
@@ -81,12 +81,9 @@ IRI `urn:bootstrap:entryPoint` targeting a declared Operation with one nonempty
 procedure. Remaining topology and procedures are model-editable. The Host does
 not enforce traversal or require a particular graph-development edit.
 
-The Host binds native graph edits to the snapshot supplied at the model-request
-boundary. Do not require the model to copy revision IDs, fetch the newest revision
-to authorize an unseen edit, or let a read/save in the same response rebase other
-edits from that response. The worker/Executor interface retains explicit revision
-checks. Journal the bound revision separately from the unmodified native arguments.
-See .agents/dev/host-bookkeeping.md for the delegation audit and related candidates.
+Graph exchange binds each submission to the model-visible saved revision. Keep
+worker CAS checks and Host transaction recovery; never authorize an unseen edit by
+reading the latest revision after the request. See graph_exchange.py and its tests.
 
 `init` exposes Operator inputs without active state or API calls; `--purpose`
 is init-only. `run` requires prepared configuration and instructions, plus the
@@ -120,22 +117,22 @@ migration intent. Test migration on fixtures or copies, not active instances.
 
 ## Context and tool protocol
 
-New instances select graph exchange; missing execution_protocol retains native behavior. Match System and Process templates to the chosen protocol. Graph-mode instructions append the fixed exchange contract and do not send native function-tool schemas. Each accepted submission saves its proposal and actual action outcome before fresh graph-only context. Preserve literal body bytes, inherited prefix scope, revision binding, conservative recovery, and worker identity checks. Human input is committed once; never reinsert it after model pruning. Keep the protected transaction ledger compact and separate from model-authored history. Test lost acknowledgements, uncertain effects, Pause/Resume, and cross-protocol refusal.
+Only explicit execution_protocol="graph" may execute. Missing or native protocols
+remain inspectable and repairable but must not be silently converted. Keep
+reflection_roles validated as inactive compatibility data; omit it from new
+inputs and form controls. Retain graph_exchange_v1 and state format 2 compatibility.
 
-The native-mode invariants below remain applicable to native execution.
+Graph instructions append the fixed exchange contract. Do not send native tool
+schemas. Each accepted submission saves its proposal and actual action outcome
+before fresh graph-only context. Preserve literal body bytes, inherited prefix
+scope, revision binding, conservative recovery, and worker identity checks. Human
+input is committed once; never reinsert it after model pruning. Keep the protected
+transaction ledger compact and separate from model-authored history.
 
-Compile the instance's Operator-owned `bootstrap.md` before `system.ttl`, separated
-by two newlines, into API instructions. The Process graph is a separate user
-message; native tools are separate schemas. Never promote worker statements to
-Host authority based on their IRIs. Legacy Markdown instructions remain supported;
-explicit adoption must preserve existing state and records.
-
-A successful native update_state ends the cycle immediately. Complete the old
-response's tool outputs, but do not execute trailing calls or carry that transcript
-forward. Fresh context receives the graph and a compact revision receipt. A failed
-save may continue only after confirming the active revision is unchanged; reload
-changed state fresh, or pause without automatic resume if the outcome is unknown.
-Budget limits cannot reactivate the old transcript. Gate resume by execution policy.
+Compile Operator-owned bootstrap.md before system.ttl, separated by two newlines,
+then append the exchange contract. The Process graph is a separate user message.
+Never promote worker statements to Host authority based on their IRIs. Legacy
+Markdown instructions and explicit System adoption remain supported.
 
 Fresh cycles receive saved graph state without the previous transcript. Explicit
 resume restores an eligible paused transcript using its original instructions;
@@ -147,14 +144,7 @@ completed tools or silently resume uncertain completion. After a completed cycle
 discard transient messages. Keep location paths in tool-result metadata and
 recompute them after relocation, not in persistent graph content.
 
-`reflect` queues a model-authored message through the normal request loop. Retain
-its originating native call and matched output, complete all tool outputs before
-appending role messages, and preserve prompt order. Reject reflection combined
-with `update_state` or `finish_cycle`. Expose Operator-allowed roles in the schema and validate them
-again in the handler. Preserve queued prompts on pause, discard them at fresh-cycle
-boundaries. Higher-priority roles do not change physical credential or call controls.
-
-Rate-limit every model request, including reflection continuations. SDK retries
+Rate-limit every model request. SDK retries
 remain disabled. Host retries must count every attempt toward both call limits,
 respect minimum spacing and Retry-After, preserve the request, and never replay
 completed tools. Log classifications, delays, and bounded structured provider fields through
@@ -223,7 +213,7 @@ reconstruct a logging-only payload or include transport credentials or headers.
 The panel invokes the same CLI application entry point through an injected
 interaction interface; it does not parse console output or redirect global streams.
 Keep human input and progress out of the browser server's execution logic. New
-messages enter the graph (native mode: a user-message envelope) only at API boundaries; defer
+messages enter the graph only at API boundaries; defer
 them during retries so a retry repeats the same request. An Operator pause waits
 for tool completion and checkpoints an eligible `operator_stop` transcript.
 
@@ -262,15 +252,13 @@ prioritizes it over the other sidebar instead of immediately collapsing it again
 
 ## Human messaging invariants
 
-Advertise `request_message` and `send_message`; retain `ask_human` only as an
-unadvertised handler for existing inputs and transcripts. Do not rewrite Operator
-inputs or developed graphs when upgrading. The default `human.ask_human` callback is non-interactive: return `unavailable`
+Graph exchange offers `request_message` and `send_message` actions. Do not rewrite
+Operator inputs or developed graphs when upgrading. The default `human.ask_human` callback is non-interactive: return `unavailable`
 without terminal access, regardless of TTY status or output flags. GUI and
 headless API runs inject the Interaction callbacks; preserve their waiting,
 typing, and messaging behavior. Do not restore terminal prompting in direct runs.
 
-In graph mode, save queued input as a graph resource with its Host-assigned ID.
-In native mode, expose it in a user-role JSON envelope.
+Save queued input as a graph resource with its Host-assigned ID.
 Only human IDs delivered to the same instance are valid send reply references.
 Keep IDs valid across cycles, invocations, and Host restarts in the private
 `human-message-ids.sqlite3` index. Store no message text or reasoning there; never
@@ -282,12 +270,11 @@ The model must preserve its own references in the graph. Do not replay old messa
 or silently migrate unrelated Host records into model context.
 
 Persist and fsync `message_sent` before UI/console delivery. Acceptance means
-Host-recorded, not human-read. Preserve its native acknowledgement in the normal
+Host-recorded, not human-read. Preserve its durable acknowledgement in the normal
 checkpoint before another request. Resume must not replay completed sends; keep
 uncertain before-API or interrupted checkpoints ineligible for automatic replay.
-Neither communication action issues an inner API call. In graph mode its actual
-result is saved before the next fresh cycle; native tool acknowledgements remain
-in the current conversation.
+Neither communication action issues an inner API call. Save its actual result
+before the next fresh cycle. Historical native journals remain read-only evidence.
 
 The main composer answers a pending request. Stale submissions keep their draft;
 a later submission can queue it with a request reference. Queued input while idle

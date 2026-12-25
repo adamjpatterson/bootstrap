@@ -1,6 +1,8 @@
 # Plan: Graph-Only Execution Transition
 
-Status: planned, not implemented. Prepared 2026-12-25 from the
+Status: implemented on `refactor/graph-only-execution`; release verification is
+recorded in [the implementation record](graph-only-transition-progress.md).
+Prepared 2026-12-25 from the
 [native-mode removal review](native-mode-removal-review.md).
 
 ## Goal and boundaries

@@ -71,11 +71,13 @@ Conversation entries contain `role`, `text`, and `time`; message entries also
 carry IDs, reply references, kinds, or delivery status where applicable. A queued
 message has not yet reached the model. `human_message_delivered` records when it
 is prepared for the next request, not a provider acknowledgement. In graph mode,
-that input is saved in the graph; native mode adds it to the conversation.
+that input is saved in the graph.
 
 Configuration responses include `exists`, `text`, `draft_text`, `digest`, `fields`,
 `inventory`, `ready`, `purpose_available`, `starting_purpose`, `revision`, and `values`. A `form_error`
-is included when parsing or validation fails.
+is included when parsing or validation fails. `execution_error` explains why a
+readable configuration cannot execute. `compatibility_note` identifies a retained
+inactive setting, such as `reflection_roles`.
 You can edit `text` directly or use the form schema in `fields` and values in
 `values`. An invalid configuration remains readable so that you can repair it.
 Send the digest back when saving; a changed digest requires a fresh read.
@@ -138,8 +140,8 @@ conversation and loads the saved graph into new context.
 | `typing` | `id` | Notify the Host that an answer is being composed; suspend that question's typing timeout |
 
 Queued input is delivered at a model request boundary, after an outstanding
-action completes. In graph mode it becomes a graph resource; native mode inserts
-a user-message envelope.
+action completes. The Host records it as a graph resource before the next model
+request.
 Queuing while idle does not start a run. For a pending question, use its `id` with
 `answer`. A stale or expired ID is rejected; you can instead queue a late response
 through `message` with the request ID as `reply_to`. Message and answer text is
@@ -225,19 +227,7 @@ Stop and wait directives save the edits and end the invocation. Limits can pause
 continuation before the next request. See [Graph exchange](reference.md#graph-exchange)
 for the frame and recovery contract.
 
-The native-mode behavior is described below.
-
-A successful native `update_state` ends the current cycle. Its `tool_result`
-records the committed state; `cycle_finished` has `cause: "graph_commit"` and
-`continue_running: true`. A changed revision detected by a read or save-error
-recovery uses `cause: "graph_changed"`. Explicit completion uses
-`cause: "finish_cycle"`. Following tool calls from that ended response are
-recorded as errors without executing them.
-
-When limits permit, the next `cycle_started` loads the saved graph in fresh
-context. A compact `graph_revision` JSON receipt identifies the revision and its
-save/load status; earlier conversation and tool results are omitted. A failed
-save keeps its context when state is unchanged. An unverifiable save pauses with
-`uncertain_graph_commit` and is not an automatic-resume candidate. Checkpoints
-carry an `execution_policy` marker so a pause made under older cycle semantics
-cannot silently resume under the new policy.
+Resume supports eligible `graph_exchange_v1` checkpoints. Native, unknown, and
+uncertain checkpoints remain available through record inspection but cannot be
+resumed automatically. Unsupported instance configurations can still be viewed
+and edited; Start refuses them before an API request or state change.

@@ -330,7 +330,7 @@ provide structured results for reviewing runs and tracing actions to their outco
 
 The following documents are agent-authored and maintained. Their level of preparation for human readers varies.
 
-- [Operator reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md): commands, arguments, configuration, tools, and execution behavior.
+- [Operator reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md): commands, arguments, configuration, graph actions, and execution behavior.
 - [Host API](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/api.md): HTTP control, messages, and live activity for other applications and agents.
 - [Research questions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/research.md): what continued graph revision might enable.
 - [Deployment](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/deployment.md): container setup, separate-user installation, ownership, and permission checks.

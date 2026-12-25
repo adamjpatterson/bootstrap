@@ -5,9 +5,11 @@ Agent-maintained notes for development. Operator documentation lives in
 
 Read selectively:
 
-- [Plan: Graph-Only Execution Transition](graph-only-transition-plan.md): staged implementation, compatibility rules and verification gates; not implemented.
+- [Graph-only coverage ledger](graph-only-retired-assertions.md): retired native assertions and their graph/shared replacements.
 
-- [Native-mode removal review](native-mode-removal-review.md): shared dependencies, compatibility decisions, and staged regression gates; removal not implemented.
+- [Plan: Graph-Only Execution Transition](graph-only-transition-plan.md): staged implementation, compatibility rules and verification gates. See the [implementation record](graph-only-transition-progress.md) for results.
+
+- [Native-mode removal review](native-mode-removal-review.md): historical pre-removal inventory of shared dependencies and compatibility decisions.
 
 - [Documentation/resource review](documentation-review-2026-12-25.md): protocol alignment, example corrections, and verification scope.
 

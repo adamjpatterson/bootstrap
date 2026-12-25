@@ -175,7 +175,7 @@ were requests written by the model.
 
 ## Recursive self-prompting
 
-In native mode, the `reflect` tool makes a model-authored prompt available as a new message under
+In the earlier native implementation, the `reflect` tool made a model-authored prompt available as a new message under
 an **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**-allowed role. Its originating call and matching acknowledgement stay
 in context. Preserving that origin matters: the model sees that it selected the
 question rather than receiving an unexplained external instruction.
@@ -183,11 +183,11 @@ question rather than receiving an unexplained external instruction.
 **Hypothesis:** changing the role in which a self-authored prompt is encountered
 may help the model steer subsequent work. Possible contributions include role
 assignment, repetition, the prompt's content, and recognition of self-authorship.
-The native implementation retains all of these; it does not establish which
+That implementation retained all of these; it does not establish which
 contributes to any observed effect. The editable graph guides when to use the
 tool, while the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** leaves that choice unenforced.
 
-In graph mode, reflection is instead a procedure interpreted from the Process
+In the current implementation, reflection is a procedure interpreted from the Process
 graph. The model can retain an assessment as resources connected to the result,
 evidence, and affected work. Each fresh Process graph is supplied as a user-role
 message, but the Host does not inject a separate model-authored reflection prompt.
