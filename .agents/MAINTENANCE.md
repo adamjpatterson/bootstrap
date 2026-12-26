@@ -35,7 +35,7 @@ in `docs/`. See `.agents/dev/README.md` for the development workspace index.
 - `graph_runtime.py`: graph-mode requests, input delivery, fresh cycles, and checkpoints.
 - `graph_frame.py`, `graph_presentation.py`, `graph_exchange.py`: framing, selective edits, stable serialization, action transactions, and recovery.
 - `graph_reflection.py`: pending graph-resident self-prompts and handoff consumption.
-- `turtle_transcript.py`, `transcript_exchange.py`, `transcript_runtime.py`: opt-in accumulating Turtle source, comment controls, durable actions and explicit consolidation. Existing `graph` execution remains the default pending integration review.
+- `turtle_transcript.py`, `transcript_exchange.py`, `transcript_runtime.py`: default accumulating Turtle source, comment controls, durable actions and explicit consolidation. Explicit `graph` execution retains the per-action compatibility protocol.
 - `retries.py`: retry classification, header parsing, and exponential backoff.
 - `diagnostics.py`: allowlisted, bounded provider error fields with credential redaction.
 - `web.py`, `interaction.py`, `viewer.py`, and `web_assets/`: TCP control panel, human inbox, and embedded viewer.
@@ -121,14 +121,14 @@ migration intent. Test migration on fixtures or copies, not active instances.
 
 Explicit execution_protocol="graph" or "turtle_transcript" may execute. Each
 requires matching System instructions; protocol changes do not convert inputs or
-state. Missing or native protocols remain inspectable but cannot execute. Keep
+state. Missing or native protocols in legacy configurations remain inspectable but cannot execute. Keep
 reflection_roles validated as inactive compatibility data; omit it from new
 inputs and form controls. Retain graph_exchange_v1 and state format 2 compatibility.
 
 Graph-mode instructions append exchange.md; transcript instructions append the
 comment-only transcript-contract.ttl. Do not send native tool
 schemas. Each accepted submission saves its proposal and actual action outcome
-before fresh graph-only context. Preserve literal body bytes, inherited prefix
+before fresh graph-only context in that compatibility profile. Preserve literal body bytes, inherited prefix
 scope, revision binding, conservative recovery, and worker identity checks. Human
 input is committed once; never reinsert it after model pruning. Keep the protected
 transaction ledger compact and separate from model-authored history. Reflect saves a
@@ -151,16 +151,19 @@ in the scope at their block, not after subsequent prefix/base declarations.
 Compile Operator-owned bootstrap.md before system.ttl, separated by two newlines,
 then append the exchange contract. The Process graph is a separate user message.
 Never promote worker statements to Host authority based on their IRIs. Legacy
-Markdown instructions and explicit System adoption remain supported.
+Markdown instructions are supported only for explicit graph execution. System adoption
+must validate the selected protocol before replacing instructions.
 
-Fresh cycles receive saved graph state without the previous transcript. Explicit
+Consolidation starts a fresh Turtle transcript cycle without temporary comments.
+Ordinary appends retain working comments. Compatibility graph cycles receive
+saved RDF without the previous exchange transcript. Explicit
 resume restores an eligible paused transcript using its original instructions;
 verify model, resolved API endpoint, execution identity, revision, and graph before
 resuming. Refuse endpoint-unknown pauses rather than inferring a historical SDK
 environment override. Record the resolved endpoint and pass it explicitly to the SDK;
 configuration overrides `OPENAI_BASE_URL`, which overrides the OpenAI default. Do not replay
-completed tools or silently resume uncertain completion. After a completed cycle,
-discard transient messages. Keep location paths in tool-result metadata and
+completed tools or silently resume uncertain completion. After explicit transcript consolidation,
+discard temporary comments; ordinary appends and stop/wait retain them. Keep location paths in tool-result metadata and
 recompute them after relocation, not in persistent graph content.
 
 Rate-limit every model request. SDK retries
@@ -271,7 +274,7 @@ prioritizes it over the other sidebar instead of immediately collapsing it again
 
 ## Human messaging invariants
 
-Graph exchange offers `request_message` and `send_message` actions. Do not rewrite
+Both execution profiles offer `request_message` and `send_message` actions. Do not rewrite
 Operator inputs or developed graphs when upgrading. The default `human.ask_human` callback is non-interactive: return `unavailable`
 without terminal access, regardless of TTY status or output flags. GUI and
 headless API runs inject the Interaction callbacks; preserve their waiting,

@@ -118,7 +118,7 @@ current home, readiness, and digest.
 
 | POST route | JSON fields | Effect |
 | --- | --- | --- |
-| `start` | `{}` | Start from the saved graph with fresh cycle context |
+| `start` | `{}` | Start a new invocation from the current saved document |
 | `start` | `resume`: absolute invocation-record path | Continue a supported paused run from its checkpoint |
 | `stop` | `{}` | Request a pause after the current request and action finish |
 
@@ -128,9 +128,10 @@ is cooperative; it does not kill a running shell command or cancel an in-flight
 provider request. It releases a waiting human request with `unavailable`.
 
 Resume requires a path from this instance's records and an eligible checkpoint.
-The Host rechecks the model, endpoint, execution identity, revision, and graph.
-It does not replay completed tool calls. A fresh start instead discards the old
-conversation and loads the saved graph into new context.
+The Host rechecks the model, endpoint, execution identity, source and base.
+It does not replay completed actions. A fresh Start loads the current saved
+document and current System instructions. Working comments remain until the model
+consolidates them.
 
 ## Exchange messages
 
@@ -151,12 +152,12 @@ most 100 messages.
 
 The model uses `send_message` to reply without waiting, and `request_message` to
 ask and wait. Both work through this interface even when no browser is open.
-The inbox, pending question, and live conversation buffers belong to the running
-server process. They are not a durable message queue across server restarts.
-Delivered input and accepted model messages are recorded in the invocation journal.
-In graph mode, delivered input and action results are also saved in the graph.
-The model chooses how to connect, summarize, or remove them in later revisions.
-Native mode leaves graph retention to the model before its cycle ends.
+The inbox, pending question, and live conversation buffers belong to the server
+process. The default Turtle transcript Host durably accepts each offered message
+batch before acknowledging it, so an accepted but undelivered backlog survives
+restart. Input still in the GUI inbox can be lost on server shutdown. Delivered
+messages remain literal RDF resources until the model changes or prunes them;
+answers appear in action-result comments. Journals retain the audit history.
 
 ## Follow live activity
 
@@ -218,17 +219,16 @@ A successful HTTP response can still be followed by a failed or paused Host run;
 check its result and saved events. Do not automatically retry `start` or other
 mutations after an uncertain response; inspect status first.
 
-## Graph-save cycle boundaries
+## Saved documents and cycle boundaries
 
-In graph mode, the Host saves the submitted edits, performs at most one requested
-action, and saves its actual result before starting another fresh cycle.
-`exchange_commit` identifies each saved revision. `cycle_finished` records
-`cause: "graph_exchange"`, the directive, and whether continuation was requested.
-Stop and wait directives save the edits and end the invocation. Limits can pause
-continuation before the next request. See [Graph exchange](reference.md#graph-exchange)
-for the frame and recovery contract.
+The default Turtle transcript Host saves each accepted fragment and actual action
+result before the next request. Ordinary work stays in the same cycle.
+`exchange_commit` identifies the saved revision. Consolidation records
+`cycle_finished` with `cause: "consolidation"` and starts another fresh cycle;
+stop and wait end the invocation without requiring consolidation.
 
-Resume supports eligible `graph_exchange_v1` checkpoints. Native, unknown, and
-uncertain checkpoints remain available through record inspection but cannot be
-resumed automatically. Unsupported instance configurations can still be viewed
-and edited; Start refuses them before an API request or state change.
+Resume supports eligible `turtle_transcript_v1` and `graph_exchange_v1` checkpoints.
+It verifies the saved source, base, identity, model and endpoint, and refuses
+uncertain or pending transactions. Per-action graph exchange remains available
+through its explicit configuration. See the [execution reference](reference.md#turtle-transcript)
+for source handling, commands and recovery.

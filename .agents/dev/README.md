@@ -8,7 +8,7 @@ Read selectively:
 - [Turtle transcript design](turtle-transcript-design.md): proposed comment commands,
   incremental graph additions, explicit consolidation, and prototype gates; not
   the current Operator contract. See [implementation progress](turtle-transcript-progress.md)
-  for verified prototype behavior and outstanding integration work.
+  for verified behavior and public-default preparation.
 
 - [Reflect directive](reflect-directive.md): graph-resident self-prompt handoff, recovery semantics and verification.
 
@@ -20,7 +20,7 @@ Read selectively:
 
 - [Documentation/resource review](documentation-review-2026-12-25.md): protocol alignment, example corrections, and verification scope.
 
-- [Graph exchange integration](graph-exchange.md): current integration design and verification scope.
+- [Graph exchange integration](graph-exchange.md): compatibility-profile design and verification scope.
 
 - [Fresh-context commits](fresh-context-commits.md): graph-save cycle boundaries and verification scope.
 

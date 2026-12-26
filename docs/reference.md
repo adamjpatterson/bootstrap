@@ -20,7 +20,8 @@ graph revisions are saved when the model submits edits and when the Host records
 - [Commands](#commands)
 - [Command-line arguments](#command-line-arguments)
 - [Configuration](#configuration)
-- [Graph exchange](#graph-exchange)
+- [Turtle transcript](#turtle-transcript)
+- [Graph exchange compatibility](#graph-exchange)
 - [Execution behavior](#execution-behavior)
 
 ## Control panel
@@ -183,8 +184,8 @@ prevents simultaneous execution from another Host.
 
 The Instance footer keeps **Start**, **Pause**, and **Resume** together. Buttons
 are disabled when their actions are unavailable; their tooltips explain each action.
-**Start** starts a new invocation using the current saved graph and reviewed inputs
-with fresh context. The configured cycle and call limits still apply. **Pause**
+**Start** starts a new invocation using the current saved document and reviewed inputs. Working comments
+remain until consolidation. The configured cycle and call limits still apply. **Pause**
 waits for the current request and action to finish. **Resume** continues the
 most recent run when it has a resumable paused conversation, under the
 [resume checks](#completed-and-paused-cycles). Its target is independent of the
@@ -216,26 +217,21 @@ The **Conversation sidebar** shows model text and human messages. You can answer
 begins; once you start typing, the panel waits for you to submit the answer.
 You can use Ctrl+Enter or Command+Enter to submit a message or reply.
 
-You can also queue input before or during a run. In graph mode, the **Host**
-records it in the Process graph before the next API request. The message resource
-contains its text and a Host-assigned ID so the model can send a reply to it.
-Answers to requested questions appear in the action’s saved result. The model
-chooses how to connect, summarize, or remove this information in later revisions.
-
-
-Its JSON envelope contains `type: "human_message"`, `message_id`, and `message`,
-plus `reply_to` when it refers to an earlier request. The model chooses what to
-save into its graph before that conversation ends.
+You can queue input before or during a run. Before the next API request, the
+Host saves it as an RDF resource containing its text, Host-assigned ID, human
+provenance and any reply reference. Answers to requested questions appear in the
+action's result comments. The model chooses what to connect, summarize or retain.
 
 A retry keeps the original API request; new messages wait until the retry sequence
-ends. **Delivered** means the input has been prepared for a model request, not
-that the provider has acknowledged it. Input-size limits or API failures can still
-pause the run before it is sent.
+ends. **Delivered** means the input is in the saved document for a model request,
+not that the provider has acknowledged it. An input-size limit or API failure can
+still pause the run before it is sent.
 
-The queue and Conversation display remain in memory while the server is running;
-they do not survive a Host restart. Delivered messages and answers are recorded
-in the invocation’s private execution records. In graph mode, their saved graph
-resources also remain until the model changes or removes them.
+The GUI inbox and Conversation display are in memory while the server runs.
+Once the Turtle transcript Host accepts a queued batch, its private backlog keeps
+undelivered messages across a restart. Messages not yet accepted by the Host can
+be lost when the server stops. Delivered input remains in the saved document until
+the model changes or prunes it; private execution records provide the audit history.
 
 The **Activity** view follows the current run automatically, or shows the most
 recent run when the instance is idle. You can select an earlier run from the
@@ -276,10 +272,11 @@ Each event names something the Host observed or did. You can search this section
 using the exact name shown in Activity, such as `api_request` or `api_response`.
 Expand a row in the GUI to see its fields.
 
-An API request asks the model what to do next. In graph mode, its response contains
-a graph exchange frame. The Host saves the edits and any selected action's result
-before completing the cycle. The next cycle receives the saved graph in fresh
-context. Rejected proposals and API retries can require more than one request.
+An API request asks the model what to do next. In Turtle transcript execution,
+its response adds graph statements or selects a comment control. The Host saves
+the accepted fragment and actual action result before the next request. Ordinary
+work stays in the same cycle; consolidation starts another cycle without temporary
+comments. Rejections and API retries also consume requests.
 
 A run can contain several cycles; `cycle_finished` identifies their boundaries.
 
@@ -314,20 +311,19 @@ its in-memory observations; it is not a saved journal field or a graph revision.
 | `state_ready` | The Host has prepared or validated the working graph for a fresh run. This can reuse existing state; it does not necessarily create a revision. It is omitted when resuming a paused run. | `revision`, `invocation_id` |
 | `started` | The execution loop is beginning, including when resuming | `execution_policy` |
 | `cycle_started` | A fresh cycle receives the saved graph without the preceding cycle's conversation | `cycle`, `revision`, `graph` |
-| `cycle_resumed` | An eligible paused conversation is restored | `cycle`, `revision`, `graph`, `source`, `previous_cycle`, `previous_calls` |
-| `cycle_finished` | A graph exchange completed | `cycle`, `revision`, `summary`, `continue_running`, `cause`, `directive` |
+| `cycle_resumed` | An eligible paused conversation is restored | `cycle`, `revision`, `graph`; some compatibility records also include `source` and earlier counters |
+| `cycle_finished` | A cycle consolidated or ended | `cycle`, `revision`, `summary`, `continue_running`, `cause`; graph exchange may include `directive` |
 | `paused` | The cycle has unfinished work and execution is pausing | `reason`, `cycle`, `calls`, `total_tokens` |
 | `stopped` | The model selected stop or wait | `reason`, `calls` |
 | `interrupted` | The Host caught a keyboard interruption during execution | No additional fields beyond `event` and `time` |
 | `record_retention_warning` | Final record bookkeeping or cleanup failed; the run outcome is unchanged | `warning` |
 
 `continue_running: true` in `cycle_finished` requests another fresh cycle; the
-Operator's limits still apply. Graph mode records `paused` with `reason: "cycle_limit"`
+Operator's limits still apply. The Host records `paused` with `reason: "cycle_limit"`
 when that ceiling prevents continuation.
 
-Cycle and API-attempt numbering restart for each invocation. On resume, `source`
-identifies the earlier records directory. Native mode also records `previous_cycle`
-and `previous_calls` from that checkpoint.
+Cycle and API-attempt numbering restart for each invocation. Some saved protocol
+checkpoints also record their earlier cycle, call counts, or source directory.
 
 See [Completed and paused cycles](#completed-and-paused-cycles) for stopping
 reasons and which pauses can be resumed. `interrupted` is not a supported pause;
@@ -338,7 +334,7 @@ inspect its records before deciding how to continue.
 | Event | What it means | Fields to inspect |
 | --- | --- | --- |
 | `api_request` | Records the request body immediately before the Host calls the API, after limit checks and any required delay | `cycle`, `call`, `input_bytes`, `request` |
-| `api_response` | The provider returned a response. The Host records it before checking its status and interpreting the graph frame. | `cycle`, `call`, `response.status`, `response.output`, `response.usage` |
+| `api_response` | The provider returned a response. The Host records it before checking status and interpreting the submission. | `cycle`, `call`, `response.status`, `response.output`, `response.usage` |
 | `api_error` | The API attempt raised an exception | `cycle`, `call`, `error_type`, `status_code`, `retryable`, and available `request_id`, `error_code`, `error_param`, `error_message` |
 | `api_retry_scheduled` | The Host scheduled a retry after an eligible API error | `cycle`, `call`, `retry`, `delay_seconds` |
 
@@ -357,8 +353,8 @@ API. The collapsed row identifies its model, call number, and input size.
 | --- | --- |
 | `model` | Which model receives this request |
 | `instructions` | The System instructions supplied for this invocation |
-| `input` | The input sent on this attempt: the complete graph and revision receipt; a rejected proposal can also be present while it is corrected |
-| `tools` | Native function-tool definitions and argument schemas; omitted in graph mode |
+| `input` | One user message containing the complete saved Turtle source, including working comments; graph exchange uses a graph plus revision receipt |
+| `tools` | Omitted from current execution requests; historical native records can contain function schemas |
 | `max_output_tokens` | The configured output-token allowance for the response |
 | `reasoning` | Reasoning settings when configured; otherwise omitted |
 | `parallel_tool_calls` | Omitted from current requests; older records may include it |
@@ -393,54 +389,29 @@ rerunning completed tools. See [API retries](#api-retries) for the delay policy.
 
 ### Actions and graph saves
 
-Graph exchanges produce these events. `tool_requested` and `tool_result` describe Host execution of a graph-selected action; `source: "graph"` distinguishes it from a native function call.
+`tool_requested` and `tool_result` describe Host execution, not native function
+calls. Their `source` field identifies `turtle_transcript` or `graph` when supplied.
 
 | Event | What it means | Fields to inspect |
 | --- | --- | --- |
-| `frame_submitted` | The Host parsed and materialized a frame before transaction validation | `frame`, `execution`, `bound_revision` |
-| `proposal_rejected` | Validation rejected a proposal without starting an action; correction is possible | `cycle`, `error` |
-| `exchange_commit` | A graph-exchange revision was saved | `revision`, `parent`, `origin` |
-| `exchange_result` | An action outcome was durably recorded in the transaction ledger | `execution`, `status`, `revision` |
-| `reflection_pending` | A model-authored prompt was saved for the next fresh context | `execution`, `reflection`, `revision` |
-| `reflection_consumed` | A subsequent model submission was accepted against the pending prompt’s context | `execution` (prompt submission), `reflection`, `response_execution`, `revision` |
+| `frame_submitted` | A public submission is selected and bound to its model-visible revision, before transaction validation | `cycle`, `frame`, `execution`, `bound_revision` |
+| `proposal_rejected` | Validation rejected a proposal before action execution | `cycle`, `error`, `action_started`, `revision` when a rejection receipt was saved |
+| `tool_requested` | The Host is about to process one action | `cycle`, `tool.name`, `tool.call_id`, `tool.arguments` |
+| `tool_result` | The action handler returned or raised | `cycle`, `call_id`, `duration_seconds`, `result` |
+| `exchange_commit` | A saved document is available, including after input delivery or a rejection receipt | `cycle`, `revision`, `directive`, `origin`; graph exchange can also include `parent` |
 | `graph_input_delivered` | Queued human input was committed before the next request | `cycle`, `revision` |
-| `exchange_error` | Exchange recovery or persistence could not complete safely | `error_type` |
+| `exchange_error` | Recovery or persistence could not complete safely | `error_type` |
 
-Older saved records can also contain the following historical events. They remain readable; the current Host does not generate the native execution or `reflection_queued` events below.
+`tool.arguments` is a JSON string. `tool_result.result.ok` indicates whether the
+handler returned; its `result` field contains the actual outcome. A shell handler
+can return normally with a nonzero exit code, so inspect `returncode` as well.
+A raised handler records `error_type` without claiming the action had no effect.
 
-For `update_state`, the Host records its revision precondition as
-`tool_requested.expected_revision`. The original model arguments stay unchanged
-in `tool.arguments`.
-
-| Event | What it means | Fields to inspect |
-| --- | --- | --- |
-| `tool_requested` | The Host is about to process one tool call from the model's response | `cycle`, `tool.name`, `tool.call_id`, `tool.arguments`; `expected_revision` for graph saves |
-| `tool_result` | The Host produced a success or error response for that tool call | `cycle`, `call_id`, `duration_seconds`, `result` |
-| `reflection_queued` | The Host appended the model's self-authored reflection prompt after resolving the response's tool calls | `cycle`, `source_call_id`, `role`, `prompt`, `authored_by` |
-
-`tool.arguments` is a JSON string. The outer `tool_result.result` is the tool
-response envelope:
-
-- `result.ok: true` means the handler returned normally. Its returned fields are
-  inside `result.result`.
-- `result.ok: false` means the handler raised an error. Read `result.error`.
-
-`duration_seconds` measures tool processing time, including any wait for human
-input; it does not include the preceding model request.
-
-A normal return can still report a shell command's nonzero exit code, a human
-request timeout, or unavailable input. Check the tool's returned fields as well
-as `ok`. The [actual result fields](#actual-results-and-human-input) describe the graph representation.
-
-In native mode there is no separate graph-saved event. Look for a successful `tool_result` whose
-matching `tool_requested` names `update_state`. Its returned
-`result.result.revision` identifies the activated revision. A `read_state` result
-also includes a revision, but does not mean the model saved a change.
-
-`reflection_queued` records the prompt and role appended to the conversation for
-the next request.
-It does not make a separate API call: look for the following `api_request` and
-`api_response`. A pause may occur before that request. These entries describe historical native execution.
+Per-action graph exchange also emits `exchange_result`, `reflection_pending` and
+`reflection_consumed`; the [compatibility reference](graph-exchange.md) explains
+those operations. Historical native records can contain `reflection_queued` and
+`update_state` calls. They remain inspectable but are not generated by the Turtle
+transcript Host.
 
 ### Human communication
 
@@ -478,8 +449,8 @@ ordinary `run --json` output provides the summary without an event label.
 
 ### Example: an action followed by assessment and stopping
 
-This successful graph-mode run executes one command. The next cycle receives its
-actual result, saves an assessment, and stops:
+This sequence performs one action, then adds an assessment and stops within the
+same cycle. A consolidation would instead finish that cycle and begin another.
 
 ```text
 configuration
@@ -487,27 +458,20 @@ state_ready
 started
 cycle_started
 api_request             call 1
-api_response            frame selects a shell action
+api_response            requests a shell command
 frame_submitted
-exchange_commit         graph edits saved
   tool_requested        shell
   tool_result           actual command outcome
-exchange_commit         outcome saved in the graph
-exchange_result
-cycle_finished          continue_running: true
-cycle_started
-api_request             call 2, with the complete result-bearing graph
-api_response            frame saves an assessment and selects stop
+exchange_commit         document includes the command and result comments
+api_request             call 2, with the updated document
+api_response            adds assessment triples and selects # stop
 frame_submitted
-exchange_commit         assessment and stop directive saved
+exchange_commit         assessment saved
 cycle_finished          continue_running: false
 stopped                 reason: model_requested_stop
 ```
 
-In this example, the assessment appears in the model’s graph edits. Selecting
-Reflect instead also records its explicit self-prompt handoff events. Rejections, retries, and human input can add events to this sequence.
-Native mode instead records the model’s function calls through `tool_requested`
-and `tool_result`, including `update_state` when it saves the graph.
+Rejections, retries, human input, and consolidation can add events to this sequence.
 
 ## Commands
 
@@ -551,10 +515,10 @@ file's role.
 
 Before the first `run`, you should review the inputs. You can select the model
 and limits in `runtime.toml` and set the initial purpose with `init --purpose`.
-The default purpose asks the model to investigate how its graph can support
-continued inquiry. You can provide alternative inputs with the `--graph` argument
+The default purpose asks the model to choose a question, investigate it, retain
+what it learns, and develop its process from actual results. You can provide alternative inputs with the `--graph` argument
 for a worker-readable starting graph, `--system-graph` for a **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)**, or
-`--instructions` for legacy Markdown instructions. Existing starting copies are not overwritten.
+`--instructions` for legacy Markdown instructions in the explicit `graph` profile. Existing starting copies are not overwritten.
 
 You can choose a different home directory to create an independent instance:
 
@@ -587,7 +551,8 @@ bootstrap-graph run --local --home .bootstrap --verbose
 After you have used `init` and reviewed the files, `run` loads the
 **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and configuration and begins making model requests.
 On the first run, it creates the working **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)** from `initial-graph.ttl`.
-Later normal runs start fresh context from the saved graph. Editing the starting
+Later normal runs load the current saved document, including unconsolidated
+working comments. Editing the starting
 file does not replace that saved graph.
 Changes to the instance’s **System instructions** take effect on the next fresh
 invocation; resuming a paused run restores that run’s original instructions.
@@ -852,7 +817,7 @@ does not prevent execution, and `run` does not recreate it.
 Without `--purpose`, the starting graph’s purpose is retained. The bundled
 **[Process graph](../src/bootstrap_graph/templates/graph.ttl)** defines it as:
 
-> Investigate how to make your graph a useful basis for continued inquiry. Choose a concrete question, investigate it using available tools, retain what you learn, and develop your process from the results.
+> Choose a concrete question, investigate it, retain what you learn and develop your process from actual results.
 
 You can set an initial purpose when you prepare the inputs:
 
@@ -879,7 +844,8 @@ If you want to change the initial purpose after preparing the files, you can edi
 
 ### Instruction selection
 
-You can select an instruction source with `--system-graph` or `--instructions`.
+You can select a Turtle System graph with `--system-graph`. Legacy Markdown
+`--instructions` inputs are supported only with explicit `execution_protocol = "graph"`.
 During `init`, that source is copied into the instance if its corresponding file
 is missing. Existing files are preserved. During `run`, the source is used for
 that invocation without copying it into the instance.
@@ -890,7 +856,7 @@ tries the following sources in order:
 
 1. `system.ttl` in your current working directory.
 2. Legacy `instructions.md` in that directory.
-3. The bundled `system.ttl`.
+3. The bundled System template for the selected protocol.
 
 A System graph also needs `bootstrap.md` in the instance home. The `init` command
 creates that file from the package if it is missing; a `bootstrap.md` in your
@@ -914,7 +880,7 @@ Before running an instance, you should review its `runtime.toml`. The bundled
 [runtime.example.toml](../src/bootstrap_graph/templates/runtime.example.toml)
 provides starting settings, including a model and reasoning effort.
 
-**The example's settings differ from some built-in defaults.** It selects graph exchange, 32 cycles, 64 calls per invocation, ten calls per cycle, an 8,192-token output limit, and a two-second interval. The defaults in the tables below apply only when
+**The example's settings differ from some built-in defaults.** It selects Turtle transcript execution, 32 cycles, 64 calls per invocation, ten calls per cycle, an 8,192-token output limit, and a two-second interval. The defaults in the tables below apply only when
 you leave a setting out of your configuration.
 
 ### Host settings
@@ -923,7 +889,7 @@ These settings belong at the top level of `runtime.toml`, before `[limits]`.
 
 | Setting | Type | Built-in default | Purpose and accepted values |
 | --- | --- | --- | --- |
-| `execution_protocol` | string | Required for execution | `"graph"` uses per-action graph exchange. `"turtle_transcript"` selects the accumulating Turtle document described below and requires its matching prepared System instructions. Native or unspecified protocols are inspection-only; no automatic conversion occurs. |
+| `execution_protocol` | string | Required for execution | `"turtle_transcript"` is the default for new instances and accumulates Turtle source until consolidation. `"graph"` retains per-action graph exchange. Both require matching prepared System instructions. Native or unspecified protocols are inspection-only; no automatic conversion occurs. |
 | `model` | string | Required for `run` | Model identifier understood by the selected service; must match the original model when resuming |
 | `base_url` | string | `OPENAI_BASE_URL`, otherwise `https://api.openai.com/v1` | HTTP(S) API base URL; its Responses endpoint and request options must be compatible; must match when resuming |
 | `api_key_env` | string | `"OPENAI_API_KEY"` | Name of the environment variable containing the credential; put the key in the environment, not this file |
@@ -1063,11 +1029,11 @@ waits before typing begins.
 | `max_input_bytes` | integer | `1000000` | Positive limit on the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)**’s UTF-8 JSON size calculation for instructions, conversation, and tool definitions before a model request |
 | `human_timeout` | number | `0.0` | GUI/API requests: seconds to wait for typing to begin; `0` waits without a timer; typing suspends the timer. Direct CLI requests return `unavailable` immediately |
 
-A call means one API attempt. In graph mode, an accepted submission completes
-the cycle after its selected action’s result is saved. Correction attempts and API
-retries can require additional calls within that cycle. Native mode can make
-several tool calls before completing a cycle. `max_cycles` sets an upper limit, and the model may
-choose to stop sooner.
+A call means one API attempt. In Turtle transcript execution, several accepted
+submissions can take place in a cycle; consolidation starts the next cycle.
+Correction attempts and API retries also consume calls. Per-action graph exchange
+finishes a cycle after each accepted submission. `max_cycles` is an upper limit;
+the model can stop sooner.
 
 Before each request, the **Host** measures the complete API request body as
 UTF-8 JSON, including instructions and input messages. If that size exceeds `max_input_bytes`, the
@@ -1127,168 +1093,98 @@ including a resume, has a new call and cycle allowance. The resumed cycle counts
 toward its new `max_cycles`, and the minimum call interval starts afresh.
 Completed tools are not run again.
 
-## Graph exchange
+## Turtle transcript
 
-New instances use the **Graph Exchange Protocol**, selected by `execution_protocol = "graph"`. The model submits one plain-text frame containing Turtle edits and a literal body, which may be empty. It does not call native function tools. The [fixed exchange contract](../src/bootstrap_graph/templates/exchange.md) is appended to the System instructions and describes the exact format.
+New instances use `execution_protocol = "turtle_transcript"`. The model submits
+Turtle fragments through the [fixed transcript contract](../src/bootstrap_graph/templates/transcript-contract.ttl),
+which is supplied with the System instructions. No native function tools are sent.
 
-```text
-Edit: set
-x:Round x:directive x:execute ;
-    x:action "shell" ;
-    x:result q:DirectoryListing .
----BOOTSTRAP-BODY---
-ls -la
-```
+The saved document contains retained RDF statements and temporary interaction
+comments. The Host appends ordinary submissions and their actual results without
+rewriting the preceding source. Only controls in the new submission can execute.
 
-This example lists the worker’s current directory. It uses `x:` and `q:` from
-the supplied Process graph: `x:` is `urn:bootstrap:exchange:` and `q:` is
-`urn:bootstrap:`. The Host saves these edits, runs `ls -la`, and records its
-actual outcome at `q:DirectoryListing`. The next cycle receives the updated
-graph with that result linked through `x:Round x:latestResult`.
+### Submissions and commands
 
-A frame begins with one `Edit:` line, followed by Turtle edits and a complete
-`---BOOTSTRAP-BODY---` boundary line. It contains no Markdown fences or introductory
-prose. That boundary separates the Turtle section from the body. Everything after it is literal body text, including whitespace and further boundary lines. The body has no closing delimiter and needs no Turtle or JSON escaping; the command still follows its own language’s syntax.
-
-### Graph edits
-
-| Mode | Effect |
-| --- | --- |
-| `set` | Replace the values of each supplied subject/property pair; leave other pairs unchanged |
-| `add` | Add the supplied triples |
-| `remove` | Remove exact existing triples; a missing triple is an error |
-| `patch` | Remove triples before a complete `---BOOTSTRAP-ADD---` line, then add triples after it |
-| `replace` | Replace the entire Process graph, including its entry point and procedures |
-
-Selective edits inherit prefixes from the graph supplied to that model request. An explicit declaration overrides a binding within its edit; patch sections inherit independently. Replacement graphs declare their own prefixes. Relative IRIs use the supplied graph’s base. The Host validates the complete graph before saving or starting an action, and never rebases an edit onto unseen state.
-
-Stable presentation keeps existing named subject blocks in order and appends new blocks. Formatting may be normalized. Selective edits require a graph without anonymous nodes; use replacement when blank nodes are present or needed.
-
-### Directives and actions
-
-Use the namespace `x: <urn:bootstrap:exchange:>`. Exactly one `x:Round x:directive` chooses the next step:
-
-| Directive | Effect |
-| --- | --- |
-| `x:execute` | Save graph edits, perform one action, and save its actual result before fresh context |
-| `x:reflect` | Save a self-authored prompt and make it the focus of the next fresh context |
-| `x:continue` | Save graph edits and start fresh context without an external action |
-| `x:stop` | Save graph edits and end the invocation |
-| `x:wait` | Save graph edits and end with waiting status; a later Start and new input continue the instance |
-
-Execute requires one literal `x:action` and one IRI `x:result` directly on `x:Round`. Reflect requires one IRI `x:result` and a nonempty prompt in the literal body, with no action or path fields. Neither result may be `x:Round` itself. Continue, stop and wait require an empty body and no active action fields.
-
-| Action | Turtle fields on `x:Round` | Literal body |
-| --- | --- | --- |
-| `"shell"` | `x:result` | Command to run under the worker identity |
-| `"read_file"` | `x:result`, string `x:path` relative to the workspace | Empty |
-| `"send_message"` | `x:result`, optional string `x:replyTo` identifying delivered human input | Message to send without waiting |
-| `"request_message"` | `x:result` | Question to ask and wait for through the GUI/API |
-
-The shell has the same permissions and output/time limits described under [Host settings](#host-settings). File reads are bounded to at most 16,000 bytes and report truncation. Direct CLI questions return `unavailable`; GUI/API clients can answer them. A wait directive is different from requesting a message: it ends the run rather than holding a question open.
-
-### Actual results and human input
-
-The Host consumes active request fields and links `x:Round x:latestResult` to the named result resource. It records the action, executed command/path/message, working directory, Host execution ticket, status, and available outcome fields. A shell result includes `x:exitCode`, `x:stdout`, `x:stderr`, `x:timedOut`, `x:stdoutTruncated`, and `x:stderrTruncated`. A file result includes `x:content`, `x:bytes`, and `x:truncated`. Messaging results can include `x:messageId`, `x:requestId`, `x:replyTo`, `x:messageStatus`, and `x:answer`. `x:outcome` contains the complete serialized outcome; errors use `x:error` when available.
-
-These literals are serialized by the Host. The model reads their decoded meaning and writes its next body as literal text. Reusing a result resource replaces its Host outcome fields while preserving other relationships. Distinct result resources retain distinct outcomes. The model decides how to link, retain, summarize, or prune them.
-
-Queued human input enters the graph as a resource with `x:origin x:Human`, `x:identifier`, and `x:message`, with `x:replyTo` when applicable. Once delivered, the model can prune it; the Host does not reinsert old messages. The protected reply-ID store keeps references valid without retaining a conversation in context.
-
-### Graph-linked workspace files
-
-The model can keep detailed knowledge, evidence, and its own history in workspace
-files, with descriptive links in the active **Process graph**. It chooses how to
-organize that material. The graph should retain enough meaning and context to
-identify which files are relevant to later work.
-
-The starting instructions encourage dedicated file resources when separate
-descriptions or relationships would help future work. Related files can share a
-descriptive resource when that is sufficient; one resource per file is not required.
-
-Workspace files persist between cycles, but their contents are not automatically
-included in the next context. A link to a Turtle file does not merge that file into
-the active graph. The model can create and edit files with shell actions and read
-them with `read_file` or shell. `read_file` returns at most 16,000 bytes and reports
-truncation; shell can inspect selected sections of larger files. Returned content
-enters the graph as an action result, which the model can subsequently retain,
-summarize, or prune. Private Host execution records remain separate from this
-model-authored material.
-
-### Self-authored reflection
-
-The model can use `x:reflect` to ask itself a question or leave a direction for its
-next fresh context. It names a result resource and writes the prompt in the GEP
-body. Reflection is optional and its content is open-ended.
-
-```text
-Edit: set
-@prefix x: <urn:bootstrap:exchange:> .
-x:Round x:directive x:reflect ; x:result <urn:example:NextQuestion> .
----BOOTSTRAP-BODY---
-Which assumption should I check before taking the next step?
-```
-
-The Host stores the exact prompt as `x:prompt` on the selected resource, with
-`x:origin x:Model`, `x:status "pending"`, and `x:execution` identifying its
-submission. It sets `x:Round x:pendingReflection` to that resource and changes the
-directive to continue. These changes are saved together, without an external
-action. The next request contains the full graph at user priority; its revision
-receipt identifies the pending self-prompt. No separate prompt or message-role
-change is introduced.
-
-The next accepted submission clears the pending marker and marks retained prompt
-metadata `"presented"`. This records consumption of the handoff, not a judgment
-that the model reflected or answered correctly. A rejected proposal, API error,
-or pause leaves the prompt pending. A new Start or eligible Resume can continue
-that handoff. Deliberately selecting Reflect again creates a new handoff, even if
-the model reuses the same resource. The model can retain, connect, revise or prune
-prompt history; the Host does not recreate removed resources. Reusing a result
-destination replaces its old protocol metadata.
-
-### Restart and recovery
-
-After an accepted execute, reflect or continue submission, the next cycle starts from
-the complete saved graph and receipt when limits permit. Stop and wait submissions
-save the edits and end the invocation. Rejected proposals can be corrected in the current context only when no mutation or action has started. Assessments remain model-authored graph content; the optional Reflect directive adds an explicit self-prompt handoff. You can inspect `frame_submitted`, `reflection_pending`, `reflection_consumed`, and the saved graph to follow it.
-
-The Host keeps a small transaction ledger in `<home>/.graph-exchange/` so a restart can finish saving a known outcome without repeating its action. This is protected recovery metadata, not model memory. Invocation records retain the audit history. If an action was claimed but its outcome was not saved, the Host marks it uncertain and pauses rather than repeating it. Inspect uncertain effects before continuing.
-
-Graph exchange requires explicit `execution_protocol = "graph"`. Native or unspecified configurations remain readable and editable but cannot execute. Changing a setting does not convert a developed graph or its instructions; the Host makes no automatic conversion.
-
-### Turtle transcript execution
-
-You can select `execution_protocol = "turtle_transcript"` in a new instance's
-`runtime.toml` before initialization. `init` then prepares the matching
-`transcript-system.ttl` and `transcript-graph.ttl` templates under the usual
-instance-local names. The default remains `"graph"`. Existing inputs are preserved;
-changing the setting alone does not replace old System instructions.
-
-In this protocol, the working document is valid Turtle source. Ordinary submissions
-append triples and may request one action in a comment block:
+A submission can add statements and request one action. This example adds a
+finding and lists the worker's current directory:
 
 ```turtle
-q:Finding q:description "A useful observation." .
+q:DirectoryReview a q:State ;
+    rdfs:comment "Inspect the working directory before choosing a file." .
 # command c1 shell boundary=END_C1
 # ls -la
 # END_C1
 ```
 
-The Host preserves the earlier source and appends the actual result in comments.
-Quotes, backslashes and indentation in payload lines need no Turtle or JSON string
-escaping. Each line has one outer `# ` prefix; the exact boundary line ends the
-block. Use LF newlines. Optional `final=strip` removes the framing newline when
-that newline is not part of the payload.
+Prefixes remain in scope from the supplied document; the model can declare others.
+The fragment must parse with the earlier source. Statements add values: a new
+`q:status` assertion does not replace an older assertion automatically.
 
-Available actions are `shell`, `read_file`, `send_message` and `request_message`.
-File reading takes one literal relative path line in its payload. Messaging takes
-the message text; `send_message` may add `reply-to=ID` after the boundary/final
-field to identify delivered human input. IDs are supplied by the Host.
+Each payload line starts with one `# ` prefix. The Host removes that prefix once,
+leaving indentation, further hashes, quotes and backslashes unchanged. The boundary
+is an exact complete line and must be absent from the payload. Use UTF-8 text with
+LF newlines. Optional `final=strip` after the boundary field removes the framing
+newline when it is not part of the payload. Literal values in RDF statements
+still follow ordinary Turtle escaping rules.
 
-`# consolidate` on its own line commits retained triples and starts a fresh cycle
-without temporary command/result comments. You can add findings throughout the
-work, rather than waiting for consolidation. To replace an assertion, include
-exact removal triples in a prune block and add its replacement outside the block:
+Choose a short command label and a boundary token. Labels contain letters, digits,
+underscores or hyphens, start with a letter or digit, and have at most 64 characters.
+A boundary starts with a letter or underscore, uses the same character set, and
+has at most 96 characters. Reuse a command label only after consolidation.
+
+| Action | Payload | Actual result |
+| --- | --- | --- |
+| `shell` | Bash command text | `returncode`, `timed_out`, `stdout`, `stderr`, `stdout_truncated`, `stderr_truncated` |
+| `read_file` | One unquoted relative path line | UTF-8 `text`, total file `bytes`, and `truncated`; a failed read can instead return worker error fields |
+| `request_message` | A question for the human | `status`, `answer`, `request_id`, and a `message_id` when answered |
+| `send_message` | A message to the human | `status: "accepted"`, `message_id`, and `reply_to` |
+
+`read_file` resolves a path inside the workspace and reads at most 16,000 bytes.
+The configured output limit may reduce it further; invalid UTF-8 is replaced for
+display. Shell execution is not restricted to the workspace. Additional tools can
+be installed for shell use; JavaScript has no separate built-in action.
+
+### Results and human input
+
+The Host appends a result header identifying the command label and its execution
+ticket, followed by metadata and text blocks. A `completed` header means the
+handler returned; inspect the exit code, timeout, truncation or message status to
+judge the result. A nonzero shell exit code is still a recorded actual outcome.
+
+Normal output appears in literal comment blocks such as `stdout`, `stderr`, `text`
+or `answer`. Values containing CR or NUL remain JSON-encoded in metadata. The Host
+chooses boundaries that do not collide with the text. Model-supplied result blocks
+are rejected; public intermediate commentary is retained as inert commentary.
+
+Queued human messages become literal RDF resources with Host-assigned IDs and
+human provenance. Delivery is recorded once per ID, even if the model later prunes
+the resource. A `request_message` answer appears in its actual result comments.
+The model chooses which information and references to retain through consolidation.
+
+To reply to delivered human input, `send_message` can include its ID:
+
+```turtle
+# command c2 send_message boundary=END_REPLY reply-to=0123456789abcdef0123456789abcdef
+# The directory contains the file needed for the next check.
+# END_REPLY
+```
+
+Only `send_message` accepts `reply-to`. Use an actual delivered ID from this
+instance, or omit the field for an independent message. Acceptance records the
+message for delivery; it does not establish that a human has read it. Direct CLI
+runs do not prompt at the terminal: `request_message` returns `unavailable`.
+GUI/API runs use their interaction channel and configured timeout.
+
+### Consolidation and pruning
+
+The model can add findings throughout the work. When it chooses `# consolidate`
+on its own line, the Host retains the RDF assertions, removes temporary comments,
+and starts a new cycle. The retained graph is serialized at this boundary, so its
+layout can change while its RDF meaning and active base are preserved. There is
+no automatic model-content pruning.
+
+A prune block removes exact existing triples as part of the same consolidation.
+Put replacements outside the block:
 
 ```turtle
 # prune boundary=END_PRUNE
@@ -1298,33 +1194,62 @@ q:Task q:status "complete" .
 # consolidate
 ```
 
-Pruning requires consolidation in the same submission. No external command may
-accompany consolidation. Failed validation keeps earlier state and results for
-correction. Without explicit removal, adding another value retains both values.
-`# stop` and `# wait` end an invocation without requiring consolidation. Saved
-working comments remain available when that invocation is resumed or started later.
+Prune operands use the prefix and base scope at their block. An absent removal,
+or adding and removing the same assertion, rejects the whole proposal. Removal
+of anonymous nodes is unsupported; named resources allow selective pruning.
+Consolidation and pruning cannot accompany an external command. A failed
+validation preserves earlier source and results for correction.
+
+### Stopping and recovery
+
+`# stop` ends the invocation. `# wait` ends it with a waiting status for later
+input; it does not automatically restart. Neither requires consolidation. Saved
+working comments remain available on Resume or a later Start. Use
+`request_message` to wait for an answer within the current invocation.
 
 The usual call, size, timeout and retention limits apply. A cycle spans ordinary
-actions until consolidation; `max_calls_per_cycle` therefore limits that working
-period. Safe pauses retain the exact document and original System instructions.
-Pending work from another protocol must be recovered before switching protocols.
+actions until consolidation; `max_calls_per_cycle` limits that working period.
+Safe pauses retain the exact document and original System instructions.
+
 The Host's private `.turtle-transcript/` ledger correlates commits and execution;
-it is not supplied as model memory. Commands with uncertain outcomes are not replayed.
-If execution becomes uncertain, inspect the recorded request and actual effects
-before deciding how to continue. Resume cannot resolve an uncertain action, and
-there is no automatic resolution command. Keep the original instance and records;
-if you start a replacement instance, initialize it from a reviewed graph that
-describes the observed outcome and intended next work. Changing or deleting a
-pending ledger is not a supported recovery procedure.
+it is not supplied as model memory. Every submission is bound to the inspected
+revision, exact source and base. Known outcomes can be saved after an interruption
+without repeating the action. Commands with uncertain outcomes are not replayed.
 
-A fresh Start can use a relocated instance or a changed workspace when its ledger
-has no pending transaction or undelivered batch. Pending work must be handled
-under its recorded worker and workspace identity. Explicit Resume also requires
-the original graph source and base IRI, not merely the same revision name.
+If execution becomes uncertain, inspect the request and actual effects before
+deciding how to continue. There is no automatic resolution command. Keep the
+original instance and records; if you start a replacement instance, initialize it
+from a reviewed graph describing the observed outcome and intended next work.
+Changing or deleting a pending ledger is not a supported recovery procedure.
 
-The [fixed Turtle transcript contract](../src/bootstrap_graph/templates/transcript-contract.ttl)
-describes the complete accepted syntax. JavaScript can run through shell when an
-interpreter is installed; a separate JavaScript action is not advertised.
+A fresh Start can use relocated state or a changed workspace when its ledger has
+no pending transaction or undelivered batch. Pending work retains its recorded
+worker and workspace identity. Explicit Resume refuses pending transactions and
+requires the original source, base, model and endpoint.
+
+### Graph-linked workspace files
+
+The model can retain detailed material in workspace files and link to them from
+the graph. A useful resource can describe a file's path, contents, role and why it
+matters, while related findings or procedures link to that resource. The ontology
+is open; one resource per file is an option, not a requirement.
+
+Files persist across cycles. Their contents enter context only when read. A link
+alone does not load a file, and automatically recorded execution logs remain
+separate from model-authored history. The model chooses what to retain in triples
+and what to keep in linked artifacts.
+
+## Graph exchange
+
+Instances explicitly configured with `execution_protocol = "graph"` retain the
+per-action [Graph Exchange Protocol](graph-exchange.md). It uses Turtle edits plus
+a separate literal body and starts fresh context after each accepted exchange.
+Its input templates are `graph-exchange-system.ttl` and `graph-exchange-graph.ttl`;
+`init` selects them for that protocol. Existing prepared inputs are preserved.
+
+Changing a protocol setting does not convert an instance's graph or System
+instructions. The Host rejects mismatched instruction profiles and blocks a
+switch with pending work. Native or unspecified protocols are inspection-only.
 
 ## Execution behavior
 
@@ -1341,42 +1266,51 @@ independent instances.
 | `graph.ttl` | `<home>/initial-graph.ttl` | Starting **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**; not the live saved state |
 | `runtime.example.toml` | `<home>/runtime.toml` | Model and execution settings |
 
-Graph mode also maintains a Host-owned `.graph-exchange/` directory for transaction recovery.
+The Host maintains `.turtle-transcript/` for transcript transaction recovery, or
+`.graph-exchange/` for per-action graph exchange.
 The Host creates `human-message-ids.sqlite3` when human input is delivered.
 It keeps reply references valid across cycles and runs without storing message
-contents. See [Actual results and human input](#actual-results-and-human-input)
+contents. See [Results and human input](#results-and-human-input)
 for reply behavior.
 
-Existing legacy instruction files remain supported until explicit adoption.
+Legacy Markdown instruction files remain supported in the explicit `graph` profile.
+The default Turtle transcript profile requires matching Turtle System instructions.
 You can read the current **Process graph** at `<state-dir>/current/graph.ttl`.
 The `current` directory is a symbolic link to a saved revision containing the
 graph and its metadata. The worker switches that link only after a new revision
 is ready. A graph-mode action can create one revision for the model’s edits and
-another for the Host’s result before the next cycle begins.
+another for the Host’s result before the next request.
 
-The Host preserves named subject block order through stable presentation. A complete replacement can keep the supplied Turtle layout. The saved
-base declaration keeps relative RDF links anchored to the original source.
+Ordinary Turtle transcript appends preserve earlier source. Explicit consolidation
+serializes the retained assertions and preserves the active base for later relative
+IRIs. Per-action graph exchange uses its own stable presentation rules.
 
 ### Host execution cycle
 
-In graph mode, each fresh cycle contains the complete saved Process graph and a revision receipt, alongside fixed System instructions. The model submits edits and at most one action. The Host saves the proposal, executes the action under the worker identity, and saves its actual result before constructing the next context. No preceding conversation is carried into that context. See [Graph exchange](#graph-exchange) for the frame, actions, and recovery rules.
+A cycle starts with the saved Turtle document and fixed System instructions.
+The model can append statements, request actions, and assess their results across
+several API calls. When it consolidates, the Host drops temporary comments and
+starts a new cycle from the retained graph. Stop and wait end the invocation
+without requiring consolidation. See [Turtle transcript](#turtle-transcript).
 
-The initial procedures route an unassessed result through Reflect, then choose another action or completion. The model can revise those procedures and relationships. The Host validates graph entry and exchange requests; it does not enforce traversal of the Process graph.
+The initial procedures offer Orient, Act, Review, Preserve and Finish. They remain
+model-editable; the Host validates the entry and protocol rather than enforcing
+which operation the model follows.
 
-
-
-![Graph exchange cycle](images/workflow-graph-process-760x900.svg)
+![Turtle transcript process](images/workflow-turtle-transcript-760x900.svg)
 
 ### System and Process instructions
 
-The two Turtle graphs have different ownership and positions in context:
+The two Turtle graphs have different ownership and positions in context. In the
+transcript profile, Bootstrap instructions are prefixed as Turtle comments so the
+combined instruction content is also valid Turtle:
 
 | Graph | Owner | How it enters context |
 | --- | --- | --- |
 | `system.ttl` | **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** | Preceded by `bootstrap.md` in the API `instructions` field |
 | `state/current/graph.ttl` | Model | User message at the start of each fresh cycle |
 
-The fixed [exchange contract](../src/bootstrap_graph/templates/exchange.md) follows the compiled instructions. Model requests do not include function-tool schemas.
+The fixed [transcript contract](../src/bootstrap_graph/templates/transcript-contract.ttl) follows the compiled instructions. Model requests do not include function-tool schemas.
 
 The **[Bootstrap instructions](../src/bootstrap_graph/templates/bootstrap.md)** direct
 entry at `host:Bootstrap`. The **[System graph](../src/bootstrap_graph/templates/system.ttl)**
@@ -1397,7 +1331,9 @@ supplies instruction priority; RDF types and namespaces do not. Statements using
 The **Host** checks that the System graph declares its Bootstrap operation with
 exactly one nonempty procedure, one connection to `q:Process`, and one operating
 conditions instruction set. That set must be declared and contain instructions
-with nonempty literal text. The supplied Turtle layout is preserved.
+with nonempty literal text. For Turtle transcript execution, it must also declare
+`host:Bootstrap host:protocol "turtle_transcript_v1"`. Per-action graph exchange
+uses its matching unmarked System template. The supplied Turtle layout is preserved.
 
 Graph submissions edit only the **Process graph**. **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and the exchange contract
 remain fixed for the invocation. In separate-user deployment, protect **Operator** inputs from
@@ -1427,7 +1363,7 @@ editable. See [System and Process instructions](#system-and-process-instructions
 ### Tool execution and human input
 
 Graph submissions can request shell execution, file reading, and human messages.
-The [graph exchange actions](#directives-and-actions) describe their fields. The
+The [command reference](#submissions-and-commands) describes their payloads and results. The
 Host and worker share the selected Python environment; shell `PATH` searches its interpreter directory first, including
 access to installed RDFLib. The worker receives only `PATH`, `HOME`, `USER`,
 `LOGNAME`, and `LANG`, excluding **Host** credentials.
@@ -1535,12 +1471,13 @@ logging. The run continues until it completes, pauses, or is interrupted.
 
 ### Completed and paused cycles
 
-A successful submission saves the edited graph and any action result before the
-next cycle starts. The `stop` and `wait` directives end the invocation. A call,
-cycle, input-size, or temporary API limit can pause work; see [run](#run) for how
-to resume an eligible graph pause. Resume checks the recorded model, endpoint,
-worker identity, graph revision, and execution policy before making a request.
+Ordinary submissions save graph additions, a requested command, and its actual
+result before the next request. Consolidation starts a new cycle without temporary
+comments. Stop and wait end the invocation. Call, cycle, input-size or API limits
+can pause work; see [run](#run) for Resume.
 
-Native checkpoints and checkpoints with an unknown or uncertain execution outcome
-remain inspectable, but do not offer automatic Resume. You can use the matching
-older release for a native workflow. This Host never silently converts one.
+Resume requires the recorded model, endpoint, worker identity, protocol, revision,
+exact graph source and base. Eligible `turtle_transcript_v1` and
+`graph_exchange_v1` checkpoints are supported. Unknown, native or uncertain
+checkpoints remain inspectable but cannot resume automatically. No protocol or
+instance conversion occurs implicitly.

@@ -117,3 +117,32 @@ with a separate volume: nine calls, two call-limit resumes, one consolidation, n
 rejected submissions, exact files and a linked reply. See the
 [trial notes](../research/turtle-transcript/README.md#integrated-host-trial).
 Production and public defaults remain unchanged.
+
+
+## Public-default preparation (2026-12-26)
+
+Prepared version 0.11.0 with Turtle transcript as the default for new inputs.
+Canonical system.ttl and graph.ttl now contain that profile; the previous templates
+remain available as graph-exchange-system.ttl and graph-exchange-graph.ttl for
+explicit graph configuration. Existing inputs and active state are preserved.
+System adoption and legacy instruction loading validate the selected protocol
+before copying or replacing inputs. No automatic protocol conversion is offered.
+
+The complete suite passed 416 tests. Wheel and source-distribution installations
+passed default execution, explicit graph compatibility, and input-preservation
+checks from outside the checkout. Twine accepted both 0.11.0 artifacts. Python
+3.11 syntax was checked, rather than claiming execution under that interpreter.
+
+A rebuilt preview image passed the isolated separate-worker diagnostic and both
+scripted container/browser workflows, including human messaging, server restart,
+Resume, and prevention of completed-command replay. These checks used scripted
+providers, not paid model calls. Independent focused review verified the input
+validation corrections and found no remaining material documentation mismatch.
+Documentation targets, new SVG XML, and browser rendering were checked.
+
+README and reference now describe ordinary source appends, working result comments,
+explicit consolidation, pruning, and conservative recovery. The separate graph
+exchange reference preserves the older protocol documentation. New diagrams match
+the default workflow. A separate GUI-only preview is available on loopback port
+8081 with its own volume and no API credentials. Production remains unchanged.
+This preparation does not constitute a tag, PyPI publication, or production deployment.

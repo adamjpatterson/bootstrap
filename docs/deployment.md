@@ -108,8 +108,8 @@ docker compose up -d
 
 Read the logs for the new token URL. Reopen your instance from the directory tree.
 The server does not automatically restart model work. Use **Resume** for an
-eligible paused conversation, or **Start** to load the saved graph into fresh
-context.
+eligible paused run, or **Start** to begin from the current saved document.
+Unconsolidated working comments remain available.
 
 You can inspect the same instance through the container's CLI. For an instance
 named `example`:
@@ -155,7 +155,7 @@ is not required by the application.
 | Installed runtime and Python environment | **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** | Read/execute as needed; no writes |
 | Instance home directory | **Operator** | Traverse; no writes |
 | `runtime.toml`, `bootstrap.md`, `system.ttl`, `initial-graph.ttl` (or legacy `instructions.md`) | **Operator** | No writes |
-| `records/`, `.graph-exchange/`, `.runtime.lock`, and `.migration.json` | **Operator** | No writes; records should be private |
+| `records/`, `.turtle-transcript/`, `.graph-exchange/`, `.runtime.lock`, and `.migration.json` | **Operator** | No writes; records should be private |
 | `human-message-ids.sqlite3` | **Operator** | No access; the Host creates this ID-only reply index with mode `0600` |
 | `state/` | Worker | Read/write |
 | `work/` or configured workspace | Worker | Read/write |
@@ -269,7 +269,7 @@ available to your API account and review the call limits before running:
 
 ```bash
 sudo tee /srv/bootstrap-graph/boundary-test/runtime.toml >/dev/null <<'EOF'
-execution_protocol = "graph"
+execution_protocol = "turtle_transcript"
 model = "gpt-6.2-sol"
 api_key_env = "OPENAI_API_KEY"
 reasoning_effort = "medium"
@@ -437,5 +437,5 @@ can read. This command makes paid API calls.
 
 The current graph is under the instance's `state/current/`. Records go to the
 **Host**-only log directory. Inspect protected artifacts using sudo rather than
-loosening permissions. Graph-mode action results are saved in the Process graph. Native tool results
-remain in the current cycle’s conversation.
+loosening permissions. The default saved document includes working action/result comments until
+consolidation. Retained findings remain as graph statements.

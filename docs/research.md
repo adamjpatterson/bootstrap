@@ -79,27 +79,28 @@ continuation better than an increasingly long account of what happened.
 - When should it consult its own archived history rather than expand the active
   graph?
 
-## Graph-mediated execution
+## Working transcript and retained graph
 
-Graph mode uses one submission interface for edits and action selection. Turtle describes changes to the Process graph and names the action’s result resource; a separate literal body carries a command or human message. The Host saves the proposal, performs the action, records the actual outcome in the graph, and supplies the complete graph to fresh context.
+The default working document contains both RDF statements and Turtle comments.
+The model can append findings and relationships while requesting actions; the
+Host appends actual results as comments. Consolidation removes temporary comments
+and begins a fresh cycle from retained statements. The model chooses when that
+boundary is useful.
 
-The graph carries procedures, knowledge, pending work, and results. The model can revise their relationships while the Host controls credentials, available actions, call rates, and execution limits. Native function-tool mode remains a comparison architecture.
-
-**Hypothesis:** expressing interaction through the same structure used for process and knowledge may help the model organize and revise its direction across cycles. Successful execution and continuation establish that the interface works; comparative reasoning benefits remain an open research question.
+Per-action graph exchange is a separate configuration: it represents each action
+and result as RDF and starts fresh context after every exchange. Comparing these
+approaches can help distinguish the value of structured retained knowledge from
+the overhead of representing all interaction as graph statements.
 
 ### Open questions
 
-- Does this organization help continuation compared with direct tool calls?
-- What minimal request/result vocabulary does the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** need while leaving other
-  relationships emergent?
-- How should pending, completed, failed, and uncertain actions be represented so
-  a restart does not blindly repeat an action? Request identifiers alone cannot
-  guarantee exactly-once execution of external effects.
-- Can independent requests be grouped without obscuring their outcomes?
-- Which results should remain in the graph, be summarized, or become links to
-  larger artifacts?
-- Does restarting after each round of requests impose excessive input cost or
-  latency compared with several dependent tool calls in one context?
+- Which tasks benefit from incremental graph additions alongside working history?
+- What information should remain as statements after consolidation, and what can
+  remain in linked workspace artifacts?
+- Does consolidation timing affect correctness, continuity, token usage or cost?
+- When do action/result resources help more than temporary comment blocks?
+- Can several connected lines of inquiry be resumed without losing qualifications
+  or mixing evidence between branches?
 
 ## Stable ordering and context reuse
 
@@ -187,13 +188,14 @@ That implementation retained all of these; it does not establish which
 contributes to any observed effect. The editable graph guides when to use the
 tool, while the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** leaves that choice unenforced.
 
-In the current implementation, reflection is a procedure interpreted from the Process
-graph. The model can retain an assessment as resources connected to the result,
-evidence, and affected work. Each fresh Process graph is supplied as a user-role
-message. The optional Reflect directive also preserves an explicitly model-authored
-prompt as a pending resource in that graph, with a receipt identifying its focus.
-It does not inject a separate prompt or change message roles. These are distinct
-approaches to compare.
+The default Turtle transcript process offers a Review procedure for assessing
+results and adding consequential findings. It has no dedicated Reflect directive
+or automatic promotion of a self-authored prompt to another message role. The
+model can retain its own questions or directions as graph statements.
+
+Per-action graph exchange separately supports a `reflect` directive, retaining
+a model-authored prompt and its pending marker for the next graph context. These
+mechanisms can be compared without assuming that either improves reasoning.
 
 ### Open questions
 

@@ -314,6 +314,81 @@ def submission_example():
     save(svg, 'submission-example.svg')
 
 
+def turtle_transcript_workflow():
+    svg = canvas(760, 900, 'Initial Turtle transcript process',
+        'System bootstrap enters Orient. Act leads to Review; Review can act again, preserve, or finish. '
+        'Preserve can return to Orient or Act, or finish. Explicit consolidation starts a fresh Host cycle.')
+    element(svg, 'rect', x=12, y=12, width=736, height=876, rx=12,
+            fill='none', stroke='#cbd5e1', stroke_width=2)
+    element(svg, 'rect', x=45, y=160, width=630, height=685, rx=10,
+            fill='#f8fafc', stroke='#cbd5e1', stroke_width=2)
+    text(svg, 350, 177, 'Initial editable process', size=20)
+    arrow(svg, [(300,104),(300,200)])
+    arrow(svg, [(300,264),(300,320)])
+    arrow(svg, [(300,384),(300,440)])
+    arrow(svg, [(300,504),(300,560)])
+    arrow(svg, [(300,624),(300,760)])
+    arrow(svg, [(190,472),(145,472),(145,352),(190,352)])
+    arrow(svg, [(410,592),(480,592),(480,352),(410,352)])
+    arrow(svg, [(190,592),(95,592),(95,232),(190,232)])
+    arrow(svg, [(410,232),(640,232),(640,792),(410,792)])
+    arrow(svg, [(410,472),(590,472),(590,792),(410,792)])
+    arrow(svg, [(410,592),(710,592),(710,72),(410,72)], dashed=True)
+    for label, y in [('host:Bootstrap',40),('q:Orient',200),('q:Act',320),
+                     ('q:Review',440),('q:Preserve',560),('q:Finish',760)]:
+        node(svg,190,y,220,64,label)
+    text(svg,300,145,'Process entry',size=17,background='#ffffff')
+    text(svg,215,412,'Assess result',size=17,background='#f8fafc')
+    text(svg,300,687,['Organize retained work', 'or finish'],size=18,background='#f8fafc')
+    text(svg,585,115,['# consolidate', 'Fresh cycle'],size=20,color=BLUE)
+    text(svg,545,710,['Finish when', 'ready'],size=17,background='#f8fafc')
+    text(svg,380,867,'Procedures and relationships remain model-editable',size=19)
+    save(svg, 'workflow-turtle-transcript.svg')
+
+
+def turtle_transcript_system():
+    svg = canvas(560, 610, 'System instructions for Turtle transcript',
+        'Operator-controlled Bootstrap comments, System graph and transcript contract accompany the editable Turtle document.')
+    element(svg, 'rect', x=30, y=20, width=500, height=395, rx=12,
+            fill='#f2f6fc', stroke='#cbd5e1', stroke_width=2)
+    text(svg,280,52,'System instructions',size=26,color=BLUE)
+    text(svg,280,83,'Operator-controlled',size=19,color=INK)
+    for y,label in [(115,['Bootstrap instructions','bootstrap.md as comments']),
+                    (215,['System graph','system.ttl · host:Bootstrap']),
+                    (315,['Fixed transcript contract','transcript-contract.ttl'])]:
+        node(svg,65,y,430,70,label)
+    arrow(svg,[(280,185),(280,215)])
+    arrow(svg,[(280,285),(280,315)])
+    arrow(svg,[(280,415),(280,480)])
+    element(svg,'rect',x=30,y=480,width=500,height=100,rx=12,
+            fill='#e6f5f2',stroke='#197b79',stroke_width=2)
+    text(svg,280,530,['Editable document','q:Orient (initial entry)'],size=24,color='#145e5c')
+    save(svg,'system-turtle-transcript.svg')
+
+
+def turtle_transcript_submission():
+    svg=canvas(640,520,'A Turtle transcript submission',
+        'A finding is added as a Turtle statement. A command comment block carries ls -la. The Host appends the actual result as comments.')
+    element(svg,'rect',x=10,y=10,width=620,height=500,rx=12,
+            fill='#ffffff',stroke='#cbd5e1',stroke_width=2)
+    text(svg,320,43,'A model submission',size=27)
+    text(svg,320,88,'Retained graph statements',size=22,color=BLUE)
+    element(svg,'rect',x=30,y=110,width=580,height=100,rx=8,
+            fill='#f2f6fc',stroke='#cbd5e1',stroke_width=1)
+    text(svg,320,245,'Command comment block',size=22,color='#197b79')
+    element(svg,'rect',x=30,y=268,width=580,height=140,rx=8,
+            fill='#e6f5f2',stroke='#197b79',stroke_width=1)
+    lines=[(142,'q:DirectoryReview a q:State ;'),(181,'    q:nextStep "List the files." .'),
+           (304,'# command c1 shell boundary=END_C1'),(345,'# ls -la'),(386,'# END_C1')]
+    for y,line in lines:
+        code=element(svg,'text',x=48,y=y,fill='#152536',
+                     font_family='Consolas, Liberation Mono, monospace',font_size=24)
+        code.set('{http://www.w3.org/XML/1998/namespace}space','preserve')
+        code.text=line
+    text(svg,320,457,['The Host appends the actual result.', 'The complete document remains valid Turtle.'],size=22)
+    save(svg,'submission-turtle-transcript.svg')
+
+
 if __name__ == '__main__':
     workflow()
     system_instructions()
@@ -321,3 +396,6 @@ if __name__ == '__main__':
     graph_exchange_workflow()
     graph_exchange_system()
     submission_example()
+    turtle_transcript_workflow()
+    turtle_transcript_system()
+    turtle_transcript_submission()
