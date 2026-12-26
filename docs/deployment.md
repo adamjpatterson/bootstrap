@@ -154,7 +154,7 @@ is not required by the application.
 | --- | --- | --- |
 | Installed runtime and Python environment | **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** | Read/execute as needed; no writes |
 | Instance home directory | **Operator** | Traverse; no writes |
-| `runtime.toml`, `bootstrap.md`, `system.ttl`, `initial-graph.ttl` (or legacy `instructions.md`) | **Operator** | No writes |
+| `runtime.toml`, `system.ttl`, `initial-graph.ttl` (or legacy `instructions.md`) | **Operator** | No writes |
 | `records/`, `.turtle-transcript/`, `.graph-exchange/`, `.runtime.lock`, and `.migration.json` | **Operator** | No writes; records should be private |
 | `human-message-ids.sqlite3` | **Operator** | No access; the Host creates this ID-only reply index with mode `0600` |
 | `state/` | Worker | Read/write |
@@ -316,11 +316,10 @@ sudo /opt/bootstrap-graph/venv/bin/python -I -m bootstrap_graph \
 making API calls. You can add the `--purpose "Your question or task"` argument to this
 command to set a specific inquiry when creating the starting graph.
 
-Before execution, you should review the four inputs. You can open them with:
+Before execution, you should review the three inputs. You can open them with:
 
 ```bash
 sudoedit /srv/bootstrap-graph/boundary-test/runtime.toml \
-  /srv/bootstrap-graph/boundary-test/bootstrap.md \
   /srv/bootstrap-graph/boundary-test/system.ttl \
   /srv/bootstrap-graph/boundary-test/initial-graph.ttl
 ```
@@ -386,7 +385,6 @@ for name in (
     rdflib.__file__,
     "/srv/bootstrap-graph/boundary-test",
     "/srv/bootstrap-graph/boundary-test/system.ttl",
-    "/srv/bootstrap-graph/boundary-test/bootstrap.md",
     "/srv/bootstrap-graph/boundary-test/initial-graph.ttl",
 ):
     assert not os.access(name, os.W_OK), f"Worker can write {name}"

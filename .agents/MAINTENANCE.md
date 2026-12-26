@@ -148,8 +148,10 @@ durable backlog before accepting another full batch. Preserve arbitrary human
 literal content through Turtle escaping and consolidation. Interpret prune operands
 in the scope at their block, not after subsequent prefix/base declarations.
 
-Compile Operator-owned bootstrap.md before system.ttl, separated by two newlines,
-then append the exchange contract. The Process graph is a separate user message.
+New transcript System templates contain their own Bootstrap comments. Send that
+source unchanged, then append the exchange contract. Select assembly by the
+declared protocol, not by comment wording. Preserve separate bootstrap.md inputs in existing instances;
+compile them before system.ttl without rewriting either file. The Process graph is a separate user message.
 Never promote worker statements to Host authority based on their IRIs. Legacy
 Markdown instructions are supported only for explicit graph execution. System adoption
 must validate the selected protocol before replacing instructions.

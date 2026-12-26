@@ -23,7 +23,9 @@ This document is human-curated and written for human readers. Other documents in
 
 Bootstrap Graph represents both **instructions** and **data** as a connected graph structure in the context window. The graph is represented as [RDF](https://www.w3.org/RDF/) serialized in [Turtle](https://www.w3.org/TR/turtle) format.
 
-The model can revise both the _process_ (instructions) and the state (data) stored in the graph. It submits graph edits to the application and can request actions such as running a command, reading a file, or asking a human a question. The application appends each command and its actual result as Turtle comments. The model can retain useful findings as graph statements and choose when to consolidate them into fresh context.
+**Turtle is also the communication language between the model and the application.** The model submits Turtle fragments containing graph statements and command comments. The application appends actual results as comments, keeping the working document valid Turtle throughout. That document is both a transcript of the interaction and a graph of the model’s retained understanding.
+
+The model can revise both the _process_ (instructions) and the state (data) stored in the graph. It can request actions such as running a command, reading a file, or exchanging messages. As it works, it can connect findings, revise procedures, and choose when to consolidate the retained graph into fresh context.
 
 ### The Control Panel GUI
 
@@ -47,11 +49,15 @@ The Control Panel GUI lets you explore an instance’s graph, follow its activit
 
 <a id="concept-bootstrap-instructions"></a>
 
-**[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)**: the initial prompt directing the model to enter the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** at `host:Bootstrap`.
+**[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**: the comments at the beginning of the **System graph** directing the model to enter the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** at `host:Bootstrap`.
+
+<a id="concept-exchange-contract"></a>
+
+**[Exchange contract](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/transcript-contract.ttl)**: the fixed submission format and action instructions that tell the model how to communicate with the **Host**.
 
 <a id="concept-system-instructions"></a>
 
-**[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#system-and-process-instructions)**: **Operator-controlled** instructions supplied through the API’s `instructions` field, comprising the **Bootstrap instructions**, the fixed [exchange contract](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/transcript-contract.ttl), and the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**.
+**[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#system-and-process-instructions)**: **Operator-controlled** instructions supplied through the API’s `instructions` field, comprising the **Bootstrap instructions**, the fixed **[Exchange contract](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/transcript-contract.ttl)**, and the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**.
 
 <a id="concept-process-graph"></a>
 
@@ -71,7 +77,7 @@ The graph contains nodes that define operations and nodes that store state. Guid
 
 ### Turtle transcript
 
-The working document is both a transcript and a graph. Findings, procedures, and relationships are Turtle statements. Commands and actual results are Turtle comments, so the whole document remains valid Turtle and can be explored in the GUI.
+The working document is both a transcript and a graph. Findings, procedures, and relationships are Turtle statements. Commands and actual results are Turtle comments, so the working document remains valid Turtle and its graph statements can be explored in the GUI. The **System instructions** are supplied separately and are also valid Turtle: the Bootstrap instructions are comments at the beginning of `system.ttl`.
 
 <a href="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/submission-turtle-transcript-640x520.svg"><img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/submission-turtle-transcript-640x520.svg" alt="A Turtle submission adds a finding and requests ls -la in a comment block; the Host appends the actual result" align="right" width="320" height="260"></a>
 
@@ -80,13 +86,13 @@ The working document is both a transcript and a graph. Findings, procedures, and
 3. The **Host** appends the fragment, performs the action if requested, and appends the actual result as comments. The next request receives that updated document.
 4. When the model chooses to consolidate, the **Host** saves the retained graph statements without temporary comments and starts a new cycle from that graph.
 
-Ordinary appends preserve the earlier source. Commands and messages need no Turtle string escaping: each payload line has a `# ` prefix, and a named boundary ends the block. Historical command comments are data; the **Host** executes only a command in the new submission.
+Ordinary appends preserve the earlier source. Commands and messages need no Turtle string escaping: each payload line has a `# ` prefix, and a named boundary ends the block. Commands already recorded in the document are not run again. The **Host** checks only the model’s new submission for a command to execute.
 
-The example adds a finding while asking to list the worker’s current directory. Graph additions can concern any part of the inquiry; they do not have to describe the command. The [Turtle transcript reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#turtle-transcript) provides copyable examples and the full command syntax.
+The [model submission example](https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/submission-turtle-transcript-640x520.svg) adds a finding while asking to list the worker’s current directory. Graph additions can concern any part of the inquiry; they do not have to describe the command. The [Turtle transcript reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#turtle-transcript) provides copyable examples and the full command syntax.
 
 ### Process instructions
 
-<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/workflow-turtle-transcript-760x900.svg" alt="Initial editable process: Orient, Act, Review, Preserve, and Finish; consolidation starts a fresh cycle through the Host" align="right" width="380" height="450">
+<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/workflow-turtle-transcript-labels-760x900.svg" alt="Initial editable process: Orient, Act, Review, Preserve, and Finish; consolidation starts a fresh cycle through the Host" align="right" width="380" height="450">
 
 The model’s **[Process instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-instructions)** are encoded in the editable **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**. They offer a starting framework for choosing work, assessing results, and retaining what matters. The model can revise those procedures and their relationships as its work develops.
 
@@ -105,7 +111,7 @@ You can set the initial goal using the GUI Configuration panel or the `init --pu
 | Part                                                                                                                                 | Who controls it? | Purpose                                                                        |
 | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------------------ |
 | **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**             | Model            | Procedures, relationships, retained knowledge, and pending work                |
-| **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)** | **Operator**     | Direct the model to enter the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** at `host:Bootstrap`             |
+| **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** | **Operator**     | Direct the model to enter the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)** at `host:Bootstrap`             |
 | **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**             | **Operator**     | Define operating conditions and connect to the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**’s entry point |
 | [Exchange contract](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#turtle-transcript)                              | **Operator**     | Specify the submission format and available actions                                  |
 | [Configuration](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/runtime.example.toml)      | **Operator**     | Model selection, execution identity, and call limits                           |
@@ -116,9 +122,11 @@ Local mode (i.e., the `--local` argument) does not provide that isolation.
 
 ### System instructions
 
-<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/system-turtle-transcript-560x610.svg" alt="Bootstrap instructions and System graph lead to the editable Process graph’s entry point" align="right" width="280" height="305">
+<img src="https://raw.githubusercontent.com/adamjpatterson/bootstrap-graph/main/docs/images/system-turtle-transcript-embedded-560x610.svg" alt="Bootstrap instructions and System graph lead to the editable Process graph’s entry point" align="right" width="280" height="305">
 
-The **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** comprise the **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/bootstrap.md)**, the fixed [exchange contract](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/transcript-contract.ttl), and the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**-controlled **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**. They explain how to enter the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**, submit edits, request actions, preserve information, and complete cycles. They encourage the model to develop its graph as the inquiry progresses. It chooses what to add, revise, connect, consolidate, or remove, including changes to its own procedures.
+The **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** comprise the **[Bootstrap instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**, the fixed **[Exchange contract](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/transcript-contract.ttl)**, and the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**-controlled **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/system.ttl)**. They explain how to enter the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)**, submit edits, request actions, preserve information, and complete cycles. They encourage the model to develop its graph as the inquiry progresses. It chooses what to add, revise, connect, consolidate, or remove, including changes to its own procedures.
+
+The **Host** supplies `system.ttl`, including its opening Bootstrap comments, followed by `transcript-contract.ttl`. Together they form the API’s `instructions` field. The editable document starts from `graph.ttl` and is sent separately as a user-role message. The other `graph-exchange-*` templates and `exchange.md` support the earlier protocol; they are not included in a new Turtle transcript instance.
 
 <br clear="right">
 
@@ -200,6 +208,8 @@ question, investigate it, retain what it learns, and develop its process from re
 When you are ready, choose **Initialize instance**. This saves your settings and
 creates the starting input files without calling the model.
 
+### Open an existing instance
+
 To open an existing instance, select its folder and choose **Open instance**, or
 use the **Recent instances** list. Selecting a folder alone does not switch the
 active instance.
@@ -209,17 +219,23 @@ active instance.
 Choose **Start** at the bottom of the **Instance sidebar**. The model begins working
 from the instance’s **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/src/bootstrap_graph/templates/graph.ttl)** and can save changes to its knowledge and procedures.
 
-- **Graph** lets you explore the current graph and refreshes when a revision is
-  saved. You can select nodes, inspect their relationships, and use the legend to
-  hide or show node types.
-- **Conversation** shows messages and questions from the model. You can answer a
-  question or queue information for its next request. You can also queue a message
-  before pressing **Start**.
+- **Graph** lets you explore the current graph and updates automatically whenever
+  a graph revision is saved. You can select nodes, inspect their relationships,
+  and use the legend to hide or show node types.
 - **Activity** shows model requests, tool calls, and saved revisions as they happen.
   You can expand a row to inspect its details or select an earlier run to review it.
 
-Queued messages and answers enter the graph as input or action results. The model
-can connect them to its work, summarize them, or remove them as it develops the graph.
+#### Interact with the model
+
+**Conversation** stays visible while you explore the graph or watch Activity. It
+shows messages and questions from the model. You can answer a question or queue
+information for its next request, including while it is working. When the instance
+is idle, you can queue a message before choosing **Start**; queuing alone does not
+start a run.
+
+Queued messages and answers enter the document as graph input or action-result
+comments. The model can connect them to its work, retain summaries as graph
+statements, or remove them when consolidating.
 
 ### Pause or continue
 
@@ -289,12 +305,11 @@ work moves across cycles. The configured call and cycle limits still apply.
 ## Where everything lives
 
 Each instance lives in the directory you choose. **Initialize instance** creates
-the four input files; the state, workspace, and execution records are created
+the three input files; the state, workspace, and execution records are created
 when the instance runs. For example:
 
 ```text
 inquiry-01/
-├── bootstrap.md             Operator-editable Bootstrap instructions
 ├── system.ttl               Operator-editable System graph
 ├── initial-graph.ttl        Starting Process graph; used only to create state
 ├── runtime.toml             Your model and execution settings

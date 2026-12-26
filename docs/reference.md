@@ -503,8 +503,7 @@ model requests and do not require an API key or configured model.
 bootstrap-graph init --local --home .bootstrap
 ```
 
-The `init` command prepares four **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** input files: `bootstrap.md`,
-`system.ttl`, `initial-graph.ttl`, and `runtime.toml`. It creates missing files
+The `init` command prepares three **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** input files: `system.ttl`, `initial-graph.ttl`, and `runtime.toml`. It creates missing files
 and leaves existing ones in place. If you supply `--config`, that configuration
 file is used directly rather than copied into the instance directory.
 
@@ -717,8 +716,10 @@ bootstrap-graph adopt-system-graph --local --home .instances/inquiry-01 \
 
 The `adopt-system-graph` command requires existing graph-only state. It validates
 the chosen **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)** and
-atomically installs the home's `system.ttl`, creating `bootstrap.md` from the
-package if missing. It preserves an existing bootstrap, legacy `instructions.md`,
+atomically installs the home's `system.ttl`. Self-contained System graphs include
+their Bootstrap comments. Older System graphs can still use a separate
+`bootstrap.md`, which is created from the package if needed. Adoption preserves an
+existing bootstrap, legacy `instructions.md`,
 the **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**, revisions, and execution records. It makes no model requests.
 
 If you omit the `--system-graph` argument, the command uses a local `system.ttl`
@@ -858,9 +859,9 @@ tries the following sources in order:
 2. Legacy `instructions.md` in that directory.
 3. The bundled System template for the selected protocol.
 
-A System graph also needs `bootstrap.md` in the instance home. The `init` command
-creates that file from the package if it is missing; a `bootstrap.md` in your
-working directory does not override it. The `run` command requires prepared
+New System graphs include their Bootstrap instructions as opening Turtle comments.
+Existing instances with a separate `bootstrap.md` continue to use that file;
+initialization does not replace or combine their inputs automatically. The `run` command requires prepared
 **[System instructions](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-instructions)** and does not fall back to local or bundled files.
 An invalid file or broken link produces an error.
 
@@ -880,7 +881,7 @@ Before running an instance, you should review its `runtime.toml`. The bundled
 [runtime.example.toml](../src/bootstrap_graph/templates/runtime.example.toml)
 provides starting settings, including a model and reasoning effort.
 
-**The example's settings differ from some built-in defaults.** It selects Turtle transcript execution, 32 cycles, 64 calls per invocation, ten calls per cycle, an 8,192-token output limit, and a two-second interval. The defaults in the tables below apply only when
+**The example's settings differ from some built-in defaults.** It selects Turtle transcript execution, 32 cycles, 320 calls per invocation, ten calls per cycle, an 8,192-token output limit, and no additional call interval. The defaults in the tables below apply only when
 you leave a setting out of your configuration.
 
 ### Host settings
@@ -1095,8 +1096,9 @@ Completed tools are not run again.
 
 ## Turtle transcript
 
-New instances use `execution_protocol = "turtle_transcript"`. The model submits
-Turtle fragments through the [fixed transcript contract](../src/bootstrap_graph/templates/transcript-contract.ttl),
+New instances have `execution_protocol = "turtle_transcript"` in their
+`runtime.toml` configuration file. This setting selects how the Host exchanges
+instructions, edits, and action results with the model. The model submits Turtle fragments through the [fixed transcript contract](../src/bootstrap_graph/templates/transcript-contract.ttl),
 which is supplied with the System instructions. No native function tools are sent.
 
 The saved document contains retained RDF statements and temporary interaction
@@ -1261,7 +1263,6 @@ independent instances.
 
 | Packaged default | **Operator** copy | Purpose |
 | --- | --- | --- |
-| `bootstrap.md` | `<home>/bootstrap.md` | Initial instruction prepended to the **[System graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-system-graph)** |
 | `system.ttl` | `<home>/system.ttl` | **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** operating instructions |
 | `graph.ttl` | `<home>/initial-graph.ttl` | Starting **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**; not the live saved state |
 | `runtime.example.toml` | `<home>/runtime.toml` | Model and execution settings |
@@ -1302,17 +1303,17 @@ which operation the model follows.
 ### System and Process instructions
 
 The two Turtle graphs have different ownership and positions in context. In the
-transcript profile, Bootstrap instructions are prefixed as Turtle comments so the
-combined instruction content is also valid Turtle:
+transcript profile, Bootstrap instructions are opening comments in `system.ttl`,
+so the combined instruction content is also valid Turtle:
 
 | Graph | Owner | How it enters context |
 | --- | --- | --- |
-| `system.ttl` | **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** | Preceded by `bootstrap.md` in the API `instructions` field |
-| `state/current/graph.ttl` | Model | User message at the start of each fresh cycle |
+| `system.ttl` | **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** | Includes Bootstrap comments and enters the API `instructions` field |
+| `state/current/graph.ttl` | Model | User message on each request, including accumulated working comments |
 
 The fixed [transcript contract](../src/bootstrap_graph/templates/transcript-contract.ttl) follows the compiled instructions. Model requests do not include function-tool schemas.
 
-The **[Bootstrap instructions](../src/bootstrap_graph/templates/bootstrap.md)** direct
+The **[Bootstrap instructions](../src/bootstrap_graph/templates/system.ttl)** direct
 entry at `host:Bootstrap`. The **[System graph](../src/bootstrap_graph/templates/system.ttl)**
 links that operation to its operating conditions and the editable **[Process graph](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-process-graph)**:
 

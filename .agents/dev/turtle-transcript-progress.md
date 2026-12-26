@@ -146,3 +146,20 @@ exchange reference preserves the older protocol documentation. New diagrams matc
 the default workflow. A separate GUI-only preview is available on loopback port
 8081 with its own volume and no API credentials. Production remains unchanged.
 This preparation does not constitute a tag, PyPI publication, or production deployment.
+
+
+## Self-contained System input
+
+New transcript instances now copy three Operator inputs: system.ttl,
+initial-graph.ttl, and runtime.toml. The opening Bootstrap comments are part of
+system.ttl; the fixed transcript contract is appended when preparing API
+instructions. Compilation preserves the complete System source as supplied.
+Assembly follows the declared protocol rather than recognizing comment wording.
+
+Existing instances with bootstrap.md preserve that file and still prepend its
+content. The older graph-exchange template retains its separate-file workflow.
+No instance conversion or production deployment is performed by these edits.
+GUI inventory, reference, deployment examples, README and the System diagram
+follow the new layout. An installed-wheel workflow and the isolated scripted
+container/browser diagnostic passed, including messaging, consolidation, server
+restart and Resume without replay. Neither verification made paid API calls.

@@ -322,7 +322,7 @@ def turtle_transcript_workflow():
             fill='none', stroke='#cbd5e1', stroke_width=2)
     element(svg, 'rect', x=45, y=160, width=630, height=685, rx=10,
             fill='#f8fafc', stroke='#cbd5e1', stroke_width=2)
-    text(svg, 350, 177, 'Initial editable process', size=20)
+    # Draw the heading after edges so the entry arrow does not cross its text.
     arrow(svg, [(300,104),(300,200)])
     arrow(svg, [(300,264),(300,320)])
     arrow(svg, [(300,384),(300,440)])
@@ -337,13 +337,20 @@ def turtle_transcript_workflow():
     for label, y in [('host:Bootstrap',40),('q:Orient',200),('q:Act',320),
                      ('q:Review',440),('q:Preserve',560),('q:Finish',760)]:
         node(svg,190,y,220,64,label)
+    text(svg,300,177,'Initial editable process',size=20,background='#f8fafc')
     text(svg,300,145,'Process entry',size=17,background='#ffffff')
-    text(svg,215,412,'Assess result',size=17,background='#f8fafc')
-    text(svg,300,687,['Organize retained work', 'or finish'],size=18,background='#f8fafc')
+    element(svg,'rect',x=234,y=398,width=132,height=28,rx=5,
+            fill='#ffffff',stroke='#cbd5e1',stroke_width=1)
+    text(svg,300,412,'Assess result',size=17)
+    element(svg,'rect',x=184,y=658,width=232,height=58,rx=5,
+            fill='#ffffff',stroke='#cbd5e1',stroke_width=1)
+    text(svg,300,687,['Organize retained work', 'or finish'],size=18)
     text(svg,585,115,['# consolidate', 'Fresh cycle'],size=20,color=BLUE)
-    text(svg,545,710,['Finish when', 'ready'],size=17,background='#f8fafc')
+    element(svg,'rect',x=533,y=681,width=114,height=58,rx=5,
+            fill='#ffffff',stroke='#cbd5e1',stroke_width=1)
+    text(svg,590,710,['Finish when', 'ready'],size=17)
     text(svg,380,867,'Procedures and relationships remain model-editable',size=19)
-    save(svg, 'workflow-turtle-transcript.svg')
+    save(svg, 'workflow-turtle-transcript-labels.svg')
 
 
 def turtle_transcript_system():
@@ -353,7 +360,7 @@ def turtle_transcript_system():
             fill='#f2f6fc', stroke='#cbd5e1', stroke_width=2)
     text(svg,280,52,'System instructions',size=26,color=BLUE)
     text(svg,280,83,'Operator-controlled',size=19,color=INK)
-    for y,label in [(115,['Bootstrap instructions','bootstrap.md as comments']),
+    for y,label in [(115,['Bootstrap comments','Opening of system.ttl']),
                     (215,['System graph','system.ttl · host:Bootstrap']),
                     (315,['Fixed transcript contract','transcript-contract.ttl'])]:
         node(svg,65,y,430,70,label)
@@ -363,7 +370,7 @@ def turtle_transcript_system():
     element(svg,'rect',x=30,y=480,width=500,height=100,rx=12,
             fill='#e6f5f2',stroke='#197b79',stroke_width=2)
     text(svg,280,530,['Editable document','q:Orient (initial entry)'],size=24,color='#145e5c')
-    save(svg,'system-turtle-transcript.svg')
+    save(svg,'system-turtle-transcript-embedded.svg')
 
 
 def turtle_transcript_submission():
