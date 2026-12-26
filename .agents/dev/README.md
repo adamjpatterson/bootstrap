@@ -5,6 +5,10 @@ Agent-maintained notes for development. Operator documentation lives in
 
 Read selectively:
 
+- [Turtle transcript design](turtle-transcript-design.md): proposed comment commands,
+  incremental graph additions, explicit consolidation, and prototype gates; not
+  implemented behavior.
+
 - [Reflect directive](reflect-directive.md): graph-resident self-prompt handoff, recovery semantics and verification.
 
 - [Graph-only coverage ledger](graph-only-retired-assertions.md): retired native assertions and their graph/shared replacements.
