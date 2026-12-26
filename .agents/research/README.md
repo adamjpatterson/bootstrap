@@ -34,6 +34,9 @@ Start with the concepts, then choose the observations relevant to your question:
 - [Process-factor evidence task](process-factorial/findings.md): eight controlled graph
   configurations, named evidence links, task outcomes and replayable research code.
 
+- [Continuation architecture plan](continuation-architecture-plan.md): compare transcript,
+  checkpointed-graph hybrid and per-action graph mediation on interrupted work.
+
 - [Context-dependent latency question](context-dependent-latency.md): deferred hypothesis,
   replay controls, and the distinction between visible delay and internal computation.
 
