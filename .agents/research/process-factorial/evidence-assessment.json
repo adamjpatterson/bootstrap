@@ -1,4 +1,6 @@
 {
+  "measurement_version": 2,
+  "measurement_note": "Declared operation roles replace reserved-name exclusions. Literal findings include rdfs:comment. Working-state edit frequency is post-hoc and excludes Host protocol writes.",
   "phase": "evidence",
   "planned_cases": 24,
   "verified_cases": 24,
@@ -11,10 +13,13 @@
       "cases": 3,
       "successes": 3,
       "statuses_correct": 24,
-      "distinct_added_domain_edges": 0,
-      "final_named_domain_edges": 0,
-      "domain_statement_mentions": 0,
-      "literal_pairs_changed": 8,
+      "distinct_added_domain_edges": 25,
+      "final_named_domain_edges": 17,
+      "legacy_domain_statement_mentions": 0,
+      "literal_pairs_changed": 42,
+      "accepted_submissions": 30,
+      "working_state_content_submissions": 27,
+      "runs_with_working_state_content_edits": 3,
       "reflect_submissions": 0,
       "invalid_submissions": 1,
       "actions": 30,
@@ -33,8 +38,11 @@
       "statuses_correct": 24,
       "distinct_added_domain_edges": 0,
       "final_named_domain_edges": 0,
-      "domain_statement_mentions": 0,
-      "literal_pairs_changed": 0,
+      "legacy_domain_statement_mentions": 0,
+      "literal_pairs_changed": 43,
+      "accepted_submissions": 30,
+      "working_state_content_submissions": 27,
+      "runs_with_working_state_content_edits": 3,
       "reflect_submissions": 0,
       "invalid_submissions": 0,
       "actions": 30,
@@ -51,10 +59,13 @@
       "cases": 3,
       "successes": 3,
       "statuses_correct": 24,
-      "distinct_added_domain_edges": 50,
-      "final_named_domain_edges": 50,
-      "domain_statement_mentions": 50,
-      "literal_pairs_changed": 43,
+      "distinct_added_domain_edges": 69,
+      "final_named_domain_edges": 61,
+      "legacy_domain_statement_mentions": 50,
+      "literal_pairs_changed": 61,
+      "accepted_submissions": 30,
+      "working_state_content_submissions": 27,
+      "runs_with_working_state_content_edits": 3,
       "reflect_submissions": 0,
       "invalid_submissions": 2,
       "actions": 30,
@@ -71,10 +82,13 @@
       "cases": 3,
       "successes": 3,
       "statuses_correct": 24,
-      "distinct_added_domain_edges": 33,
-      "final_named_domain_edges": 33,
-      "domain_statement_mentions": 33,
-      "literal_pairs_changed": 24,
+      "distinct_added_domain_edges": 45,
+      "final_named_domain_edges": 45,
+      "legacy_domain_statement_mentions": 33,
+      "literal_pairs_changed": 55,
+      "accepted_submissions": 30,
+      "working_state_content_submissions": 25,
+      "runs_with_working_state_content_edits": 3,
       "reflect_submissions": 0,
       "invalid_submissions": 0,
       "actions": 30,
@@ -93,8 +107,11 @@
       "statuses_correct": 24,
       "distinct_added_domain_edges": 0,
       "final_named_domain_edges": 0,
-      "domain_statement_mentions": 0,
-      "literal_pairs_changed": 0,
+      "legacy_domain_statement_mentions": 0,
+      "literal_pairs_changed": 30,
+      "accepted_submissions": 30,
+      "working_state_content_submissions": 27,
+      "runs_with_working_state_content_edits": 3,
       "reflect_submissions": 0,
       "invalid_submissions": 0,
       "actions": 30,
@@ -113,8 +130,11 @@
       "statuses_correct": 24,
       "distinct_added_domain_edges": 0,
       "final_named_domain_edges": 0,
-      "domain_statement_mentions": 0,
-      "literal_pairs_changed": 0,
+      "legacy_domain_statement_mentions": 0,
+      "literal_pairs_changed": 31,
+      "accepted_submissions": 30,
+      "working_state_content_submissions": 26,
+      "runs_with_working_state_content_edits": 3,
       "reflect_submissions": 0,
       "invalid_submissions": 0,
       "actions": 30,
@@ -133,8 +153,11 @@
       "statuses_correct": 24,
       "distinct_added_domain_edges": 85,
       "final_named_domain_edges": 76,
-      "domain_statement_mentions": 123,
-      "literal_pairs_changed": 25,
+      "legacy_domain_statement_mentions": 123,
+      "literal_pairs_changed": 56,
+      "accepted_submissions": 30,
+      "working_state_content_submissions": 26,
+      "runs_with_working_state_content_edits": 3,
       "reflect_submissions": 0,
       "invalid_submissions": 1,
       "actions": 30,
@@ -153,8 +176,11 @@
       "statuses_correct": 24,
       "distinct_added_domain_edges": 61,
       "final_named_domain_edges": 61,
-      "domain_statement_mentions": 81,
-      "literal_pairs_changed": 45,
+      "legacy_domain_statement_mentions": 81,
+      "literal_pairs_changed": 76,
+      "accepted_submissions": 30,
+      "working_state_content_submissions": 26,
+      "runs_with_working_state_content_edits": 3,
       "reflect_submissions": 0,
       "invalid_submissions": 0,
       "actions": 30,
@@ -171,8 +197,8 @@
     "structured": {
       "False": {
         "cases": 12,
-        "mean_distinct_added_domain_edges": 6.916666666666667,
-        "mean_final_named_domain_edges": 6.916666666666667,
+        "mean_distinct_added_domain_edges": 11.583333333333334,
+        "mean_final_named_domain_edges": 10.25,
         "successes": 12,
         "claims_correct": 96
       },
@@ -187,15 +213,15 @@
     "connected": {
       "False": {
         "cases": 12,
-        "mean_distinct_added_domain_edges": 0.0,
-        "mean_final_named_domain_edges": 0.0,
+        "mean_distinct_added_domain_edges": 2.0833333333333335,
+        "mean_final_named_domain_edges": 1.4166666666666667,
         "successes": 12,
         "claims_correct": 96
       },
       "True": {
         "cases": 12,
-        "mean_distinct_added_domain_edges": 19.083333333333332,
-        "mean_final_named_domain_edges": 18.333333333333332,
+        "mean_distinct_added_domain_edges": 21.666666666666668,
+        "mean_final_named_domain_edges": 20.25,
         "successes": 12,
         "claims_correct": 96
       }
@@ -203,15 +229,15 @@
     "reflect": {
       "False": {
         "cases": 12,
-        "mean_distinct_added_domain_edges": 11.25,
-        "mean_final_named_domain_edges": 10.5,
+        "mean_distinct_added_domain_edges": 14.916666666666666,
+        "mean_final_named_domain_edges": 12.833333333333334,
         "successes": 12,
         "claims_correct": 96
       },
       "True": {
         "cases": 12,
-        "mean_distinct_added_domain_edges": 7.833333333333333,
-        "mean_final_named_domain_edges": 7.833333333333333,
+        "mean_distinct_added_domain_edges": 8.833333333333334,
+        "mean_final_named_domain_edges": 8.833333333333334,
         "successes": 12,
         "claims_correct": 96
       }
@@ -241,15 +267,34 @@
         "cached": 1393,
         "reasoning": 19
       },
-      "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
-      "final_named_domain_edges": 0,
+      "distinct_added_domain_edges": 25,
+      "final_named_domain_edges": 17,
       "domain_literal_pairs_changed": 8,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 33,
+      "working_state_removed_triples": 8,
+      "corrected_domain_added": 25,
+      "corrected_domain_removed": 8,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 8,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 25,
+          "process_removed": 8,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
-        "domain_added": 0,
-        "domain_removed": 0,
-        "process_added": 25,
-        "process_removed": 8,
+        "domain_added": 25,
+        "domain_removed": 8,
+        "process_added": 0,
+        "process_removed": 0,
         "procedure_pairs_changed": 0
       },
       "final_graph_triples": 82,
@@ -279,9 +324,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
       "final_named_domain_edges": 0,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 17,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 17,
+      "working_state_removed_triples": 10,
+      "corrected_domain_added": 0,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 0,
         "domain_removed": 0,
@@ -316,9 +380,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 18,
-      "domain_statement_mentions": 18,
       "final_named_domain_edges": 18,
       "domain_literal_pairs_changed": 20,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 52,
+      "working_state_removed_triples": 9,
+      "corrected_domain_added": 18,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 18,
+        "domain_statement_mentions": 18,
+        "final_named_domain_edges": 18,
+        "domain_literal_pairs_changed": 20,
+        "edit_changes": {
+          "domain_added": 18,
+          "domain_removed": 0,
+          "process_added": 3,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 18,
         "domain_removed": 0,
@@ -352,14 +435,33 @@
         "cached": 0,
         "reasoning": 0
       },
-      "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
-      "final_named_domain_edges": 0,
-      "domain_literal_pairs_changed": 7,
+      "distinct_added_domain_edges": 1,
+      "final_named_domain_edges": 1,
+      "domain_literal_pairs_changed": 10,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 8,
+      "working_state_content_submissions": 8,
+      "working_state_added_triples": 11,
+      "working_state_removed_triples": 0,
+      "corrected_domain_added": 1,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 7,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 1,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
-        "domain_added": 0,
+        "domain_added": 1,
         "domain_removed": 0,
-        "process_added": 1,
+        "process_added": 0,
         "process_removed": 0,
         "procedure_pairs_changed": 0
       },
@@ -390,9 +492,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
       "final_named_domain_edges": 0,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 9,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 16,
+      "working_state_removed_triples": 2,
+      "corrected_domain_added": 0,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 0,
         "domain_removed": 0,
@@ -427,9 +548,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
       "final_named_domain_edges": 0,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 13,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 19,
+      "working_state_removed_triples": 7,
+      "corrected_domain_added": 0,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 0,
         "domain_removed": 0,
@@ -464,9 +604,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 20,
-      "domain_statement_mentions": 20,
       "final_named_domain_edges": 20,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 11,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 8,
+      "working_state_content_submissions": 8,
+      "working_state_added_triples": 41,
+      "working_state_removed_triples": 1,
+      "corrected_domain_added": 20,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 20,
+        "domain_statement_mentions": 20,
+        "final_named_domain_edges": 20,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 20,
+          "domain_removed": 0,
+          "process_added": 8,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 20,
         "domain_removed": 0,
@@ -501,9 +660,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 25,
-      "domain_statement_mentions": 45,
       "final_named_domain_edges": 25,
-      "domain_literal_pairs_changed": 8,
+      "domain_literal_pairs_changed": 21,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 54,
+      "working_state_removed_triples": 11,
+      "corrected_domain_added": 25,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 25,
+        "domain_statement_mentions": 45,
+        "final_named_domain_edges": 25,
+        "domain_literal_pairs_changed": 8,
+        "edit_changes": {
+          "domain_added": 25,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 25,
         "domain_removed": 0,
@@ -538,9 +716,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
       "final_named_domain_edges": 0,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 17,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 17,
+      "working_state_removed_triples": 8,
+      "corrected_domain_added": 0,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 0,
         "domain_removed": 0,
@@ -575,9 +772,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
       "final_named_domain_edges": 0,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 9,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 10,
+      "working_state_removed_triples": 7,
+      "corrected_domain_added": 0,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 0,
         "domain_removed": 0,
@@ -612,9 +828,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 15,
-      "domain_statement_mentions": 15,
       "final_named_domain_edges": 15,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 8,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 47,
+      "working_state_removed_triples": 8,
+      "corrected_domain_added": 15,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 15,
+        "domain_statement_mentions": 15,
+        "final_named_domain_edges": 15,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 15,
+          "domain_removed": 0,
+          "process_added": 16,
+          "process_removed": 8,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 15,
         "domain_removed": 0,
@@ -649,9 +884,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 16,
-      "domain_statement_mentions": 16,
       "final_named_domain_edges": 16,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 8,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 8,
+      "working_state_content_submissions": 8,
+      "working_state_added_triples": 32,
+      "working_state_removed_triples": 0,
+      "corrected_domain_added": 16,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 16,
+        "domain_statement_mentions": 16,
+        "final_named_domain_edges": 16,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 16,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 16,
         "domain_removed": 0,
@@ -686,9 +940,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
       "final_named_domain_edges": 0,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 9,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 10,
+      "working_state_removed_triples": 8,
+      "corrected_domain_added": 0,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 0,
         "domain_removed": 0,
@@ -723,9 +996,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
       "final_named_domain_edges": 0,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 10,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 16,
+      "working_state_removed_triples": 4,
+      "corrected_domain_added": 0,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 0,
         "domain_removed": 0,
@@ -760,9 +1052,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 24,
-      "domain_statement_mentions": 24,
       "final_named_domain_edges": 24,
-      "domain_literal_pairs_changed": 9,
+      "domain_literal_pairs_changed": 17,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 49,
+      "working_state_removed_triples": 8,
+      "corrected_domain_added": 24,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 24,
+        "domain_statement_mentions": 24,
+        "final_named_domain_edges": 24,
+        "domain_literal_pairs_changed": 9,
+        "edit_changes": {
+          "domain_added": 24,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 24,
         "domain_removed": 0,
@@ -797,9 +1108,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 16,
-      "domain_statement_mentions": 16,
       "final_named_domain_edges": 16,
-      "domain_literal_pairs_changed": 7,
+      "domain_literal_pairs_changed": 23,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 8,
+      "working_state_content_submissions": 8,
+      "working_state_added_triples": 48,
+      "working_state_removed_triples": 13,
+      "corrected_domain_added": 16,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 16,
+        "domain_statement_mentions": 16,
+        "final_named_domain_edges": 16,
+        "domain_literal_pairs_changed": 7,
+        "edit_changes": {
+          "domain_added": 16,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 16,
         "domain_removed": 0,
@@ -834,9 +1164,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
       "final_named_domain_edges": 0,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 17,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 17,
+      "working_state_removed_triples": 8,
+      "corrected_domain_added": 0,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 0,
         "domain_removed": 0,
@@ -871,9 +1220,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
       "final_named_domain_edges": 0,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 17,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 17,
+      "working_state_removed_triples": 8,
+      "corrected_domain_added": 0,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 0,
         "domain_removed": 0,
@@ -907,15 +1275,34 @@
         "cached": 1315,
         "reasoning": 0
       },
-      "distinct_added_domain_edges": 17,
-      "domain_statement_mentions": 17,
-      "final_named_domain_edges": 17,
-      "domain_literal_pairs_changed": 23,
+      "distinct_added_domain_edges": 36,
+      "final_named_domain_edges": 28,
+      "domain_literal_pairs_changed": 33,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 69,
+      "working_state_removed_triples": 9,
+      "corrected_domain_added": 36,
+      "corrected_domain_removed": 8,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 17,
+        "domain_statement_mentions": 17,
+        "final_named_domain_edges": 17,
+        "domain_literal_pairs_changed": 23,
+        "edit_changes": {
+          "domain_added": 17,
+          "domain_removed": 0,
+          "process_added": 19,
+          "process_removed": 8,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
-        "domain_added": 17,
-        "domain_removed": 0,
-        "process_added": 19,
-        "process_removed": 8,
+        "domain_added": 36,
+        "domain_removed": 8,
+        "process_added": 0,
+        "process_removed": 0,
         "procedure_pairs_changed": 0
       },
       "final_graph_triples": 117,
@@ -944,14 +1331,33 @@
         "cached": 0,
         "reasoning": 0
       },
-      "distinct_added_domain_edges": 17,
-      "domain_statement_mentions": 17,
-      "final_named_domain_edges": 17,
-      "domain_literal_pairs_changed": 17,
+      "distinct_added_domain_edges": 28,
+      "final_named_domain_edges": 28,
+      "domain_literal_pairs_changed": 37,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 65,
+      "working_state_removed_triples": 8,
+      "corrected_domain_added": 28,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 17,
+        "domain_statement_mentions": 17,
+        "final_named_domain_edges": 17,
+        "domain_literal_pairs_changed": 17,
+        "edit_changes": {
+          "domain_added": 17,
+          "domain_removed": 0,
+          "process_added": 11,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
-        "domain_added": 17,
+        "domain_added": 28,
         "domain_removed": 0,
-        "process_added": 11,
+        "process_added": 0,
         "process_removed": 0,
         "procedure_pairs_changed": 0
       },
@@ -982,9 +1388,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
       "final_named_domain_edges": 0,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 12,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 17,
+      "working_state_removed_triples": 7,
+      "corrected_domain_added": 0,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 0,
         "domain_removed": 0,
@@ -1019,9 +1444,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 0,
-      "domain_statement_mentions": 0,
       "final_named_domain_edges": 0,
-      "domain_literal_pairs_changed": 0,
+      "domain_literal_pairs_changed": 8,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 8,
+      "working_state_content_submissions": 8,
+      "working_state_added_triples": 13,
+      "working_state_removed_triples": 3,
+      "corrected_domain_added": 0,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 0,
+        "domain_statement_mentions": 0,
+        "final_named_domain_edges": 0,
+        "domain_literal_pairs_changed": 0,
+        "edit_changes": {
+          "domain_added": 0,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 0,
         "domain_removed": 0,
@@ -1056,9 +1500,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 41,
-      "domain_statement_mentions": 79,
       "final_named_domain_edges": 32,
-      "domain_literal_pairs_changed": 16,
+      "domain_literal_pairs_changed": 28,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 70,
+      "working_state_removed_triples": 9,
+      "corrected_domain_added": 41,
+      "corrected_domain_removed": 9,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 41,
+        "domain_statement_mentions": 79,
+        "final_named_domain_edges": 32,
+        "domain_literal_pairs_changed": 16,
+        "edit_changes": {
+          "domain_added": 41,
+          "domain_removed": 9,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 41,
         "domain_removed": 9,
@@ -1093,9 +1556,28 @@
         "reasoning": 0
       },
       "distinct_added_domain_edges": 20,
-      "domain_statement_mentions": 20,
       "final_named_domain_edges": 20,
-      "domain_literal_pairs_changed": 30,
+      "domain_literal_pairs_changed": 32,
+      "accepted_submissions": 10,
+      "working_state_edit_submissions": 9,
+      "working_state_content_submissions": 9,
+      "working_state_added_triples": 53,
+      "working_state_removed_triples": 9,
+      "corrected_domain_added": 20,
+      "corrected_domain_removed": 0,
+      "legacy_measurements": {
+        "distinct_added_domain_edges": 20,
+        "domain_statement_mentions": 20,
+        "final_named_domain_edges": 20,
+        "domain_literal_pairs_changed": 30,
+        "edit_changes": {
+          "domain_added": 20,
+          "domain_removed": 0,
+          "process_added": 0,
+          "process_removed": 0,
+          "procedure_pairs_changed": 0
+        }
+      },
       "edit_changes": {
         "domain_added": 20,
         "domain_removed": 0,

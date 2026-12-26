@@ -60,6 +60,7 @@ The planned repair and planning tasks are subsequent blocks, not completed evide
 - `packets.py`: eight packet constructors and semantic/hash audit.
 - `run.py`: private-record controller, deterministic dispatcher and structural metrics.
 - `test_study.py`: offline checker, factor-independence, protocol and boundary checks.
+- `measurement.py`: corrected declared-role link counts and post-hoc working-state frequency.
 - `assess.py`: offline replay of saved contexts, requests, observations, outcomes,
   edit counts and provider token usage; aggregate tables contain no dialogue.
 
@@ -76,3 +77,6 @@ PYTHONPATH=.agents/research/tau-pilot python -m unittest discover \
 
 `run.py --phase mechanics|evidence --output PRIVATE_DIRECTORY` audits and saves
 packets without model calls. Add `--live` only inside the isolated VPN container.
+
+Measurement version 2 corrects reserved-name exclusions and includes literal comments.
+See the correction in [findings](findings.md). Original runner counters are preserved.

@@ -1,6 +1,8 @@
 # Next study: how the starting process shapes continuation
 
-Agent-maintained study design. Not executed. This follows the
+Agent-maintained study design. The evidence-reconciliation block is complete;
+repair and planning blocks remain unexecuted. See the corrected
+[findings](process-factorial/findings.md). This follows the
 [retail inspection](tau-pilot/graph-follow-up-inspection.md). No production
 instructions or templates change under this plan.
 

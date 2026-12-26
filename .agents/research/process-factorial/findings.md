@@ -3,141 +3,151 @@
 Agent-maintained research notes. This is the first fixed-request task in the
 [three-factor study](README.md), using an original synthetic dossier.
 
-## The question
+## Correction to the first report
 
-Earlier comparisons changed three things together. Here we separated them:
+A post-execution audit found that the original counter excluded fixed names such
+as `q:Review` as process resources even when a one-operation run used that name for
+retained State. It also excluded `rdfs:comment` from literal-findings counts.
+The corrected measurements use declared Operation roles and include literal findings.
+Original counters remain in each case’s `legacy_measurements`; raw records and
+model inputs are unchanged. The working-state frequency measure below was added
+post hoc, not specified as an original primary outcome.
 
-- **Process packaging:** the same five workflow instructions placed in one operation
-  or in five connected operations.
-- **Connection guidance:** whether the instructions suggest meaningful links between
-  named findings, evidence, decisions and pending work.
-- **Reflect availability:** whether the model may submit a separate self-prompt.
-
-All eight combinations received the same evidence-review task, document actions,
-model settings and outcome checker. Each combination ran three times with fresh
-state. The task asks for eight classifications about a software release, including
-claims whose evidence applies only to a particular platform or configuration.
+This correction retracts the original claim that no unguided run added domain
+links: one did. It also weakens the apparent contribution of five-operation
+packaging. Correctness, action counts, tokens, Reflect use and costs are unchanged.
 
 ## The result in plain language
 
 **The connection-guidance sentence was the clearest contributor to additional
-model-authored links on this task.** With it, 11 of 12 runs added named domain
-links. Without it, none of the 12 did.
+model-authored links on this task.** With it, all 12 runs added named domain links.
+Without it, one of the 12 did. Guidance was associated with 21.67 distinct links
+per run versus 2.08 without it.
 
-All 24 main-task reports passed: 192 of 192 classifications were correct, and all
-required citation/read checks passed. This task therefore distinguishes how the
-model organized information, but does not show that the extra links improved its
-answers.
+All 24 reports passed the frozen classification and citation/read checks: 192 of
+192 classifications were correct. This task distinguishes organization, but does
+not show that extra links improved answers.
 
-The five-operation process alone did not produce additional domain links. Among
-runs with connection guidance, the five-operation condition averaged more links
-than the one-operation condition (24.33 versus 13.83). That is a possible secondary
-pattern to investigate, with only three repetitions per combination. It does not
-isolate the effect of edges from the other packaging changes.
+The five-operation condition averaged 24.33 added links with connection guidance,
+compared with 19.00 for one operation. Without guidance, five operations averaged
+zero and one operation averaged 4.17. Pooled across the other factors, the means
+were 12.17 and 11.58. There is no consistent demonstrated five-operation advantage
+in these small samples. Process packaging also changes node count, text placement
+and edges together; it does not isolate topology.
 
-**No run selected Reflect**, including the 12 main runs where it was available.
-Those runs could still assess results within an ordinary response. We measured
-availability and instruction effects; we did not measure the effect of actually
-executing a self-prompt. Availability was associated with fewer added links in
-these samples, but three repetitions per cell cannot establish a stable pattern.
+No run selected Reflect. Availability was associated with fewer links in this
+sample, but there is no executed self-prompt comparison here. General review could
+still occur within ordinary responses.
 
-For example, one linked graph attached separate Linux, Windows and configuration
-findings to the source documents. One flat graph retained those qualifications in
-literal findings and Host results instead. Both final reports handled the same
-scope distinctions correctly.
+## Connection matrix
 
-| Guidance | Runs adding links | Mean distinct links added | Mean input tokens | Mean output tokens |
-| --- | ---: | ---: | ---: | ---: |
-| Without connection guidance | 0/12 | 0.00 | 24,878.9 | 2,143.2 |
-| With connection guidance | 11/12 | 19.08 | 26,966.8 | 2,337.2 |
+Pooling across Reflect availability gives six runs per cell. Cells show mean
+distinct domain links added and the number of runs adding at least one link.
 
-Output includes provider-reported reasoning tokens. Input includes cached tokens.
-The extra output here is modest compared with the earlier retail pilot; this is a
-different task and common instruction set, so it is not a direct cost replication.
+| Process structure | No connection guidance | Connection guidance |
+| --- | ---: | ---: |
+| One operation | **4.17** · 1/6 runs | **19.00** · 6/6 runs |
+| Five connected operations | **0.00** · 0/6 runs | **24.33** · 6/6 runs |
+
+## Preservation frequency
+
+All 24 runs made model-authored working-state content edits. They often retained
+findings in literal summaries, including `rdfs:comment`, rather than adding named
+resource links. A zero domain-link count therefore does not mean no preservation.
+
+| Process structure | No connection guidance | Connection guidance |
+| --- | ---: | ---: |
+| One operation | 54/60 | 52/60 |
+| Five connected operations | 53/60 | 52/60 |
+
+These are accepted submissions that added, revised or removed working-state
+content. The measure excludes Host protocol fields, declared operations, ontology
+definitions and `q:Process`. It includes updates to purpose/pending-work resources
+and literal findings. Type-only additions do not count as content preservation.
+It measures writing frequency, not completeness, correctness or the usefulness of
+what survives. Rewriting one summary repeatedly can count as frequent preservation.
+It does not establish traversal through the named Preserve operation.
+
+One unguided one-operation run added 25 links involving its State resource named
+`q:Review`, such as reviewed/pending document relationships. In a five-operation
+seed, `q:Review` is instead declared an Operation. The first counter confused the
+shared spelling with the role; the corrected counter distinguishes them.
 
 ## All eight combinations
 
-A1 means five connected operations; A0 means one operation. B1 adds connection
-guidance. C1 permits Reflect. Link counts below are distinct additions in repetitions
-0, 1 and 2, not the number of links remaining at the end.
+A1 means five connected operations; A0 means one. B1 adds connection guidance.
+C1 permits Reflect. Link counts are distinct additions in repetitions 0, 1 and 2,
+not the number of links remaining at the end.
 
 | Combination | Added links in each repetition | Reports passing | Total output tokens |
 | --- | --- | ---: | ---: |
-| A0B0C0 | 0, 0, 0 | 3/3 | 6337 |
+| A0B0C0 | 25, 0, 0 | 3/3 | 6337 |
 | A0B0C1 | 0, 0, 0 | 3/3 | 6463 |
-| A0B1C0 | 18, 15, 17 | 3/3 | 7292 |
-| A0B1C1 | 0, 16, 17 | 3/3 | 6627 |
+| A0B1C0 | 18, 15, 36 | 3/3 | 7292 |
+| A0B1C1 | 1, 16, 28 | 3/3 | 6627 |
 | A1B0C0 | 0, 0, 0 | 3/3 | 6801 |
 | A1B0C1 | 0, 0, 0 | 3/3 | 6118 |
 | A1B1C0 | 20, 24, 41 | 3/3 | 7171 |
 | A1B1C1 | 25, 16, 20 | 3/3 | 6957 |
 
-The full [aggregate audit](evidence-assessment.json) also records retained links,
-removals, literal edits, actions and token counts. In one run, pruning removed nine
-of its added domain links before completion; added and retained counts therefore
-differ. Process/procedure edits are recorded separately.
+The [aggregate audit](evidence-assessment.json) records corrected additions and
+removals, retained links, content-edit frequency and original counters. More links
+are not a higher task score. Process edits are recorded separately; no procedure
+literal was revised in this cohort.
 
-There were four rejected main-task submissions. Each used a patch that added an
-execute directive without removing the existing directive, violating the one-directive
-contract. The next responses corrected these submissions within their original
-episodes. All first outputs and rejections remain in the private records; no episode
-was rerun. There were 240 document actions and 244 API responses in the main cohort.
+## Errors, tokens and cost
 
-The conservative controller estimate was **$2.09 for the main cohort**, plus **$0.40
-for mechanics**, about **$2.49 total**. These are token-based estimates, not an invoice.
+Four main-task submissions were rejected for adding an execute directive in a
+patch without removing the existing directive. The following responses corrected
+them within their original episodes. No episode was rerun. All first outputs and
+rejections remain in private records. There were 240 document actions and 244 API
+responses, using 622,149 input tokens and 53,766 output tokens. Those include 9,693
+cached input tokens and 19 provider-reported reasoning tokens respectively.
 
-## How the records were checked
-
-The offline assessor reconstructs every submitted context and deterministic document
-result. It checks the exact API instructions and model settings, replays edits and
-actions, recomputes task outcomes and structural counts, and sums provider token
-usage. The executed task, packet, runner and test sources match the bundle saved
-before paid calls. The reporting assessor was written separately after execution
-started; it does not change model inputs.
-
-The task checker verifies all eight classifications, required citation coverage,
-and that cited documents were actually read. It requires nonempty explanations
-but does not grade their meaning. Two complete reports were inspected
-separately, one from a linked graph and one from a flat graph; both preserved the
-relevant candidate, platform and configuration qualifications. That inspection
-is a spot check, not an independent semantic grade of every answer.
-
-Domain-link counts exclude seed process links, ontology declarations and Host
-request/result metadata. They count named-resource connections authored by the
-model. Repeating an existing link does not add another distinct link. More links
-are an organizational observation, not a higher task score. A count of zero
-still permits literal findings, the initial process and Host-recorded results in
-the graph; it does not mean the model worked without graph state.
+The conservative token-based estimate was $2.09 for the main cohort plus $0.40 for
+mechanics, about $2.49 total. This is not an invoice.
 
 ## The separate mechanics failure
 
 Before the main task, eight live cases checked the protocol on one document and
-one claim. Seven submitted correct reports. One case, A0B1C0, reached the
-40-action guard without submitting. It repeatedly requested the same document
-while trying to establish a fresh, independently verified observation.
+one claim. Seven submitted correct reports. One A0B1C0 case reached its 40-action
+guard without reporting: it repeatedly requested the same correctly delivered
+document while trying to establish a fresh, independently verified observation.
 
-Replay confirmed that the Host delivered the requested document correctly. The
-model kept adding a new verification step rather than completing the report.
-This is a real behavioral failure, preserved separately from the main task. It
-was not retried, and instructions were not adjusted before the main cohort. The
-records do not establish why it entered that loop.
+Replay confirmed delivery. The model added verification work rather than finishing.
+This behavioral failure was preserved, not retried. Instructions were not adjusted
+before the main cohort. The records do not establish why it entered the loop.
 
-## Limits and the next question
+## What the audit establishes
 
-This is one task repeated within each condition, not 24 independent task scenarios.
-The orders balance the mean position of each main-factor level, not every
-condition or interaction. Process packaging changes node count, placement and
-edges together; it does not isolate topology alone. Reflect availability also
-changes the instruction text, so it cannot by itself establish an effect of
-executing a self-prompt.
+The offline assessor reconstructs every context and deterministic document result,
+checks exact API instructions and model settings, replays edits/actions, recomputes
+task outcomes and sums provider usage. Original runner counters are still verified
+before corrected post-execution counters are calculated. The executed task, packet,
+runner and test sources match the pre-call source bundle. The reporting assessor
+and its correction changed no model input.
 
-The controller uses Bootstrap Graph’s framing, editing and fresh-context
-components with a restricted document dispatcher. It is a research controller,
-not a test of every production Host feature. Production templates and existing
-instances were unchanged. Runs used an isolated container sharing the healthy
-VPN’s network namespace, without the production instance volume.
+The task checker verifies classifications, required citations and whether cited
+documents were read. It requires nonempty explanations but does not grade their
+meaning. Two complete reports, one linked and one flat, were inspected separately;
+both preserved candidate, platform and configuration qualifications. That is a spot
+check, not an independent semantic grade of every answer.
 
-The repair and planning blocks remain pending. Before making the task larger,
-use these findings to distinguish a change in representation from an improvement
-in work. A follow-up requiring previously retained evidence would be more
-informative about usefulness than another immediate classification task.
+All conditions shared the task, document permissions, model parameters and outcome
+checker. Each had three fresh repetitions. Model-authored domain links exclude
+protocol metadata, ontology declarations and links whose subject has an Operation
+role or is `q:Process`/`q:Purpose`. Repeated existing statements are not new links.
+Working-state frequency separately includes literal findings and pending-work edits.
+
+## Limits and next work
+
+This is one task repeated within conditions, not 24 independent task scenarios.
+Orders balance mean position of main-factor levels, not every condition or
+interaction. The controller reuses Bootstrap framing, edits and fresh-context
+components with a restricted dispatcher; it does not test every production feature.
+Production templates, instances and the production volume were unchanged.
+
+The repair and planning blocks in the original factor plan remain pending. The
+next priority is the [continuation-architecture comparison](../continuation-architecture-plan.md):
+transcript history, a checkpointed graph with ordinary tool use, and per-action
+graph-mediated execution on tasks requiring retained evidence and adaptation.

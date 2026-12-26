@@ -11,6 +11,7 @@ from bridge import Action,View
 from run import CONTROL,graph_changes
 from bootstrap_graph.graph_presentation import load
 from bootstrap_graph.graph_frame import parse_frame
+from measurement import measure
 
 
 def text(response):
@@ -24,6 +25,7 @@ def verify_case(directory):
     assert context.instructions==json.loads((directory/'instructions.json').read_text())
     outcomes=None;domain_mentions=0;literal_changes=0;shared=set();parameters=set();usage=Counter();response_count=0
     unique_edges=set();edit_totals=Counter();actions=[];invalid=0;reflections=0
+    corrected_edges=set();corrected_totals=Counter();accepted_count=0
     for request_path in sorted(directory.glob('agent-*-request.json')):
         request=json.loads(request_path.read_text())
         assert request['instructions']==context.instructions
@@ -43,6 +45,10 @@ def verify_case(directory):
             continue
         accepted=json.loads(accepted_path.read_text());proposal=context.propose(submission_text)
         before,after=load(context.graph),load(proposal.memory)
+        measured,domain_added,_=measure(before,after)
+        corrected_edges.update(domain_added)
+        corrected_totals.update(measured)
+        accepted_count+=1
         changes,added,removed=graph_changes(context.graph,proposal.memory)
         assert changes==accepted['changes'] and added==[tuple(t) for t in accepted['added_domain_edges']] and removed==[tuple(t) for t in accepted['removed_domain_edges']]
         unique_edges.update(added)
@@ -76,6 +82,7 @@ def verify_case(directory):
     expected=result['agent_usage'];assert response_count==expected['attempts']
     for metric,key in [('input','measured_input_tokens'),('output','measured_output_tokens'),('cached','measured_cached_input_tokens')]:assert usage[metric]==expected[key]
     final_changes,_,_=graph_changes(expected_graph,context.graph)
+    _,final_domain_added,_=measure(load(expected_graph),load(context.graph))
     return {'variant':variant.name,'factors':result['factors'],'trial':result['trial'],'status':result['status'],
             'success':bool(outcomes and outcomes['success']),
             'correct_statuses':None if outcomes is None else outcomes['correct_statuses'],
@@ -83,9 +90,22 @@ def verify_case(directory):
             'unread_citations':None if outcomes is None else len(outcomes['unread_citations']),
             'invalid_submissions':result['invalid_submissions'],'reflect_submissions':result['reflect_submissions'],
             'actions':len(result['actions']),'api_calls':response_count,'usage':dict(usage),
-            'distinct_added_domain_edges':result['distinct_added_domain_edges'],'domain_statement_mentions':domain_mentions,
-            'final_named_domain_edges':final_changes['domain_added'],'domain_literal_pairs_changed':literal_changes,
-            'edit_changes':result['edit_changes'],'final_graph_triples':result['final_graph_triples'],
+            'distinct_added_domain_edges':len(corrected_edges),
+            'final_named_domain_edges':len(final_domain_added),
+            'domain_literal_pairs_changed':corrected_totals['domain_literal_pairs_changed'],
+            'accepted_submissions':accepted_count,
+            'working_state_edit_submissions':corrected_totals['working_state_edit_submission'],
+            'working_state_content_submissions':corrected_totals['working_state_content_submission'],
+            'working_state_added_triples':corrected_totals['working_state_added_triples'],
+            'working_state_removed_triples':corrected_totals['working_state_removed_triples'],
+            'corrected_domain_added':corrected_totals['domain_added'],
+            'corrected_domain_removed':corrected_totals['domain_removed'],
+            'legacy_measurements':{'distinct_added_domain_edges':result['distinct_added_domain_edges'],
+              'domain_statement_mentions':domain_mentions,'final_named_domain_edges':final_changes['domain_added'],
+              'domain_literal_pairs_changed':literal_changes,'edit_changes':result['edit_changes']},
+            'edit_changes':{**result['edit_changes'],**{k:corrected_totals[k] for k in
+              ('domain_added','domain_removed','process_added','process_removed')}},
+            'final_graph_triples':result['final_graph_triples'],
             'seconds':result['seconds'],'shared_hashes':list(shared),'parameter_sets':list(parameters)}
 
 
@@ -103,8 +123,11 @@ def assess(root):
           'statuses_correct':sum(r['correct_statuses'] or 0 for r in group),
           'distinct_added_domain_edges':sum(r['distinct_added_domain_edges'] for r in group),
           'final_named_domain_edges':sum(r['final_named_domain_edges'] for r in group),
-          'domain_statement_mentions':sum(r['domain_statement_mentions'] for r in group),
+          'legacy_domain_statement_mentions':sum(r['legacy_measurements']['domain_statement_mentions'] for r in group),
           'literal_pairs_changed':sum(r['domain_literal_pairs_changed'] for r in group),
+          'accepted_submissions':sum(r['accepted_submissions'] for r in group),
+          'working_state_content_submissions':sum(r['working_state_content_submissions'] for r in group),
+          'runs_with_working_state_content_edits':sum(r['working_state_content_submissions']>0 for r in group),
           'reflect_submissions':sum(r['reflect_submissions'] for r in group),
           'invalid_submissions':sum(r['invalid_submissions'] for r in group),
           'actions':sum(r['actions'] for r in group),'api_calls':sum(r['api_calls'] for r in group),
@@ -120,7 +143,9 @@ def assess(root):
              'mean_final_named_domain_edges':None if not group else sum(r['final_named_domain_edges'] for r in group)/len(group),
              'successes':sum(r['success'] for r in group),'claims_correct':sum(r['correct_statuses'] or 0 for r in group)}
     public_rows=[{k:v for k,v in r.items() if k not in ('shared_hashes','parameter_sets')} for r in rows]
-    return {'phase':manifest['phase'],'planned_cases':manifest['planned_cases'],'verified_cases':len(rows),
+    return {'measurement_version':2,
+            'measurement_note':'Declared operation roles replace reserved-name exclusions. Literal findings include rdfs:comment. Working-state edit frequency is post-hoc and excludes Host protocol writes.',
+            'phase':manifest['phase'],'planned_cases':manifest['planned_cases'],'verified_cases':len(rows),
             'complete':len(rows)==manifest['planned_cases'],'common_blocks':len(common),'parameter_sets':len(params),
             'groups':groups,'factor_means_descriptive_only':factors,'cases':public_rows}
 
