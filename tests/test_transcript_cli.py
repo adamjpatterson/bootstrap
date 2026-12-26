@@ -63,6 +63,16 @@ class CLITests(unittest.TestCase):
         self.assertEqual(model.requests,[])
         self.assertEqual((self.home/'system.ttl').read_bytes(),original)
 
+    def test_transcript_instructions_do_not_execute_as_graph_protocol(self):
+        self.assertEqual(self.invoke('init')[0],0)
+        (self.home/'runtime.toml').write_text(CONFIG.replace('turtle_transcript','graph'))
+        self.assertFalse(Panel(self.home, local=True).configuration()['ready'])
+        model=ScriptedModel(['# stop\n'])
+        code,out=self.invoke('run',model)
+        self.assertEqual(code,1,out)
+        self.assertIn('cannot use Turtle transcript',out)
+        self.assertEqual(model.requests,[])
+
     def test_panel_queue_reply_and_graph_updates_share_cli_runtime(self):
         panel=Panel(self.home,local=True)
         config = panel.configuration()

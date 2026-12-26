@@ -63,3 +63,16 @@ def validate_transcript_instructions(text):
         raise ValueError(message) from error
     if list(graph.objects(HOST.Bootstrap, HOST.protocol)) != [Literal("turtle_transcript_v1")]:
         raise ValueError(message)
+
+
+def validate_execution_instructions(text, protocol):
+    """Keep protocol-specific templates distinct; preserve unmarked legacy text."""
+    if protocol == "turtle_transcript":
+        validate_transcript_instructions(text)
+        return
+    try:
+        graph = Graph().parse(data=text, format="turtle", publicID="urn:bootstrap:host:")
+    except Exception:
+        return  # Historical graph instructions may contain a Markdown bootstrap.
+    if (HOST.Bootstrap, HOST.protocol, Literal("turtle_transcript_v1")) in graph:
+        raise ValueError("Graph execution cannot use Turtle transcript System instructions; select matching graph inputs")

@@ -50,7 +50,7 @@ fragment='q:Finding q:text "retained between commands" .\n# command c1 shell bou
 def fault(phase):
     if phase=='outcome_saved':raise RuntimeError('Injected interruption after actual execution')
 exchange=TranscriptExchange(private/'exchange',executor,fault=fault)
-try:exchange.submit(fragment,initial['revision'],ticket='ticket1')
+try:exchange.submit(fragment,initial,ticket='ticket1')
 except RuntimeError as error:
     assert str(error).startswith('Injected interruption')
 else:raise AssertionError('Fault hook was not reached')
@@ -59,21 +59,21 @@ first,directive=exchange.recover()
 assert directive=='append'
 assert first['graph'].startswith(initial['graph']+fragment)
 assert 'credentials_filtered' in first['graph']
-replay,_=exchange.submit(fragment,initial['revision'],ticket='ticket1')
+replay,_=exchange.submit(fragment,initial,ticket='ticket1')
 assert replay['revision']==first['revision']
 
 second_fragment='# command c2 shell boundary=END_C2\n# cat count.txt\n# END_C2\n'
-second,_=exchange.submit(second_fragment,first['revision'],ticket='ticket2')
+second,_=exchange.submit(second_fragment,first,ticket='ticket2')
 assert second['graph'].startswith(first['graph'])
 assert '# 1\n' in second['graph']
 bad='# prune boundary=END_P\n# q:Task q:status "absent" .\n# END_P\n# consolidate\n'
-try:exchange.submit(bad,second['revision'],ticket='bad')
+try:exchange.submit(bad,second,ticket='bad')
 except RejectedProposal:pass
 else:raise AssertionError('Invalid consolidation accepted')
 assert executor.call('read_state')['graph']==second['graph']
 
 consolidate='# prune boundary=END_P\n# q:Task q:status "working" .\n# END_P\nq:Task q:status "complete" .\n# consolidate\n'
-final,directive=exchange.submit(consolidate,second['revision'],ticket='ticket3')
+final,directive=exchange.submit(consolidate,second,ticket='ticket3')
 assert directive=='consolidate'
 assert '# command' not in final['graph'] and '# result' not in final['graph']
 assert 'retained between commands' in final['graph']

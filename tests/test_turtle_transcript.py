@@ -96,11 +96,41 @@ class TranscriptParsingTests(unittest.TestCase):
         new = Namespace('urn:new:')
         self.assertNotIn((new.Task, new.status, Literal('new')), graph)
 
+    def test_pruning_uses_scope_at_its_block_not_later_rebinding(self):
+        source = SEED+'@prefix z: <urn:other:> .\nz:Task q:status "working" .\n'
+        fragment = ('# prune boundary=END_P\n# q:Task q:status "working" .\n# END_P\n'
+                    '@prefix q: <urn:other:> .\nq:Task q:status "done" .\n# consolidate\n')
+        graph = parse_source(prepare(source, fragment).source).graph
+        self.assertNotIn((Q.Task, Q.status, Literal('working')), graph)
+        self.assertIn((Namespace('urn:other:').Task, Q.status, Literal('working')), graph)
+
+    def test_reserved_controls_with_tabs_are_rejected_before_action(self):
+        for control in ('# command\tc2 shell boundary=END2', '# result\tc2 status=completed'):
+            with self.subTest(control=control), self.assertRaises(ValueError):
+                prepare(SEED, command()+control+'\n')
+
     def test_relative_base_and_prefixes_survive_consolidation(self):
         source = '@base <https://example.invalid/a/> .\n@prefix q: <../vocab/> .\n<item> q:p "x" .\n'
         result = prepare(source, '<next> q:p "y" .\n# consolidate\n')
         expected = Graph().parse(data=source+'<next> q:p "y" .\n', format='turtle')
         self.assertTrue(isomorphic(parse_source(result.source).graph, expected))
+        appended = prepare(result.source, '<later> q:p "z" .\n')
+        expected.parse(data=source+'<next> q:p "y" .\n<later> q:p "z" .\n', format='turtle')
+        self.assertTrue(isomorphic(parse_source(appended.source).graph, expected))
+
+    def test_malformed_datatype_is_a_correctable_parse_error(self):
+        with self.assertRaises(ValueError):
+            prepare(SEED, 'q:s q:p "abc"^^ "def" .\n')
+
+    def test_incomplete_or_malformed_public_messages_never_dispatch(self):
+        message = {'type':'message','role':'assistant','phase':'final_answer',
+                   'content':[{'type':'output_text','text':command()}]}
+        for change in ({'status':'incomplete'}, {'content':None}, {'content':[None]}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                response_submission({'output':[{**message, **change}]})
+        for output in (None, [None], {}):
+            with self.subTest(output=output), self.assertRaises(ValueError):
+                response_submission({'output':output})
 
     def test_consolidation_preserves_multiline_literal_with_hash_lines(self):
         fragment = 'q:Note q:text """keep\n# consolidate\nthis""" .\n# consolidate\n'

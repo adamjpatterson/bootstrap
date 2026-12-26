@@ -128,13 +128,14 @@ q:Purpose a q:State ; q:text '''+Literal(TASK).n3()+''' .
                     fragment,commentary=response_submission(response)
                 except ValueError as error:
                     raise RejectedProposal(str(error)) from error
-                state,directive=exchange.submit(fragment,state['revision'],ticket=uuid.uuid4().hex,commentary=commentary)
+                state,directive=exchange.submit(fragment,state,ticket=uuid.uuid4().hex,commentary=commentary)
             except RejectedProposal as error:
                 invalid+=1
                 feedback='NOT EXECUTED; no proposed changes saved. '+str(error)
                 block=comment_block('rejected',f'attempt{calls}',feedback)
                 state=executor.call('save_transcript',{'expected_revision':before['revision'],
-                    'source':append_source(before['graph'],block),'reason':'Host rejection receipt',
+                    'expected_digest':__import__('hashlib').sha256(before['graph'].encode()).hexdigest(),
+                    'expected_base':before.get('base_iri'), 'source':append_source(before['graph'],block),'reason':'Host rejection receipt',
                     'transaction_id':f'rejection{calls}'})
                 atomic_json(records/f'{calls:03d}-rejected.json',{'error':str(error),'source':state['graph']})
                 print(json.dumps({'call':calls,'rejected':type(error).__name__}),flush=True)

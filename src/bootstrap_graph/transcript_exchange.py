@@ -72,7 +72,9 @@ class TranscriptExchange:
         if ledger.get('version') != 1:
             raise ContextConflict('Unknown transcript ledger format')
         if ledger.get('identity') != identity:
-            raise ContextConflict('Transcript ledger belongs to another worker or workspace')
+            if ledger.get('pending') or ledger.get('queued_human'):
+                raise ContextConflict('Transcript ledger belongs to another worker or workspace')
+            ledger['identity'] = identity  # A fresh invocation can bind quiescent relocated state.
         ledger.setdefault('human', {})
         ledger.setdefault('queued_human', [])
         return ledger
@@ -87,15 +89,19 @@ class TranscriptExchange:
 
     def save(self, state, source, transaction):
         return self.executor.call('save_transcript', {
-            'expected_revision': state['revision'], 'source': source,
+            'expected_revision': state['revision'], 'expected_digest': digest(state['graph']),
+            'expected_base': state.get('base_iri'), 'source': source,
             'reason': 'Turtle transcript transaction', 'transaction_id': transaction})
 
-    def submit(self, fragment, expected_revision, *, ticket, commentary=(), _human=None):
+    def submit(self, fragment, expected_state, *, ticket, commentary=(), _human=None):
         if not isinstance(ticket, str) or not re.fullmatch(LABEL, ticket):
             raise TicketConflict('Expected a short Host-assigned submission ticket')
         if not isinstance(commentary, (list, tuple)) or any(not isinstance(text, str) for text in commentary):
             raise RejectedProposal('NOT EXECUTED: expected public commentary text')
-        intention = digest(json.dumps([expected_revision, fragment, list(commentary), _human], ensure_ascii=False))
+        expected_revision = expected_state['revision']
+        expected_digest = digest(expected_state['graph'])
+        expected_base = expected_state.get('base_iri')
+        intention = digest(json.dumps([expected_revision, expected_digest, expected_base, fragment, list(commentary), _human], ensure_ascii=False))
         with self.locked():
             ledger = self.load()
             state = self.executor.call('read_state')
@@ -103,12 +109,14 @@ class TranscriptExchange:
             if old is not None:
                 if old['intention'] != intention:
                     raise TicketConflict('Ticket was already used for another intention')
-                if old['revision'] != state['revision']:
+                if (old['revision'] != state['revision'] or old.get('digest') != digest(state['graph'])
+                        or old.get('base_iri') != state.get('base_iri')):
                     raise ContextConflict('Ticket completed, but state has since advanced')
                 return state, old['directive']
             if ledger['pending']:
                 raise ContextConflict('Recover the pending submission before accepting another')
-            if state['revision'] != expected_revision:
+            if (state['revision'] != expected_revision or digest(state['graph']) != expected_digest
+                    or state.get('base_iri') != expected_base):
                 raise ContextConflict('Proposal does not describe the current revision')
             try:
                 working = state['graph']
@@ -124,7 +132,7 @@ class TranscriptExchange:
                 raise RejectedProposal(f'NOT EXECUTED; source unchanged: {error}') from error
             ledger['pending'] = {
                 'ticket': ticket, 'intention': intention, 'base_revision': expected_revision,
-                'base_digest': digest(state['graph']), 'source': proposal.source,
+                'base_digest': expected_digest, 'base_iri': expected_base, 'source': proposal.source,
                 'directive': proposal.directive, 'phase': 'prepared',
                 'human': _human,
                 'command': asdict(proposal.command) if proposal.command else None}
@@ -137,6 +145,8 @@ class TranscriptExchange:
         ticket = pending['ticket']
         # A saved result can survive a lost worker response or a failed ledger
         # write. Recovery correlates raw source AND a worker transaction marker.
+        if state.get('base_iri') != pending['base_iri']:
+            raise ContextConflict('Saved base IRI changed during the transcript transaction')
         final = pending.get('final_source')
         if final is not None and state.get('transaction_id') == ticket + ':result':
             if state['graph'] != final or state.get('parent') != pending.get('proposal_revision'):
@@ -181,7 +191,8 @@ class TranscriptExchange:
         pending = ledger['pending']
         directive = pending['directive']
         ledger['tickets'][pending['ticket']] = {'intention': pending['intention'],
-                                                'revision': state['revision'], 'directive': directive}
+                                                'revision': state['revision'], 'directive': directive,
+                                                'digest': digest(state['graph']), 'base_iri': state.get('base_iri')}
         if directive == 'consolidate':
             ledger['labels'] = {}
         elif pending['command']:
@@ -222,13 +233,17 @@ class TranscriptExchange:
                   ('identifier', Literal(identifier)), ('message', Literal(text))]
         if reply_to is not None:
             values.append(('replyTo', Literal(reply_to)))
-        fragment = ''.join(f'{node} <urn:bootstrap:exchange:{key}> {value.n3()} .\n' for key, value in values)
-        saved, _ = self.submit(fragment, state['revision'], ticket='human_' + digest(identifier)[:40],
+        lines = []
+        for key, value in values:
+            encoded = value.n3().replace('\x00', r'\u0000').replace('\r', r'\r')
+            lines.append(f'{node} <urn:bootstrap:exchange:{key}> {encoded} .\n')
+        fragment = ''.join(lines)
+        saved, _ = self.submit(fragment, state, ticket='human_' + digest(identifier)[:40],
                                _human={'id': identifier, 'digest': content_digest, 'text':text, 'reply_to':reply_to})
         return saved
 
     def queue_human(self, incoming):
-        """Persist a drained interface batch before attempting any delivery."""
+        """Persist an interface batch before acknowledgement or delivery."""
         with self.locked():
             ledger = self.load()
             queued = {item['id']: item for item in ledger['queued_human']}

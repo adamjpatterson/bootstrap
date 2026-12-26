@@ -31,7 +31,9 @@ def load_source_resume(directory, executor, model, local, base_url=None, *, poli
     if not isinstance(identifiers, list) or not all(valid_id(item) for item in identifiers):
         raise ValueError("Invalid human message IDs in graph-exchange checkpoint")
     configuration = None
-    for line in (directory / "events.jsonl").read_text(encoding="utf-8").splitlines():
+    for line in (directory / "events.jsonl").read_text(encoding="utf-8").split("\n"):
+        if not line:
+            continue
         event = json.loads(line)
         if not isinstance(event, dict):
             raise ValueError("Invalid event in graph-exchange record")
@@ -48,7 +50,7 @@ def load_source_resume(directory, executor, model, local, base_url=None, *, poli
         raise ValueError("Invalid graph-exchange checkpoint messages")
     if value['messages'][0].get('role') != 'user' or value['messages'][0].get('content') != state['graph']:
         raise ValueError('Resume conversation does not describe the saved graph')
-    if not isinstance(value.get("saved_state"), dict) or any(value["saved_state"].get(k) != state.get(k) for k in ("revision", "graph")):
+    if not isinstance(value.get("saved_state"), dict) or any(value["saved_state"].get(k) != state.get(k) for k in ("revision", "graph", "base_iri")):
         raise ValueError("The saved graph changed after this pause; start fresh instead")
     if any(item.get("type") in {"function_call", "function_call_output"} for item in value["messages"]):
         raise ValueError("Native tool transcripts cannot be resumed as graph exchange")

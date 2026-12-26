@@ -606,9 +606,8 @@ def main(argv=None, *, interface=None):
             else:
                 instructions = instruction_text(home, args.instructions, args.system_graph, prepare=False)
             if resume is None:
-                if transcript:
-                    from .host_graph import validate_transcript_instructions
-                    validate_transcript_instructions(instructions)
+                from .host_graph import validate_execution_instructions
+                validate_execution_instructions(instructions, config['execution_protocol'])
                 instructions += "\n\n" + template_path('transcript-contract.ttl' if transcript else 'exchange.md').read_text(encoding="utf-8")
             json_output = JSONProgress(sys.stdout) if args.json else None
             progress = (json_output if args.json else Progress(sys.stderr)) if args.verbose else None
@@ -635,9 +634,11 @@ def main(argv=None, *, interface=None):
             human_options = {}
             if interface is not None:
                 human_options.update(human=interface.ask, request=interface.request, send=lambda text: None,
-                                     inbox=interface.drain,
+                                     inbox=interface.peek if transcript else interface.drain,
                                      should_stop=interface.stopping.is_set,
                                      sleep=interface.stopping.wait)
+            if interface is not None and transcript:
+                human_options['inbox_ack'] = interface.acknowledge
             runtime = runtime_class(model, executor, instructions, journal, limits, emit=emit, instance_home=home,
                               retry_policy=retry_policy, **human_options)
             try:

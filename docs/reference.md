@@ -1310,6 +1310,17 @@ period. Safe pauses retain the exact document and original System instructions.
 Pending work from another protocol must be recovered before switching protocols.
 The Host's private `.turtle-transcript/` ledger correlates commits and execution;
 it is not supplied as model memory. Commands with uncertain outcomes are not replayed.
+If execution becomes uncertain, inspect the recorded request and actual effects
+before deciding how to continue. Resume cannot resolve an uncertain action, and
+there is no automatic resolution command. Keep the original instance and records;
+if you start a replacement instance, initialize it from a reviewed graph that
+describes the observed outcome and intended next work. Changing or deleting a
+pending ledger is not a supported recovery procedure.
+
+A fresh Start can use a relocated instance or a changed workspace when its ledger
+has no pending transaction or undelivered batch. Pending work must be handled
+under its recorded worker and workspace identity. Explicit Resume also requires
+the original graph source and base IRI, not merely the same revision name.
 
 The [fixed Turtle transcript contract](../src/bootstrap_graph/templates/transcript-contract.ttl)
 describes the complete accepted syntax. JavaScript can run through shell when an

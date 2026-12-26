@@ -4,6 +4,7 @@ All reads of worker-controlled paths happen here, including initial graph loadin
 The API process never opens those paths with its own privileges.
 """
 import fcntl
+import hashlib
 import json
 import os
 import signal
@@ -69,7 +70,7 @@ def load_state(current):
     metadata = json.loads((revision / "metadata.json").read_text(encoding="utf-8"))
     if metadata.get("format_version") != 2:
         raise ValueError("Legacy instance: use the explicit migrate command before running")
-    return validate({**metadata, "graph": (revision / "graph.ttl").read_text(encoding="utf-8"),
+    return validate({**metadata, "graph": (revision / "graph.ttl").read_bytes().decode("utf-8"),
                      "locations": {"graph_path": str(revision / "graph.ttl")}})
 
 
@@ -252,6 +253,10 @@ def state_action(request):
             args = request["arguments"]
             if args.get("expected_revision") != state["revision"]:
                 raise ValueError("Revision conflict: read_state before retrying")
+            expected_digest = args.get("expected_digest")
+            if (expected_digest != hashlib.sha256(state["graph"].encode("utf-8")).hexdigest()
+                    or "expected_base" not in args or args["expected_base"] != state.get("base_iri")):
+                raise ValueError("Source conflict: transcript source or base IRI changed")
             transaction = args.get("transaction_id")
             if not isinstance(transaction, str) or not transaction or len(transaction) > 160:
                 raise ValueError("Expected a Host transcript transaction identifier")

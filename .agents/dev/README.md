@@ -34,3 +34,5 @@ Read selectively:
 
 Keep current plans distinct from historical observations. Do not turn old test
 counts, completed plans, or release preparation into standing instructions.
+
+- [Turtle transcript integration review](turtle-transcript-review.md): independent findings, corrections, and verification.

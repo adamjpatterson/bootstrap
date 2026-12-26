@@ -27,7 +27,7 @@ def load(text, base=None):
         raise ValueError('The graph must contain at least one triple')
     return graph
 
-def render(graph):
+def render(graph, *, escape_controls=False):
     triples = [t for t in graph.order if t in graph]
     grouped = {}
     for subject, predicate, value in triples:
@@ -40,7 +40,8 @@ def render(graph):
             if value not in blanks:
                 blanks[value] = f'b{len(blanks) + 1}'
             return '_:' + blanks[value]
-        return value.n3(namespace_manager=graph.namespace_manager)
+        text = value.n3(namespace_manager=graph.namespace_manager)
+        return text.replace('\x00', r'\u0000').replace('\r', r'\r') if escape_controls else text
     blocks = []
     for subject in subjects:
         pairs = grouped[subject]

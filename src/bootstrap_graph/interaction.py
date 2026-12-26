@@ -66,6 +66,17 @@ class Interaction:
             self.changed()
             return copy.deepcopy(message)
 
+    def peek(self):
+        """Offer a batch without removing it before durable Host acceptance."""
+        with self.condition:
+            return copy.deepcopy(list(self.inbox))
+
+    def acknowledge(self, identifiers):
+        with self.condition:
+            accepted = set(identifiers)
+            self.inbox = deque(message for message in self.inbox if message['id'] not in accepted)
+            self.changed()
+
     def drain(self):
         with self.condition:
             messages = list(self.inbox)

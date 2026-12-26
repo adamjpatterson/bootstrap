@@ -206,9 +206,9 @@ class Panel:
             config = tomllib.loads(draft)
             try:
                 require_graph_execution(config)
-                if ready and config.get('execution_protocol') == 'turtle_transcript':
-                    from .host_graph import validate_transcript_instructions
-                    validate_transcript_instructions(instruction_text(self.home, None, None, prepare=False))
+                if ready:
+                    from .host_graph import validate_execution_instructions
+                    validate_execution_instructions(instruction_text(self.home, None, None, prepare=False), config['execution_protocol'])
             except ValueError as error:
                 result['ready'] = False
                 result['execution_error'] = str(error)

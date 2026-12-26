@@ -105,3 +105,12 @@ Wheel and source distribution builds pass at the unchanged prototype version.
 The public default is still graph exchange. No production container, instance,
 release tag or published package was changed during these checks. Next: a live
 integrated trial, then review default/template/documentation promotion together.
+
+## Independent review and corrections
+
+See [integration review](turtle-transcript-review.md) for the corrected source,
+recovery, parsing and human-delivery cases. The revised full suite passed 412
+tests; isolated worker and scripted container/browser diagnostics passed again.
+Astra's focused re-review found no remaining blocker in the reported scenarios.
+An integrated live trial is now running against a frozen candidate image through
+the VPN with a separate volume; production and public defaults remain unchanged.

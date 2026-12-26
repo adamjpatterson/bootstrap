@@ -126,6 +126,66 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(model.requests[0],model.requests[1])
         self.assertEqual(self.executor.call('shell',{'command':'cat count.txt'})['stdout'],'once\n')
 
+    def test_source_change_during_provider_response_never_executes_or_overwrites(self):
+        for invalid in (False, True):
+            with self.subTest(invalid=invalid):
+                def modify(request):
+                    state=self.executor.call('read_state')
+                    Path(state['locations']['graph_path']).write_text(state['graph']+'# external change\n')
+                    return 'q:invalid' if invalid else command('unsafe','shell','touch should-not-exist')
+                model=ScriptedModel([modify])
+                self.assertEqual(self.runtime(model).run()['status'],'paused')
+                self.assertFalse((self.executor.workspace/'should-not-exist').exists())
+                self.assertTrue(self.executor.call('read_state')['graph'].endswith('# external change\n'))
+
+    def test_explicit_old_resume_does_not_recover_a_new_pending_command(self):
+        first=self.runtime(ScriptedModel(['q:Note q:text "paused" .\n']),
+            limits=Limits(max_calls=1,max_calls_per_cycle=4,min_call_interval=0))
+        self.assertEqual(first.run()['reason'],'run_call_limit')
+        snapshot=self.executor.call('read_state')
+        def fault(phase):
+            if phase=='intent_saved':raise RuntimeError('Injected before proposal')
+        first.exchange.fault=fault
+        with self.assertRaises(RuntimeError):
+            first.exchange.submit(command('new','shell','touch newer-command'),snapshot,ticket='newer')
+        resumed=load_transcript_resume(first.journal.directory,self.executor,'scripted',True)
+        model=ScriptedModel(['# stop\n'])
+        self.assertEqual(self.runtime(model).run(resume=resumed)['status'],'paused')
+        self.assertEqual(model.requests,[])
+        self.assertFalse((self.executor.workspace/'newer-command').exists())
+
+    def test_unicode_line_separators_do_not_break_jsonl_resume(self):
+        text='a\u2028b\u2029c\u0085d'
+        first=self.runtime(ScriptedModel(['q:Note q:text "'+text+'" .\n']),
+            limits=Limits(max_calls=1,max_calls_per_cycle=4,min_call_interval=0))
+        self.assertEqual(first.run()['reason'],'run_call_limit')
+        resumed=load_transcript_resume(first.journal.directory,self.executor,'scripted',True)
+        self.assertEqual(self.runtime(ScriptedModel(['# stop\n'])).run(resume=resumed)['status'],'stopped')
+
+    def test_failed_queue_save_leaves_interface_message_available(self):
+        from bootstrap_graph.interaction import Interaction
+        from unittest.mock import patch
+        channel=Interaction();message=channel.enqueue('Keep this on a failed write')
+        runtime=self.runtime(ScriptedModel([]),inbox=channel.peek,inbox_ack=channel.acknowledge)
+        with patch.object(runtime.exchange,'queue_human',side_effect=OSError('Injected disk failure')):
+            with self.assertRaises(OSError):runtime.deliver_input()
+        self.assertEqual(channel.peek()[0]['id'],message['id'])
+
+    def test_durable_backlog_is_delivered_before_accepting_another_full_batch(self):
+        from bootstrap_graph.interaction import Interaction
+        from test_transcript_exchange import FakeExecutor
+        fake=FakeExecutor()
+        channel=Interaction();new=channel.enqueue('new batch')
+        journal=Journal(self.home/'backlog-records')
+        runtime=TranscriptRuntime(ScriptedModel([]),fake,'# instructions',journal,
+            instance_home=self.home,inbox=channel.peek,inbox_ack=channel.acknowledge)
+        runtime.exchange.queue_human([{'id':format(i,'032x'),'text':'old '+str(i)} for i in range(100)])
+        runtime.deliver_input()
+        self.assertEqual(channel.peek(),[])
+        self.assertIn(new['id'],runtime.exchange.load()['human'])
+        self.assertEqual(len(runtime.exchange.load()['human']),101)
+        self.assertEqual(runtime.exchange.load()['queued_human'],[])
+
     def test_other_protocol_pending_transaction_blocks_execution(self):
         directory=self.home/'.graph-exchange';directory.mkdir()
         (directory/'ledger.json').write_text(json.dumps({'pending':{'intent':'unfinished'}}))

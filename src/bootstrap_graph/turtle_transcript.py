@@ -65,7 +65,10 @@ def parse_source(text, base=DEFAULT_BASE):
         raise ValueError('Expected NUL-free Turtle text')
     graph = OrderedGraph()
     parser = _CommentParser(graph, base or DEFAULT_BASE)
-    parser.loadBuf(text)
+    try:
+        parser.loadBuf(text)
+    except Exception as error:
+        raise ValueError(f'Invalid Turtle source: {type(error).__name__}: {error}') from error
     bindings = dict(parser._bindings)
     for prefix, namespace in bindings.items():
         graph.bind(prefix, namespace, replace=True)
@@ -144,13 +147,20 @@ def response_submission(response):
     blocks. Reasoning items are not inspected, copied into blocks, or reconstructed.
     """
     messages = []
-    for item in response.get('output', []):
+    output = response.get('output')
+    if not isinstance(output, list):
+        raise ValueError('Expected a public output list')
+    for item in output:
+        if not isinstance(item, dict):
+            raise ValueError('Expected a public output item')
         if item.get('type') == 'reasoning':
             continue
         if item.get('type') != 'message' or item.get('role') != 'assistant':
             raise ValueError('Expected public assistant text, not native tool calls')
+        if item.get('status', 'completed') != 'completed':
+            raise ValueError('Expected a completed public assistant message')
         content = item.get('content', [])
-        if not content or any(part.get('type') != 'output_text' or not isinstance(part.get('text'), str)
+        if not isinstance(content, list) or not content or any(not isinstance(part, dict) or part.get('type') != 'output_text' or not isinstance(part.get('text'), str)
                               for part in content):
             raise ValueError('Expected text, not refusal or other content')
         messages.append((item.get('phase'), ''.join(part['text'] for part in content)))
@@ -180,13 +190,15 @@ def prepare(source, fragment, *, base=DEFAULT_BASE, actions=('shell',), validate
     comments = [c for c in parsed.comments if c.start >= offset]
     command = None
     prune_body = None
+    prune_scope = None
     directive = 'append'
     consumed = offset
     markers = set()
     for comment in comments:
         if comment.start < consumed:
             continue
-        token = comment.text.removeprefix('#').strip().split(' ', 1)[0]
+        words = comment.text.removeprefix('#').split()
+        token = words[0] if words else ''
         if comment.text in {'# ' + marker for marker in markers}:
             raise ValueError('Repeated boundary terminator outside its payload')
         if token in HOST_ONLY:
@@ -213,6 +225,7 @@ def prepare(source, fragment, *, base=DEFAULT_BASE, actions=('shell',), validate
         elif prune:
             if prune_body is not None:
                 raise ValueError('At most one prune block per submission')
+            prune_scope = parse_source(candidate[:comment.start], base)
             marker, strip = prune.groups()
             markers.add(marker)
             prune_body, consumed = _payload(candidate, comment.end, marker, bool(strip))
@@ -231,7 +244,7 @@ def prepare(source, fragment, *, base=DEFAULT_BASE, actions=('shell',), validate
         raise ValueError('Add triples or choose an explicit control')
     removed = []
     if prune_body is not None:
-        removal_graph = parse_source(parsed.preamble() + prune_body, parsed.base).graph
+        removal_graph = parse_source(prune_scope.preamble() + prune_body, prune_scope.base).graph
         removed = list(removal_graph)
         if not removed:
             raise ValueError('Prune must specify exact existing triples')
@@ -244,7 +257,7 @@ def prepare(source, fragment, *, base=DEFAULT_BASE, actions=('shell',), validate
         for triple in removed:
             parsed.graph.remove(triple)
     if directive == 'consolidate':
-        candidate = render(parsed.graph)
+        candidate = f'@base {URIRef(parsed.base).n3()} .\n' + render(parsed.graph, escape_controls=True)
         parse_source(candidate, parsed.base)
     if validate:
         validate(candidate)

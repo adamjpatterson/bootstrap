@@ -119,12 +119,14 @@ migration intent. Test migration on fixtures or copies, not active instances.
 
 ## Context and tool protocol
 
-Only explicit execution_protocol="graph" may execute. Missing or native protocols
-remain inspectable and repairable but must not be silently converted. Keep
+Explicit execution_protocol="graph" or "turtle_transcript" may execute. Each
+requires matching System instructions; protocol changes do not convert inputs or
+state. Missing or native protocols remain inspectable but cannot execute. Keep
 reflection_roles validated as inactive compatibility data; omit it from new
 inputs and form controls. Retain graph_exchange_v1 and state format 2 compatibility.
 
-Graph instructions append the fixed exchange contract. Do not send native tool
+Graph-mode instructions append exchange.md; transcript instructions append the
+comment-only transcript-contract.ttl. Do not send native tool
 schemas. Each accepted submission saves its proposal and actual action outcome
 before fresh graph-only context. Preserve literal body bytes, inherited prefix
 scope, revision binding, conservative recovery, and worker identity checks. Human
@@ -134,6 +136,17 @@ model-authored literal-body prompt and pending graph marker in the same proposal
 commit. Keep it pending across errors and pauses until a subsequent submission is
 accepted; consuming the marker does not prove semantic reflection. Do not recreate
 model-pruned history or execute a self-prompt as a worker command.
+
+Turtle transcript work appends exact source and actual result comments until an
+explicit consolidation starts fresh graph context. Bind every submission and
+worker save to the inspected revision, exact source digest and base IRI. Read raw
+UTF-8 bytes without universal-newline normalization. Recover only known outcomes;
+explicit Resume must not dispatch a later invocation's pending transaction. Keep
+pending execution identity fixed. Quiescent state can be rebound on a fresh Start.
+Use peek/ack for the GUI inbox: persist a batch before acknowledging it, and drain
+durable backlog before accepting another full batch. Preserve arbitrary human
+literal content through Turtle escaping and consolidation. Interpret prune operands
+in the scope at their block, not after subsequent prefix/base declarations.
 
 Compile Operator-owned bootstrap.md before system.ttl, separated by two newlines,
 then append the exchange contract. The Process graph is a separate user message.

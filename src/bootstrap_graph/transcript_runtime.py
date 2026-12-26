@@ -39,6 +39,7 @@ def command_arguments(command):
 
 class TranscriptRuntime(RuntimeServices):
     def __init__(self, *args, **kwargs):
+        self.inbox_ack = kwargs.pop('inbox_ack', lambda identifiers: None)
         super().__init__(*args, **kwargs)
         self.cycle = 1
         self.state = None
@@ -78,7 +79,15 @@ class TranscriptRuntime(RuntimeServices):
         return result
 
     def deliver_input(self):
-        self.exchange.queue_human(self.inbox())
+        # Clear the durable backlog before accepting another bounded interface batch.
+        # The actual GUI/API inbox uses peek/ack so a failed ledger write loses none.
+        self.deliver_queued()
+        incoming = self.inbox()
+        self.exchange.queue_human(incoming)
+        self.inbox_ack([item['id'] for item in incoming])
+        self.deliver_queued()
+
+    def deliver_queued(self):
         for incoming in self.exchange.load()['queued_human']:
             identifier = incoming['id']
             self.state = self.exchange.human_event(identifier, incoming['text'], incoming.get('reply_to'))
@@ -96,8 +105,7 @@ class TranscriptRuntime(RuntimeServices):
             explanation = json.dumps(explanation,ensure_ascii=False)
         ticket = uuid.uuid4().hex
         source = append_source(self.state['graph'],comment_block('rejected',ticket,explanation))
-        self.state = self.executor.call('save_transcript',{'expected_revision':self.state['revision'],
-            'source':source,'reason':'Host rejection receipt','transaction_id':ticket+':rejection'})
+        self.state = self.exchange.save(self.state, source, ticket+':rejection')
         self.journal.event('proposal_rejected',durable=True,cycle=self.cycle,error=str(error),
                            action_started=False,revision=self.state['revision'])
         self.journal.event('exchange_commit',durable=True,cycle=self.cycle,origin='rejection_receipt',revision=self.state['revision'])
@@ -113,9 +121,12 @@ class TranscriptRuntime(RuntimeServices):
         if resume:
             if resume.get('execution_policy') != POLICY:raise ValueError('Resume protocol mismatch')
             self.instructions = resume['instructions']
-            for identifier in resume.get('human_message_ids',[]):self.remember_human_message(identifier)
         self.journal.event('started',execution_policy=POLICY)
         try:
+            if resume and self.exchange.load().get('pending'):
+                raise ContextConflict('A different pending transaction needs inspection or a fresh Start before Resume')
+            if resume:
+                for identifier in resume.get('human_message_ids',[]):self.remember_human_message(identifier)
             other=self.exchange.directory.parent/'.graph-exchange'/'ledger.json'
             if other.exists():
                 ledger=json.loads(other.read_text())
@@ -129,7 +140,7 @@ class TranscriptRuntime(RuntimeServices):
                 self.journal.event('human_message_delivered',durable=True,cycle=1,
                     message_id=incoming['id'],text=incoming['text'],reply_to=incoming.get('reply_to'),recovered=True)
                 self.journal.event('exchange_commit',durable=True,cycle=1,origin='Human',revision=self.state['revision'])
-            if resume and any(resume['saved_state'].get(k)!=self.state.get(k) for k in ('revision','graph')):
+            if resume and any(resume['saved_state'].get(k)!=self.state.get(k) for k in ('revision','graph','base_iri')):
                 raise ContextConflict('Source changed while starting resume')
         except UncertainExecution:return self.pause('exchange_uncertain')
         except Exception as error:
@@ -181,7 +192,7 @@ class TranscriptRuntime(RuntimeServices):
                     ticket=uuid.uuid4().hex
                     self.journal.event('frame_submitted',durable=True,cycle=cycle,frame=text,
                                        execution=ticket,bound_revision=self.state['revision'])
-                    self.state,directive=self.exchange.submit(text,self.state['revision'],ticket=ticket,commentary=commentary)
+                    self.state,directive=self.exchange.submit(text,self.state,ticket=ticket,commentary=commentary)
                 except RejectedProposal as error:
                     try:self.reject(text,error)
                     except Exception:return self.pause('exchange_error')
