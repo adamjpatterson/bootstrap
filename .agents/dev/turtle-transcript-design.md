@@ -2,6 +2,9 @@
 
 Proposed design, not implemented behavior. The published application remains
 unchanged. This draft separates incremental work from explicit consolidation.
+The [progress note](turtle-transcript-progress.md) records the separately tested
+parser and worker prototype; the examples below describe the design rather than
+a supported public CLI protocol.
 
 ## The document
 
@@ -51,7 +54,9 @@ removed. More elaborate staging can be evaluated later.
 
 Every payload line starts with exactly one outer `# ` prefix. Remove that prefix
 once; retain the remainder, including indentation, further hashes, quotes,
-backslashes, and whether the final payload line has a newline. Empty payload lines
+backslashes, and whether the final payload line has a newline. Use optional
+`final=strip` after the boundary field when the framing LF is not payload. Without
+that option, the newline before the terminator belongs to the payload. Empty payload lines
 are written as `# ` followed by the line ending. Do not trim or normalize payload
 text. A first prototype can use UTF-8 and LF explicitly; CRLF handling needs its
 own test before claiming byte preservation for both.
@@ -227,4 +232,6 @@ Do not change published templates or production during the prototype.
 Draft verification: all six Turtle example blocks parse in the declared prefix
 scope. Their combined RDF contains both old and new status until the exact old
 triple is removed, after which only the replacement remains. This checked example
-syntax and RDF semantics; no commands ran and no protocol parser was implemented.
+syntax and RDF semantics before implementation. The progress note supersedes
+that initial verification scope with subsequent parser/worker checks and a live
+mechanics trial; it does not make this draft a production contract.

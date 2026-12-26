@@ -7,7 +7,8 @@ Read selectively:
 
 - [Turtle transcript design](turtle-transcript-design.md): proposed comment commands,
   incremental graph additions, explicit consolidation, and prototype gates; not
-  implemented behavior.
+  the current Operator contract. See [implementation progress](turtle-transcript-progress.md)
+  for verified prototype behavior and outstanding integration work.
 
 - [Reflect directive](reflect-directive.md): graph-resident self-prompt handoff, recovery semantics and verification.
 

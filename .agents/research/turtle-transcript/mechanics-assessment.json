@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "calls": 4,
+  "rejections": 0,
+  "consolidations": 1,
+  "actual_hex_outputs_before_and_after_consolidation_match": true,
+  "all_contexts_valid_turtle": true,
+  "request_replay_passed": true,
+  "steps": [
+    {
+      "call": 1,
+      "directive": "append",
+      "command": "shell",
+      "source_bytes": 1756
+    },
+    {
+      "call": 2,
+      "directive": "consolidate",
+      "command": null,
+      "source_bytes": 2158
+    },
+    {
+      "call": 3,
+      "directive": "append",
+      "command": "shell",
+      "source_bytes": 3198
+    },
+    {
+      "call": 4,
+      "directive": "stop",
+      "command": null,
+      "source_bytes": 3959
+    }
+  ],
+  "scope": "Protocol mechanics only; consolidation was explicitly requested. No independent workspace snapshot was captured; actual Host outputs corroborate the recorded final file check."
+}

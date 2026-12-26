@@ -120,7 +120,8 @@ def prune_revisions(directory, revision, max_revisions):
             shutil.rmtree(path)
 
 
-def save_state(directory, graph, parent, reason, base_iri=None, migration_id=None, max_revisions=0, invocation_id=None):
+def save_state(directory, graph, parent, reason, base_iri=None, migration_id=None, max_revisions=0, invocation_id=None,
+               transaction_id=None):
     if type(max_revisions) is not int or max_revisions < 0:
         raise ValueError("max_revisions must be a nonnegative integer")
     state = validate({"format_version": 2, "revision": archive_name(), "parent": parent,
@@ -129,6 +130,8 @@ def save_state(directory, graph, parent, reason, base_iri=None, migration_id=Non
         state["migration_id"] = migration_id
     if invocation_id is not None:
         state["invocation_id"] = invocation_id
+    if transaction_id is not None:
+        state["transaction_id"] = transaction_id
     revisions = directory / "revisions"
     revisions.mkdir(exist_ok=True, mode=0o700)
     revision = revisions / state["revision"]
@@ -245,6 +248,19 @@ def state_action(request):
         state = load_state(current)
         if action == "read_state":
             return state
+        if action == "save_transcript":
+            args = request["arguments"]
+            if args.get("expected_revision") != state["revision"]:
+                raise ValueError("Revision conflict: read_state before retrying")
+            transaction = args.get("transaction_id")
+            if not isinstance(transaction, str) or not transaction or len(transaction) > 160:
+                raise ValueError("Expected a Host transcript transaction identifier")
+            # This opt-in prototype operation preserves the actual source, including
+            # comment payloads and its unchanged prefix. Ordinary update_state keeps
+            # its existing base-preamble and edit behavior.
+            return save_state(directory, args["source"], state["revision"], args["reason"],
+                              state.get("base_iri"), max_revisions=max_revisions,
+                              invocation_id=request.get("invocation_id"), transaction_id=transaction)
         if action != "update_state":
             raise ValueError("Unknown state operation")
         args = request["arguments"]

@@ -41,6 +41,10 @@ Start with the concepts, then choose the observations relevant to your question:
   trajectories, fewer requests in graph-mediated execution, one intermediate hybrid
   failure and recovery, cache accounting, and independently re-executed solutions.
 
+- [Turtle transcript mechanics](turtle-transcript/README.md): an append-only Turtle
+  source prototype with comment commands, actual result blocks and explicit
+  consolidation; one prompted live handoff and its verification limits.
+
 - [Context-dependent latency question](context-dependent-latency.md): deferred hypothesis,
   replay controls, and the distinction between visible delay and internal computation.
 
