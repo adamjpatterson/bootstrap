@@ -18,7 +18,7 @@ from .archives import archive_name, prune_records, validate_count
 from .defaults import profile_template, template_path, runtime_text
 from .progress import JSONProgress, Progress
 from .reflection import validate_reflection_roles
-from .host_graph import BOOTSTRAP_TEMPLATE, compile_host_graph, validate_execution_instructions
+from .host_graph import BOOTSTRAP_TEMPLATE, compile_host_graph, uses_transcript_protocol, validate_execution_instructions
 from .retries import RetryPolicy
 from .runtime import Journal, Limits, OpenAIModel
 
@@ -231,13 +231,14 @@ def instruction_text(home, source=None, system_source=None, prepare=True, execut
 def system_graph_text(home, source, replace=False, prepare=True, execution_protocol=None):
     text = source.read_text(encoding="utf-8")
     bootstrap = home / "bootstrap.md"
-    if not prepare and not bootstrap.is_file():
+    separate_bootstrap = bootstrap.exists() or bootstrap.is_symlink() or not uses_transcript_protocol(text)
+    if separate_bootstrap and not prepare and not bootstrap.is_file():
         raise ValueError("Missing prepared bootstrap.md; run init first")
-    bootstrap_source = bootstrap if bootstrap.exists() or bootstrap.is_symlink() else BOOTSTRAP_TEMPLATE
+    bootstrap_source = (bootstrap if bootstrap.exists() or bootstrap.is_symlink() else BOOTSTRAP_TEMPLATE) if separate_bootstrap else None
     instructions = compile_host_graph(text, bootstrap=bootstrap_source)
     if execution_protocol is not None:
         validate_execution_instructions(instructions, execution_protocol)
-    if prepare and not (bootstrap.exists() or bootstrap.is_symlink()):
+    if prepare and separate_bootstrap and not (bootstrap.exists() or bootstrap.is_symlink()):
         atomic_write(bootstrap, bootstrap_source.read_bytes())
     target = home / "system.ttl"
     if prepare and (replace or not (target.exists() or target.is_symlink())):

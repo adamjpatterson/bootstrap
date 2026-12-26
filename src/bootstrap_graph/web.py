@@ -184,7 +184,9 @@ class Panel:
         path = self.home/'runtime.toml'
         text = path.read_text(encoding='utf-8') if path.is_file() else ''
         draft = text if path.is_file() else self.default_runtime_text
-        names = ['runtime.toml', 'bootstrap.md', 'system.ttl', 'initial-graph.ttl']
+        names = ['runtime.toml', 'system.ttl', 'initial-graph.ttl']
+        if (self.home/'bootstrap.md').exists() or (self.home/'bootstrap.md').is_symlink():
+            names.insert(1, 'bootstrap.md')
         legacy = (self.home/'instructions.md').is_file() and not (self.home/'system.ttl').exists()
         if legacy:
             names = ['runtime.toml', 'instructions.md', 'initial-graph.ttl']

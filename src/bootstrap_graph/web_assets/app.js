@@ -76,7 +76,7 @@ async function loadConfig() {
     }
     configInfo=value;loadedConfigRevision=value.revision;configDigest=value.digest;
     savedConfig=value.draft_text;configEditor.load(value);
-    $('setup-summary').textContent=value.ready?'Inputs are ready. Save configuration changes explicitly.':'Initialize creates missing inputs. Existing files and active graph state are preserved.';
+    $('setup-summary').textContent=value.ready?'This instance is initialized. You can edit settings below; choose Save configuration to apply them.':'Initialize creates missing inputs. Existing files and active graph state are preserved.';
     $('input-files').replaceChildren(...value.inventory.map(item=>{const row=document.createElement('li');row.textContent=item.name+' · '+item.status;return row;}));
     if(!value.purpose_available)$('purpose').value=value.starting_purpose??'';
     $('purpose').placeholder=value.purpose_available?'What would you like this instance to investigate?':'Starting purpose unavailable';

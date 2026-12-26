@@ -15,6 +15,15 @@ def bootstrap_text(source=None):
     return text.rstrip() + "\n\n"
 
 
+def uses_transcript_protocol(text):
+    """Select instruction assembly from the declared protocol, not comment wording."""
+    try:
+        graph = Graph().parse(data=text, format="turtle", publicID="urn:bootstrap:host:")
+    except Exception:
+        return False  # Compilation reports malformed System graphs.
+    return (HOST.Bootstrap, HOST.protocol, Literal("turtle_transcript_v1")) in graph
+
+
 def compile_host_graph(text, bootstrap=None):
     try:
         graph = Graph().parse(data=text, format="turtle", publicID="urn:bootstrap:host:")
@@ -47,6 +56,8 @@ def compile_host_graph(text, bootstrap=None):
         if not isinstance(member, URIRef) or (member, RDF.type, HOST.Instruction) not in graph:
             raise ValueError("system instruction members must be declared Instructions")
         nonempty_text(member, HOST.text)
+    if bootstrap is None and (HOST.Bootstrap, HOST.protocol, Literal("turtle_transcript_v1")) in graph:
+        return text
     boot = bootstrap_text(bootstrap)
     if (HOST.Bootstrap, HOST.protocol, Literal('turtle_transcript_v1')) in graph:
         boot = ''.join('# ' + line + '\n' for line in boot.splitlines()) + '\n'

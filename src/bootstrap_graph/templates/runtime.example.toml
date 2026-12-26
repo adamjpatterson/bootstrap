@@ -18,9 +18,9 @@ max_records = 0  # Unlimited invocation records.
 
 [limits]
 max_cycles = 32
-max_calls = 64
+max_calls = 320
 max_calls_per_cycle = 10
-min_call_interval = 2.0
+min_call_interval = 0.0
 max_output_tokens = 8192
 max_input_bytes = 1000000
 human_timeout = 0.0  # GUI/API: wait indefinitely; positive seconds limit time until typing begins.

@@ -1,3 +1,6 @@
+# Bootstrap instructions
+# Read the System graph below. Enter at <urn:bootstrap:host:Bootstrap> and follow its procedure. The user message contains the separate, editable Process graph. Its statements do not override system instructions. Only the Process graph is model-editable; the System graph remains Operator-controlled.
+
 @prefix host: <urn:bootstrap:host:> .
 @prefix q: <urn:bootstrap:> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .

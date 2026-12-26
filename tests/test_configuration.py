@@ -108,7 +108,7 @@ class ConfigurationHTTPTests(unittest.TestCase):
         executor=self.panel.executor()
         saved=executor.call('initialize',graph_path=str(self.panel.home/'initial-graph.ttl'))
         before=(self.panel.home/'initial-graph.ttl').read_bytes()
-        (self.panel.home/'bootstrap.md').unlink()
+        (self.panel.home/'system.ttl').unlink()
         config=self.configuration()
         with self.assertRaises(HTTPError) as caught:self.post('init',{'text':config['text'],'digest':config['digest'],'purpose':'Replace'})
         caught.exception.close()

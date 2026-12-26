@@ -32,7 +32,10 @@ class HostGraphTests(unittest.TestCase):
         compiled=compile_host_graph(text)
         graph=Graph().parse(data=compiled,format='turtle')
         self.assertEqual(str(graph.value(HOST.Bootstrap,HOST.protocol)),'turtle_transcript_v1')
-        self.assertTrue(compiled.startswith('# Read the System graph'))
+        self.assertEqual(compiled,text)
+        renamed=text.replace('# Bootstrap instructions', '# Entry instructions')
+        self.assertEqual(compile_host_graph(renamed),renamed)
+        self.assertTrue(compiled.startswith('# Bootstrap instructions\n# Read the System graph'))
 
     def test_bootstrap_comes_from_packaged_markdown_not_working_directory(self):
         template = SYSTEM.with_name('bootstrap.md')

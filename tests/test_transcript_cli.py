@@ -56,14 +56,30 @@ class CLITests(unittest.TestCase):
         self.assertEqual(code,0,out)
         import tomllib
         self.assertEqual(tomllib.loads((self.home/'runtime.toml').read_text())['execution_protocol'],'turtle_transcript')
+        self.assertFalse((self.home/'bootstrap.md').exists())
         self.assertTrue(Panel(self.home,local=True).configuration()['ready'])
         self.assertEqual(self.invoke('run',ScriptedModel(['# stop\n']))[0],0)
+
+    def test_existing_separate_bootstrap_is_preserved_and_supplied(self):
+        from bootstrap_graph.defaults import template_path
+        source=template_path('system.ttl').read_text()
+        source=source[source.index('@prefix'):]
+        bootstrap='Enter at <urn:bootstrap:host:Bootstrap>. Keep this Operator wording.\n'
+        (self.home/'system.ttl').write_text(source)
+        (self.home/'bootstrap.md').write_text(bootstrap)
+        self.assertEqual(self.invoke('init')[0],0)
+        self.assertEqual((self.home/'system.ttl').read_text(),source)
+        self.assertEqual((self.home/'bootstrap.md').read_text(),bootstrap)
+        model=ScriptedModel(['# stop\n'])
+        self.assertEqual(self.invoke('run',model)[0],0)
+        self.assertTrue(model.requests[0]['instructions'].startswith('# '+bootstrap))
+        self.assertTrue(Panel(self.home,local=True).configuration()['ready'])
 
     def test_opposite_system_adoption_rejects_before_replacing_inputs(self):
         from bootstrap_graph.defaults import template_path
         self.assertEqual(self.invoke('init')[0],0)
         self.assertEqual(self.invoke('run',ScriptedModel(['# stop\n']))[0],0)
-        original={name:(self.home/name).read_bytes() for name in ('system.ttl','bootstrap.md')}
+        original={name:(self.home/name).read_bytes() for name in ('system.ttl',)}
         code,out=self.invoke('adopt-system-graph',None,'--system-graph',str(template_path('graph-exchange-system.ttl')))
         self.assertEqual(code,1,out)
         self.assertIn('matching System instructions',out)
