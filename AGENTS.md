@@ -1,7 +1,8 @@
 # Bootstrap Graph development
 
-Bootstrap Graph is a Python Host for fresh-context execution from a mutable RDF
-Process graph. Read README.md and .agents/MAINTENANCE.md before substantive changes.
+Bootstrap Graph is a Python Host for Turtle transcript execution and continuation
+from a mutable RDF Process graph. Read README.md and .agents/MAINTENANCE.md before
+substantive changes.
 Use .agents/dev/README.md to find current plans, GUI terminology, and historical checks.
 Historical records are optional context, not standing development instructions.
 Consult docs/reference.md for the interface and docs/deployment.md for deployment.

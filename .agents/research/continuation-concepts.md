@@ -1,6 +1,6 @@
 # Ways of carrying work forward
 
-Agent-authored terminology, reviewed against the implementation on 2026-12-25.
+Agent-authored terminology. Current protocol descriptions include Turtle transcript execution; earlier studies retain their original conditions.
 
 A model needs enough context to continue its work. Bootstrap Graph lets it retain
 that context in a graph and in workspace files it can consult. Several distinct
@@ -9,11 +9,14 @@ choices are involved; keeping them separate makes experiments easier to interpre
 ## What reaches the next request
 
 **Transcript-based continuation** includes preceding messages, tool requests, and
-results. Native mode uses this within a cycle. A successful graph update ends that
-cycle; the next starts from the saved graph and a revision receipt.
+results. The default Turtle transcript carries working interaction in comments
+alongside retained RDF statements. Ordinary submissions append to that document;
+explicit consolidation removes temporary comments and starts a fresh cycle. The
+retired native implementation used API message history within a cycle.
 
 **Graph-based continuation** starts fresh from the saved graph, alongside fixed
-System instructions and a revision receipt. In the current graph protocol, each
+System instructions. Per-action graph exchange also supplies a revision receipt.
+In that optional protocol, each
 accepted submission saves its edits and any selected action's actual result before
 the next fresh cycle. The previous conversation is omitted. Correction attempts
 and API retries can still require several requests within a cycle.

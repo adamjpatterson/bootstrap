@@ -1,7 +1,8 @@
 # Controlled retail follow-up: revised design
 
-Agent-maintained experimental design. Not yet executed. This is development on an
-already inspected scenario, not a held-out benchmark result.
+Original agent-maintained experimental design. The completed diagnostic is
+reported in [controlled findings](controlled-findings.md). This is development on
+an already inspected scenario, not a held-out benchmark result.
 
 ## Questions
 

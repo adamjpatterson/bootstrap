@@ -1,5 +1,7 @@
 # Graph exchange integration
 
+> Scope: Historical 0.8.0 integration and release record. Per-action graph exchange is now an explicit compatibility profile; native execution is retired.
+
 The 0.7.0 baseline remains available through Git and the local rollback container image. The integration was developed on feature/graph-exchange and merged into main after Operator review.
 
 New instances use framed Turtle edits plus a literal body, one optional external action per accepted submission, and a fresh result-bearing graph. Existing configurations without execution_protocol remain native. The Process vocabulary is open; Host request fields and transaction recovery are fixed.

@@ -1,10 +1,9 @@
 # Turtle transcript: command structure draft
 
-Proposed design, not implemented behavior. The published application remains
-unchanged. This draft separates incremental work from explicit consolidation.
-The [progress note](turtle-transcript-progress.md) records the separately tested
-parser and worker prototype; the examples below describe the design rather than
-a supported public CLI protocol.
+Original design draft, preserved as a development record. The implemented public
+contract is documented in [the Operator reference](../../docs/reference.md#turtle-transcript).
+See [implementation progress](turtle-transcript-progress.md) for staged checks and
+refinements; draft examples below are not the authoritative interface.
 
 ## The document
 

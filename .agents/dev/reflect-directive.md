@@ -1,5 +1,7 @@
 # Reflect directive implementation
 
+> Scope: This design describes the optional per-action graph-exchange profile. The default Turtle transcript uses Review procedures and has no dedicated Reflect directive.
+
 Reflect is an optional GEP directive, expressed as `x:Round x:directive x:reflect`
 with one IRI `x:result` and a nonempty literal-body self-prompt. It uses the normal
 submission interface, not native tools or a separate message-role injection.

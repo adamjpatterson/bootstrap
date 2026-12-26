@@ -310,8 +310,8 @@ its in-memory observations; it is not a saved journal field or a graph revision.
 | `configuration` | Records the settings and System instructions selected for this invocation | `model`, `base_url`, `local`, `worker_user`, `home`, `state_dir`, `workspace`, `invocation_id`, `resume_source`, `instructions`, `config` |
 | `state_ready` | The Host has prepared or validated the working graph for a fresh run. This can reuse existing state; it does not necessarily create a revision. It is omitted when resuming a paused run. | `revision`, `invocation_id` |
 | `started` | The execution loop is beginning, including when resuming | `execution_policy` |
-| `cycle_started` | A fresh cycle receives the saved graph without the preceding cycle's conversation | `cycle`, `revision`, `graph` |
-| `cycle_resumed` | An eligible paused conversation is restored | `cycle`, `revision`, `graph`; some compatibility records also include `source` and earlier counters |
+| `cycle_started` | A cycle begins from the saved document; working comments remain unless consolidation removed them | `cycle`, `revision`, `graph` |
+| `cycle_resumed` | An eligible paused execution checkpoint is restored | `cycle`, `revision`, `graph`; some compatibility records also include `source` and earlier counters |
 | `cycle_finished` | A cycle consolidated or ended | `cycle`, `revision`, `summary`, `continue_running`, `cause`; graph exchange may include `directive` |
 | `paused` | The cycle has unfinished work and execution is pausing | `reason`, `cycle`, `calls`, `total_tokens` |
 | `stopped` | The model selected stop or wait | `reason`, `calls` |
@@ -401,6 +401,7 @@ calls. Their `source` field identifies `turtle_transcript` or `graph` when suppl
 | `exchange_commit` | A saved document is available, including after input delivery or a rejection receipt | `cycle`, `revision`, `directive`, `origin`; graph exchange can also include `parent` |
 | `graph_input_delivered` | Queued human input was committed before the next request | `cycle`, `revision` |
 | `exchange_error` | Recovery or persistence could not complete safely | `error_type` |
+| `revision_retention_warning` | A transcript revision was saved, but cleanup of older snapshots reported a problem | `cycle`, `revision`, `warning`, `transaction` |
 
 `tool.arguments` is a JSON string. `tool_result.result.ok` indicates whether the
 handler returned; its `result` field contains the actual outcome. A shell handler
@@ -980,9 +981,10 @@ It does not remove content from the current graph, workspace files, or
 **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** execution records.
 
 If cleanup fails after a commit, the graph save still succeeds. The save result
-includes `retention_warning`. For `update_state`, it appears in the tool result,
-execution records, and verbose progress. Initialization and migration warnings
-are printed to stderr.
+can include `retention_warning` in the worker response. The Turtle transcript Host
+records each received warning as `revision_retention_warning`, visible in Activity
+and verbose progress. Its revision and transaction fields identify the save that
+reported it. Initialization and migration print returned warnings to stderr.
 Cleanup is retried after the next successful save. A warning can mean only some
 older snapshots were removed, so the configured count is not a hard storage quota.
 
@@ -1420,8 +1422,9 @@ status when it ends, whether or not you use `--verbose`. In that directory:
   submissions, actions and results, cycle boundaries, and stopping or pausing
   reasons.
   See [Activity events](#activity-events) for event names and fields.
-- `checkpoint.json` saves the current cycle's conversation so you can investigate
-  a problem or resume a supported pause.
+- `checkpoint.json` saves the execution policy, exact working source and base IRI,
+  System instructions, and continuation metadata needed to resume a supported
+  pause. Compatibility checkpoints can also contain earlier message history.
 
 These files can contain task data and human answers. They belong to the instance,
 not the distributed package. API credentials are not intentionally logged.

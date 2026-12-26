@@ -10,7 +10,7 @@ Read selectively:
   the current Operator contract. See [implementation progress](turtle-transcript-progress.md)
   for verified behavior and public-default preparation.
 
-- [Reflect directive](reflect-directive.md): graph-resident self-prompt handoff, recovery semantics and verification.
+- [Reflect directive](reflect-directive.md): compatibility graph-exchange self-prompt handoff and historical verification.
 
 - [Graph-only coverage ledger](graph-only-retired-assertions.md): retired native assertions and their graph/shared replacements.
 
@@ -18,13 +18,14 @@ Read selectively:
 
 - [Native-mode removal review](native-mode-removal-review.md): historical pre-removal inventory of shared dependencies and compatibility decisions.
 
-- [Documentation/resource review](documentation-review-2026-12-25.md): protocol alignment, example corrections, and verification scope.
+- [Documentation alignment review](documentation-review-2026-12-26.md): current transcript/default alignment and the cleanup-warning reporting correction.
+- [Earlier documentation/resource review](documentation-review-2026-12-25.md): historical protocol alignment and example corrections.
 
 - [Graph exchange integration](graph-exchange.md): compatibility-profile design and verification scope.
 
-- [Fresh-context commits](fresh-context-commits.md): graph-save cycle boundaries and verification scope.
+- [Fresh-context commits](fresh-context-commits.md): historical native save-boundary design and verification.
 
-- [Host bookkeeping](host-bookkeeping.md): mechanics delegated to the Host and boundaries for future changes.
+- [Host bookkeeping](host-bookkeeping.md): historical native bookkeeping changes and design considerations.
 - [Current GUI work](gui-plans.md): priorities, implemented foundation, and deferred features.
 - [GUI terminology](gui-terminology.md): shared names for interface areas.
 - [GUI wrap-up review](review-2026-12-22.md): recent asynchronous fixes and browser checks.

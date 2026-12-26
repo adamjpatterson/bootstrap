@@ -1,5 +1,7 @@
 # Fresh context on graph commit
 
+> Scope: Historical native-workflow design and verification for the 0.7.0 save boundary. Current Turtle transcript cycles restart on explicit consolidation.
+
 Authorized design: every successful native update_state saves one atomic batch,
 ends the current cycle, and requests a fresh cycle from the committed graph.
 Failed saves keep the current context only after unchanged active state is confirmed.

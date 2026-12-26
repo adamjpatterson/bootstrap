@@ -1,5 +1,7 @@
 # Host bookkeeping and model decisions
 
+> Scope: Historical native-workflow design. The current Turtle transcript protocol uses source-bound submissions and exact pruning rather than native update_state/set_turtle tools.
+
 Move mechanical work to the Host when it already has the necessary information
 and the transfer preserves the model's choices and the worker boundary.
 

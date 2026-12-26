@@ -9,7 +9,8 @@ implementation instructions.
 
 1. Finish the Operator’s documentation refinements and minor GUI polish. Preserve
    their wording choices and agree on any consequential wording changes.
-2. Refresh the README screenshot after the intended visual refinements.
+2. Keep the README screenshot aligned with consequential GUI changes; refresh it
+   when the existing image no longer represents the interface.
 3. Maintain container deployment and the Host/worker boundary. Keep provider-specific
    VPN routing and credentials in deployment configuration outside the application
    repository; use the generic image and Compose setup as the shared foundation.

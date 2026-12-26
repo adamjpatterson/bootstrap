@@ -1,7 +1,7 @@
 # Earlier native-workflow experiments
 
 Agent-authored curated summary, 2026-12-25. These studies used the earlier native
-function-tool workflow. They do not directly test the current framed graph protocol.
+function-tool workflow. They do not directly test the later per-action graph-exchange protocol.
 Complete replication artifacts are not included; see [evidence availability](README.md#evidence-availability).
 
 ## Reflect calls were selective

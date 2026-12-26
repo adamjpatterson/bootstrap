@@ -40,7 +40,7 @@ saved information?
 
 What should survive a cycle? How does the graph distinguish a historical observation
 from a current fact? How does a later cycle find the evidence needed to correct an
-old claim after the original conversation has left context?
+old claim after temporary interaction comments have been removed?
 
 An inaccurate finding or unhelpful procedure can persist along with useful ones.
 We should preserve inconvenient outcomes and examine changes in actual work,
@@ -59,9 +59,14 @@ Distinguish two kinds of history:
   and any other history the model chooses to retain. The model may organize it in
   the graph or in files linked from the graph and read those files as needed.
   The model chooses what history to create or retain.
-- **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)-authored history:** automatic transcripts, checkpoints, and execution
-  logs. These should remain available to the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** but outside the model's
-  reach, so they do not become an implicit continuation mechanism.
+- **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host) records:** automatic execution journals, checkpoints, and recovery
+  bookkeeping. These should remain available to the **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)** but outside the model's
+  reach. They are distinct from the actual action results the Host supplies as
+  temporary comments in the working document.
+
+The model sees working result comments until consolidation and chooses what
+understanding to retain as graph statements or linked artifacts. Private Host
+records do not automatically restore material that consolidation removed.
 
 Preserving history does not require loading all of it on every cycle. Selective
 retrieval and consolidation are possible model choices, not mandatory deletion
@@ -177,7 +182,7 @@ were requests written by the model.
 ## Recursive self-prompting
 
 In the earlier native implementation, the `reflect` tool made a model-authored prompt available as a new message under
-an **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**-allowed role. Its originating call and matching acknowledgement stay
+an **[Operator](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-operator)**-allowed role. Its originating call and matching acknowledgement stayed
 in context. Preserving that origin matters: the model sees that it selected the
 question rather than receiving an unexplained external instruction.
 
@@ -185,8 +190,8 @@ question rather than receiving an unexplained external instruction.
 may help the model steer subsequent work. Possible contributions include role
 assignment, repetition, the prompt's content, and recognition of self-authorship.
 That implementation retained all of these; it does not establish which
-contributes to any observed effect. The editable graph guides when to use the
-tool, while the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** leaves that choice unenforced.
+contributes to any observed effect. The editable graph guided when to use the
+tool, while the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/main/README.md#concept-host)** left that choice unenforced.
 
 The default Turtle transcript process offers a Review procedure for assessing
 results and adding consequential findings. It has no dedicated Reflect directive

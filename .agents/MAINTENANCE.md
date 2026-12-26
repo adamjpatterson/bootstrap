@@ -298,7 +298,7 @@ Host-recorded, not human-read. Preserve its durable acknowledgement in the norma
 checkpoint before another request. Resume must not replay completed sends; keep
 uncertain before-API or interrupted checkpoints ineligible for automatic replay.
 Neither communication action issues an inner API call. Save its actual result
-before the next fresh cycle. Historical native journals remain read-only evidence.
+before the next model request; transcript appends remain in the same cycle. Historical native journals remain read-only evidence.
 
 The main composer answers a pending request. Stale submissions keep their draft;
 a later submission can queue it with a request reference. Queued input while idle

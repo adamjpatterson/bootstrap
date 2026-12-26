@@ -176,7 +176,7 @@ do not block the Host; the server accepts up to 16 simultaneous streams.
 ## Python example
 
 This standard-library client selects a prepared instance, queues input, and starts
-a fresh cycle. Set `BOOTSTRAP_URL` to the complete `url` from server discovery.
+a new invocation. Set `BOOTSTRAP_URL` to the complete `url` from server discovery.
 
 ```python
 import json

@@ -1,8 +1,10 @@
 # Turtle transcript mechanics
 
-Agent-maintained prototype notes. The published application's protocol has not
-changed. See the [design](../../dev/turtle-transcript-design.md) and
-[implementation progress](../../dev/turtle-transcript-progress.md).
+Agent-maintained records of the prototype and integrated Host trials. Their
+original conditions and evidence limits are preserved below. See the
+[design](../../dev/turtle-transcript-design.md),
+[implementation progress](../../dev/turtle-transcript-progress.md), and
+[current protocol](../../../docs/reference.md#turtle-transcript).
 
 The first live trial asked the model to create a file containing quotes, a
 backslash and a final newline, inspect it, consolidate before a final verification,

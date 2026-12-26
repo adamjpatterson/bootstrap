@@ -1,7 +1,9 @@
 # Turtle transcript implementation
 
-Work is on `feature/turtle-transcript`; `main` preserves the earlier implementation.
-This is staged implementation guidance, not the current Operator contract.
+Historical implementation record, including prototype checks, independent review,
+and promotion to the public default. Stage-specific statements describe the state
+at that point. The [Operator reference](../../docs/reference.md#turtle-transcript)
+is the current interface contract.
 
 ## Stages
 
