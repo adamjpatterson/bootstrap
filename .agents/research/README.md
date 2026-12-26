@@ -37,6 +37,10 @@ Start with the concepts, then choose the observations relevant to your question:
 - [Continuation architecture plan](continuation-architecture-plan.md): compare transcript,
   checkpointed-graph hybrid and per-action graph mediation on interrupted work.
 
+- [Staged architecture pilot](architecture-pilot/findings.md): nine maintenance
+  trajectories, fewer requests in graph-mediated execution, one intermediate hybrid
+  failure and recovery, cache accounting, and independently re-executed solutions.
+
 - [Context-dependent latency question](context-dependent-latency.md): deferred hypothesis,
   replay controls, and the distinction between visible delay and internal computation.
 

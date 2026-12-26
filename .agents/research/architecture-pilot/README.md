@@ -24,6 +24,11 @@ No graph growth, deletion or process mutation is required. All conditions receiv
 identical common guidance to retain useful qualifications and relationships. Both
 graph packages have the same five-operation seed. Special Reflect is disabled.
 
+This pilot does not require a final hybrid checkpoint after stage 3. Its final
+workspace and working transcript are recorded, but its last committed graph covers
+the earlier handoff. Compare graph sizes at matching stage boundaries; final graph
+sizes do not describe equivalent coverage. Final consolidation needs a later test.
+
 All three use one matched text action-body interface, not provider-native tools.
 Actions are shell, read_file, write_file and submit_stage. JSON action bodies are
 identical across packages; graph-mediated actions also need their GEP envelope.
@@ -116,6 +121,9 @@ observations. All artifacts are private until reviewed aggregates are prepared.
 - run.py: per-trajectory controller, guards and private journal.
 - launch.py: host-side Docker orchestration and exact-image gates.
 - test_study.py: offline fixture/checker and continuation-boundary tests.
+- regrade.py: re-execute saved model code as the worker in the frozen image, without
+  API credentials or network access, and compare protected outcomes.
+- build.py: prepare an allowlisted reproduction image from the checkout.
 
 Run offline checks with the isolated research environment:
 
@@ -128,3 +136,13 @@ Build the research image separately from the production image. The launcher reso
 it to an immutable image ID. Run `launch.py --phase gates --records PRIVATE_ROOT
 --resolver PRIVATE_RESOLVER` first. The mechanics and main phases additionally need
 `--env-file PRIVATE_MODEL_ENV`. Never print that file or resolved container environments.
+
+`python build.py --tag bootstrap-graph:architecture-reproduction` builds from the
+checkout without the original local parent image. It uses the production Dockerfile
+and copies only application inputs and research Python sources. A reproduction build
+does not reproduce provider sampling or promise bit-identical dependencies. The
+original immutable image ID and exact executed sources remain the execution record.
+
+The assessment and regrade scripts are post-execution reporting tools. Adding a
+reporter does not change the frozen task or the source used by an already-built
+cohort. Keep that distinction in provenance rather than rebuilding a cohort midway.

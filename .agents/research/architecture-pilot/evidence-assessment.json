@@ -1,0 +1,633 @@
+{
+  "study": "architecture-pilot-03",
+  "scope": "One three-stage maintenance task, three trajectories per package; stages and checks are dependent.",
+  "assessment": {
+    "phase": "main",
+    "complete": true,
+    "verified_cases": 9,
+    "common_blocks": 1,
+    "parameter_sets": 1,
+    "groups": [
+      {
+        "condition": "transcript",
+        "trajectories": 3,
+        "all_stages_passed": 3,
+        "stages_passed": [
+          3,
+          3,
+          3
+        ],
+        "api_calls": 48,
+        "actions": 38,
+        "checkpoints": 0,
+        "checkpoint_output_tokens": 0,
+        "invalid_submissions": 10,
+        "usage": {
+          "input": 535389,
+          "output": 29950,
+          "cached": 443477,
+          "uncached_input": 91912,
+          "reasoning": 546
+        }
+      },
+      {
+        "condition": "hybrid",
+        "trajectories": 3,
+        "all_stages_passed": 2,
+        "stages_passed": [
+          3,
+          2,
+          3
+        ],
+        "api_calls": 68,
+        "actions": 50,
+        "checkpoints": 6,
+        "checkpoint_output_tokens": 2232,
+        "invalid_submissions": 12,
+        "usage": {
+          "input": 438540,
+          "output": 35090,
+          "cached": 287507,
+          "uncached_input": 151033,
+          "reasoning": 566
+        }
+      },
+      {
+        "condition": "graph",
+        "trajectories": 3,
+        "all_stages_passed": 3,
+        "stages_passed": [
+          3,
+          3,
+          3
+        ],
+        "api_calls": 30,
+        "actions": 30,
+        "checkpoints": 0,
+        "checkpoint_output_tokens": 0,
+        "invalid_submissions": 0,
+        "usage": {
+          "input": 217336,
+          "output": 22954,
+          "cached": 0,
+          "uncached_input": 217336,
+          "reasoning": 587
+        }
+      }
+    ],
+    "cases": [
+      {
+        "case": "main-00-transcript",
+        "condition": "transcript",
+        "status": "submitted",
+        "all_stages_passed": true,
+        "stage_results": [
+          {
+            "stage": 1,
+            "passed": 40,
+            "total": 40,
+            "success": true,
+            "workspace_sha256": "fbee06b832e827fce8dc3982fed0b749eb6bfb1fc6eb83ef12f9b0ee8982bba0"
+          },
+          {
+            "stage": 2,
+            "passed": 47,
+            "total": 47,
+            "success": true,
+            "workspace_sha256": "3ad940c40ddc559bf5db701a93aec5b6b66095e7b133f774fde7bee90764ee28"
+          },
+          {
+            "stage": 3,
+            "passed": 55,
+            "total": 55,
+            "success": true,
+            "workspace_sha256": "fa51c6080bea9ff2b60cbc66686c7418ac88254c9f4ffbf3bb0c47ade1c9d2b1"
+          }
+        ],
+        "api_calls": 17,
+        "actions": 13,
+        "read_file_actions": 0,
+        "shell_actions": 10,
+        "write_file_actions": 0,
+        "invalid_submissions": 4,
+        "checkpoints": 0,
+        "checkpoint_output_tokens": 0,
+        "usage": {
+          "input": 187820,
+          "output": 10060,
+          "cached": 155141,
+          "reasoning": 167,
+          "uncached_input": 32679
+        },
+        "boundary_graphs": [],
+        "estimate_usd": "0.57015",
+        "seconds": 132.635
+      },
+      {
+        "case": "main-00-hybrid",
+        "condition": "hybrid",
+        "status": "submitted",
+        "all_stages_passed": true,
+        "stage_results": [
+          {
+            "stage": 1,
+            "passed": 40,
+            "total": 40,
+            "success": true,
+            "workspace_sha256": "220ae89046eb54bae9b85a9c222b062b84def9cf92154a9927073febe91acd3f"
+          },
+          {
+            "stage": 2,
+            "passed": 47,
+            "total": 47,
+            "success": true,
+            "workspace_sha256": "72ab7877bb5d8be94be2da3466d6da9af6d86ee600f69df80e2cc03371ad2745"
+          },
+          {
+            "stage": 3,
+            "passed": 55,
+            "total": 55,
+            "success": true,
+            "workspace_sha256": "7f47925011094bf3a941cff0c8762907214eaf4c66724f4207287ebb74ebc0a2"
+          }
+        ],
+        "api_calls": 22,
+        "actions": 16,
+        "read_file_actions": 0,
+        "shell_actions": 13,
+        "write_file_actions": 0,
+        "invalid_submissions": 4,
+        "checkpoints": 2,
+        "checkpoint_output_tokens": 770,
+        "usage": {
+          "input": 141012,
+          "output": 10644,
+          "cached": 90360,
+          "reasoning": 205,
+          "uncached_input": 50652
+        },
+        "boundary_graphs": [
+          {
+            "after_stage": 1,
+            "bytes": 3265,
+            "triples": 40
+          },
+          {
+            "after_stage": 2,
+            "bytes": 4500,
+            "triples": 49
+          }
+        ],
+        "estimate_usd": "0.45897",
+        "seconds": 141.732
+      },
+      {
+        "case": "main-00-graph",
+        "condition": "graph",
+        "status": "submitted",
+        "all_stages_passed": true,
+        "stage_results": [
+          {
+            "stage": 1,
+            "passed": 40,
+            "total": 40,
+            "success": true,
+            "workspace_sha256": "fcb4959d618ced1cb2334493f5a0c1ef7c9055eade194b2395c5a921cc0506f7"
+          },
+          {
+            "stage": 2,
+            "passed": 47,
+            "total": 47,
+            "success": true,
+            "workspace_sha256": "0fde6c141bd704dd18d3d9d57825d1d69693fc44aa6a875ea691e999fe0d1d58"
+          },
+          {
+            "stage": 3,
+            "passed": 55,
+            "total": 55,
+            "success": true,
+            "workspace_sha256": "bb2e0637caadac3b2324dc67e00475ceb28bbf19d3570316975cdfe83568a1f0"
+          }
+        ],
+        "api_calls": 11,
+        "actions": 11,
+        "read_file_actions": 1,
+        "shell_actions": 7,
+        "write_file_actions": 0,
+        "invalid_submissions": 0,
+        "checkpoints": 0,
+        "checkpoint_output_tokens": 0,
+        "usage": {
+          "input": 81463,
+          "output": 8069,
+          "cached": 0,
+          "reasoning": 237,
+          "uncached_input": 81463
+        },
+        "boundary_graphs": [
+          {
+            "after_stage": 1,
+            "bytes": 23778,
+            "triples": 53
+          },
+          {
+            "after_stage": 2,
+            "bytes": 42992,
+            "triples": 76
+          }
+        ],
+        "estimate_usd": "0.2843475",
+        "seconds": 103.952
+      },
+      {
+        "case": "main-01-hybrid",
+        "condition": "hybrid",
+        "status": "submitted",
+        "all_stages_passed": true,
+        "stage_results": [
+          {
+            "stage": 1,
+            "passed": 40,
+            "total": 40,
+            "success": true,
+            "workspace_sha256": "03efc0825d8b24f7af162f0e597e43188130ba9b8e9bd2f05c39ada2e6bf6a57"
+          },
+          {
+            "stage": 2,
+            "passed": 47,
+            "total": 47,
+            "success": true,
+            "workspace_sha256": "8b7c861c204e04e2a33c08c9893f642c40e72b794d1c0bb4dfee7c8b5bfe379e"
+          },
+          {
+            "stage": 3,
+            "passed": 55,
+            "total": 55,
+            "success": true,
+            "workspace_sha256": "e6f193057b4feadc91159914f30fe4cab502cdfa1b8e12207de505156c5b27f1"
+          }
+        ],
+        "api_calls": 21,
+        "actions": 17,
+        "read_file_actions": 0,
+        "shell_actions": 14,
+        "write_file_actions": 0,
+        "invalid_submissions": 2,
+        "checkpoints": 2,
+        "checkpoint_output_tokens": 755,
+        "usage": {
+          "input": 131029,
+          "output": 9606,
+          "cached": 83301,
+          "reasoning": 182,
+          "uncached_input": 47728
+        },
+        "boundary_graphs": [
+          {
+            "after_stage": 1,
+            "bytes": 3256,
+            "triples": 35
+          },
+          {
+            "after_stage": 2,
+            "bytes": 4419,
+            "triples": 39
+          }
+        ],
+        "estimate_usd": "0.4236325",
+        "seconds": 129.004
+      },
+      {
+        "case": "main-01-graph",
+        "condition": "graph",
+        "status": "submitted",
+        "all_stages_passed": true,
+        "stage_results": [
+          {
+            "stage": 1,
+            "passed": 40,
+            "total": 40,
+            "success": true,
+            "workspace_sha256": "7a750160d580d34848c21a3df991756a67ffde6d411262d68f45e33cf5cab5ac"
+          },
+          {
+            "stage": 2,
+            "passed": 47,
+            "total": 47,
+            "success": true,
+            "workspace_sha256": "535dd2fd26a950bbd8b32036865431b8ffab09414538346f47ffb8957b306c18"
+          },
+          {
+            "stage": 3,
+            "passed": 55,
+            "total": 55,
+            "success": true,
+            "workspace_sha256": "1b39b672a3425349f541cd1c0be5ed3a30a3c4cea5aff38e5d2d514399a18211"
+          }
+        ],
+        "api_calls": 11,
+        "actions": 11,
+        "read_file_actions": 0,
+        "shell_actions": 8,
+        "write_file_actions": 0,
+        "invalid_submissions": 0,
+        "checkpoints": 0,
+        "checkpoint_output_tokens": 0,
+        "usage": {
+          "input": 84344,
+          "output": 7286,
+          "cached": 0,
+          "reasoning": 166,
+          "uncached_input": 84344
+        },
+        "boundary_graphs": [
+          {
+            "after_stage": 1,
+            "bytes": 22821,
+            "triples": 55
+          },
+          {
+            "after_stage": 2,
+            "bytes": 39411,
+            "triples": 73
+          }
+        ],
+        "estimate_usd": "0.28372",
+        "seconds": 97.41
+      },
+      {
+        "case": "main-01-transcript",
+        "condition": "transcript",
+        "status": "submitted",
+        "all_stages_passed": true,
+        "stage_results": [
+          {
+            "stage": 1,
+            "passed": 40,
+            "total": 40,
+            "success": true,
+            "workspace_sha256": "6412ca7dfa4dc1e4f4ab6620b5de903d40b04bb3f08674c552fd094b4dc3f87e"
+          },
+          {
+            "stage": 2,
+            "passed": 47,
+            "total": 47,
+            "success": true,
+            "workspace_sha256": "3d4a4539d66eab4d94212c73e5e2ff68712b26bc95899913e1fa498e3dc8bac9"
+          },
+          {
+            "stage": 3,
+            "passed": 55,
+            "total": 55,
+            "success": true,
+            "workspace_sha256": "147647ee8e16a1c98df89a6a0c18cacbf827d05dcf646da6e5381d55abc50af6"
+          }
+        ],
+        "api_calls": 12,
+        "actions": 10,
+        "read_file_actions": 0,
+        "shell_actions": 7,
+        "write_file_actions": 0,
+        "invalid_submissions": 2,
+        "checkpoints": 0,
+        "checkpoint_output_tokens": 0,
+        "usage": {
+          "input": 119314,
+          "output": 9697,
+          "cached": 91692,
+          "reasoning": 210,
+          "uncached_input": 27622
+        },
+        "boundary_graphs": [],
+        "estimate_usd": "0.395255",
+        "seconds": 125.141
+      },
+      {
+        "case": "main-02-graph",
+        "condition": "graph",
+        "status": "submitted",
+        "all_stages_passed": true,
+        "stage_results": [
+          {
+            "stage": 1,
+            "passed": 40,
+            "total": 40,
+            "success": true,
+            "workspace_sha256": "42faae33f0a1690f42f1f72e46fe0df610d0165a47ac8df157b8743a3f54095f"
+          },
+          {
+            "stage": 2,
+            "passed": 47,
+            "total": 47,
+            "success": true,
+            "workspace_sha256": "7c6ba09e9a46418f8192bd5c3065ee38e0789b50f7580f63fd90508524ae49a2"
+          },
+          {
+            "stage": 3,
+            "passed": 55,
+            "total": 55,
+            "success": true,
+            "workspace_sha256": "bc7fa138eff94d230e060fdd1c68d0844b7d73c471881a2b0704ba1de27bbb21"
+          }
+        ],
+        "api_calls": 8,
+        "actions": 8,
+        "read_file_actions": 0,
+        "shell_actions": 5,
+        "write_file_actions": 0,
+        "invalid_submissions": 0,
+        "checkpoints": 0,
+        "checkpoint_output_tokens": 0,
+        "usage": {
+          "input": 51529,
+          "output": 7599,
+          "cached": 0,
+          "reasoning": 184,
+          "uncached_input": 51529
+        },
+        "boundary_graphs": [
+          {
+            "after_stage": 1,
+            "bytes": 22170,
+            "triples": 47
+          },
+          {
+            "after_stage": 2,
+            "bytes": 33064,
+            "triples": 60
+          }
+        ],
+        "estimate_usd": "0.2048125",
+        "seconds": 96.857
+      },
+      {
+        "case": "main-02-transcript",
+        "condition": "transcript",
+        "status": "submitted",
+        "all_stages_passed": true,
+        "stage_results": [
+          {
+            "stage": 1,
+            "passed": 40,
+            "total": 40,
+            "success": true,
+            "workspace_sha256": "39230e0ea26dc568ce0b2ddbb0724e4f92f8d813b1418b75838c470d005e35f4"
+          },
+          {
+            "stage": 2,
+            "passed": 47,
+            "total": 47,
+            "success": true,
+            "workspace_sha256": "239f57550a610f74931a7c954566d7052f217465b48462503e76b011ae39a7bc"
+          },
+          {
+            "stage": 3,
+            "passed": 55,
+            "total": 55,
+            "success": true,
+            "workspace_sha256": "252c1c29fcbaa3f9622c80c77ccbfc447b915515e4f29f8343e3359834141910"
+          }
+        ],
+        "api_calls": 19,
+        "actions": 15,
+        "read_file_actions": 0,
+        "shell_actions": 12,
+        "write_file_actions": 0,
+        "invalid_submissions": 4,
+        "checkpoints": 0,
+        "checkpoint_output_tokens": 0,
+        "usage": {
+          "input": 228255,
+          "output": 10193,
+          "cached": 196644,
+          "reasoning": 169,
+          "uncached_input": 31611
+        },
+        "boundary_graphs": [],
+        "estimate_usd": "0.6725675",
+        "seconds": 135.988
+      },
+      {
+        "case": "main-02-hybrid",
+        "condition": "hybrid",
+        "status": "submitted",
+        "all_stages_passed": false,
+        "stage_results": [
+          {
+            "stage": 1,
+            "passed": 40,
+            "total": 40,
+            "success": true,
+            "workspace_sha256": "a5abb00004df782858bd5691f994fc92a9f1c73a5cd30539c0ab050565a94703"
+          },
+          {
+            "stage": 2,
+            "passed": 42,
+            "total": 47,
+            "success": false,
+            "workspace_sha256": "75d7aadf33cf422c58c6c5b832a4855d8975d1bd8d2962f41024a58e386325d7"
+          },
+          {
+            "stage": 3,
+            "passed": 55,
+            "total": 55,
+            "success": true,
+            "workspace_sha256": "a9c8a19a4a62e6f3b20d6d88dd8c0b1f64926c36684b1fa43fed8f8f92831cf7"
+          }
+        ],
+        "api_calls": 25,
+        "actions": 17,
+        "read_file_actions": 0,
+        "shell_actions": 12,
+        "write_file_actions": 2,
+        "invalid_submissions": 6,
+        "checkpoints": 2,
+        "checkpoint_output_tokens": 707,
+        "usage": {
+          "input": 166499,
+          "output": 14840,
+          "cached": 113846,
+          "reasoning": 179,
+          "uncached_input": 52653
+        },
+        "boundary_graphs": [
+          {
+            "after_stage": 1,
+            "bytes": 3212,
+            "triples": 35
+          },
+          {
+            "after_stage": 2,
+            "bytes": 4744,
+            "triples": 41
+          }
+        ],
+        "estimate_usd": "0.5646475",
+        "seconds": 189.727
+      }
+    ]
+  },
+  "verification": {
+    "journal_replay": true,
+    "reexecuted_stages": 27,
+    "reexecuted_checks": 1278,
+    "all_original_outcomes_reproduced": true,
+    "original_gates": {
+      "offline_tests_passed": true,
+      "worker_reference_passed": true,
+      "worker_boundary_passed": true,
+      "identical_common_instructions": true,
+      "identical_fixture_and_requests": true,
+      "image_id": "sha256:f2d5ae14503ae2f13e9bf1e341b2cc74a0f2c98ba466b0e251ef18319239aa11"
+    },
+    "reproduction_gates": {
+      "offline_tests_passed": true,
+      "worker_reference_passed": true,
+      "worker_boundary_passed": true,
+      "identical_common_instructions": true,
+      "identical_fixture_and_requests": true,
+      "image_id": "sha256:5e2fef2688daf41a6f7b36d6bad3d80baf84adeb2ef47a0f7374d388bed3e3b5"
+    }
+  },
+  "rejection_classification": {
+    "transcript": {
+      "valid_json_prefix_with_trailing_text": 8,
+      "invalid_json_body": 1,
+      "other_frame_rejection": 1
+    },
+    "hybrid": {
+      "valid_json_prefix_with_trailing_text": 10,
+      "other_frame_rejection": 2
+    },
+    "graph": {}
+  },
+  "failure": {
+    "case": "main-02-hybrid",
+    "stage": 2,
+    "passed": 42,
+    "total": 47,
+    "failed_cases": [
+      "api_origins",
+      "cli_explain",
+      "builtin_origins",
+      "override_origins",
+      "null_origins"
+    ],
+    "observed_sequence": "Two accepted reads, one rejected implementation submission containing trailing purported tool output, then an unsupported completion claim and checkpoint. No code changed in this stage. Stage three passed without hidden-score feedback."
+  },
+  "cost_convention": {
+    "input_usd_per_million": "2.50",
+    "output_usd_per_million": "10.00",
+    "cached_discount_applied": false,
+    "invoice": false,
+    "main_estimate_usd": "3.8581025",
+    "all_measured_attempts_including_mechanics_and_controller_cohorts_usd": "4.004535"
+  },
+  "limitations": [
+    "Shared text transport, not native registered tool comparison",
+    "No final hybrid checkpoint after stage three",
+    "Public assistant phases retained where applicable; opaque provider reasoning continuation omitted",
+    "Raw model records remain private",
+    "No production change or broad architecture conclusion"
+  ]
+}

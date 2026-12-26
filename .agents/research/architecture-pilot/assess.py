@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 from jsonschema import Draft7Validator
+from rdflib import Graph
 from adapters import Adapter, SCHEMAS
 from checker import cases, evaluate
 from fixture import stage_request
@@ -20,6 +21,12 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def graph_size(snapshot, stage):
+    text = snapshot['graph']
+    return {'after_stage': stage, 'bytes': len(text.encode()),
+            'triples': len(Graph().parse(data=text, format='turtle'))}
+
+
 def verify_case(directory):
     manifest = read(directory / 'manifest.json');result = read(directory / 'result.json')
     adapter = Adapter(manifest['condition'], manifest['mechanics'])
@@ -28,6 +35,7 @@ def verify_case(directory):
     validators = {s['name']: Draft7Validator(s['parameters']) for s in SCHEMAS}
     stage = 1;need_checkpoint = False;actions = Counter();usage = Counter()
     checkpoint_output = 0;checkpoints = 0;invalid = 0;checks = [];requests = 0
+    boundary_graphs = []
     parameters = set();read_actions = 0;shell_actions = 0;write_actions = 0
     last_stage = 2 if manifest['mechanics'] else 3
     for path in sorted(directory.glob('agent-*-request.json')):
@@ -71,6 +79,7 @@ def verify_case(directory):
         if proposal.kind == 'checkpoint':
             checkpoints += 1;checkpoint_output += raw_usage['output_tokens']
             if need_checkpoint:
+                boundary_graphs.append(graph_size(adapter.snapshot(), stage))
                 need_checkpoint = False;stage += 1;adapter.observe_stage(stage, manifest['mechanics'])
                 observed_stage = read(directory / f'stage-input-{stage}.json')
                 assert observed_stage['request'] == stage_request(stage, manifest['mechanics'])
@@ -95,6 +104,8 @@ def verify_case(directory):
                                'total': len(observations), 'success': all(o['passed'] for o in observations),
                                'workspace_sha256': digest(files)})
                 if stage != last_stage:
+                    if manifest['condition'] == 'graph':
+                        boundary_graphs.append(graph_size(adapter.snapshot(), stage))
                     if manifest['condition'] == 'hybrid':
                         need_checkpoint = True;adapter.require_checkpoint()
                         assert read(directory / f'boundary-required-{stage}.json') == adapter.snapshot()
@@ -121,6 +132,7 @@ def verify_case(directory):
             'shell_actions': shell_actions, 'write_file_actions': write_actions,
             'invalid_submissions': invalid, 'checkpoints': checkpoints,
             'checkpoint_output_tokens': checkpoint_output, 'usage': dict(usage),
+            'boundary_graphs': boundary_graphs,
             'estimate_usd': result['conservative_estimate_usd'], 'seconds': result['seconds'],
             'common_sha256': manifest['common_sha256'], 'parameter_sets': list(parameters)}
 

@@ -1,7 +1,11 @@
 # Continuation architecture comparison
 
-Agent-maintained protocol design. Not yet executed. The first implementation gate
-is a frozen task, checker and adapter audit; this note is not a result.
+Agent-maintained protocol design. The first task has now been executed as a
+[staged architecture pilot](architecture-pilot/findings.md): nine trajectories,
+with the original task/checker frozen before the main cohort. The plan below
+records the intended comparison; the findings state the implemented scope and
+remaining limitations. Independent task families and native-tool validation remain
+outstanding.
 
 ## Question and engineering decision
 
