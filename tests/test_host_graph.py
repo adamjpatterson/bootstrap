@@ -10,22 +10,29 @@ from rdflib import Graph, Literal, URIRef
 from bootstrap_graph.cli import instruction_text, main
 from bootstrap_graph.executor import Executor
 from bootstrap_graph.host_graph import HOST, PROCESS, bootstrap_text, compile_host_graph
-from graph_fixture import initialize_instance
+from graph_fixture import configure_graph_exchange, initialize_instance
 from graph_script import ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
-SYSTEM = ROOT / 'src/bootstrap_graph/templates/system.ttl'
+SYSTEM = ROOT / 'src/bootstrap_graph/templates/graph-exchange-system.ttl'
 LEGACY = ROOT / 'tests/fixtures/instructions.md'
 
 
 class HostGraphTests(unittest.TestCase):
 
-    def test_default_system_describes_graph_exchange(self):
+    def test_compatibility_system_describes_graph_exchange(self):
         text = SYSTEM.read_text()
         graph = Graph().parse(data=text, format='turtle')
         self.assertIn('Each accepted graph submission', str(graph.value(HOST.Persistence, HOST.text)))
         self.assertIn('framed exchange', str(graph.value(HOST.ToolsAndOperatorControls, HOST.text)))
         self.assertEqual(compile_host_graph(text), bootstrap_text() + text)
+
+    def test_default_system_compiles_as_turtle_with_transcript_contract(self):
+        text=SYSTEM.with_name('system.ttl').read_text()
+        compiled=compile_host_graph(text)
+        graph=Graph().parse(data=compiled,format='turtle')
+        self.assertEqual(str(graph.value(HOST.Bootstrap,HOST.protocol)),'turtle_transcript_v1')
+        self.assertTrue(compiled.startswith('# Read the System graph'))
 
     def test_bootstrap_comes_from_packaged_markdown_not_working_directory(self):
         template = SYSTEM.with_name('bootstrap.md')
@@ -103,6 +110,8 @@ class HostGraphCLITests(unittest.TestCase):
         self.home = self.root/'instance'
 
     def invoke(self, command, *options, model=None):
+        if command == 'init' and not (self.home/'runtime.toml').exists():
+            configure_graph_exchange(self.home)
         output = io.StringIO()
         with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
              patch('sys.stdout', output), patch('sys.stderr', output), \

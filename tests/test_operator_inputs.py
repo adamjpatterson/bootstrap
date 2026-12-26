@@ -9,7 +9,7 @@ from unittest.mock import patch
 from rdflib import Graph, URIRef
 from bootstrap_graph.cli import main, parser
 from bootstrap_graph.executor import Executor
-from graph_fixture import initialize_instance, process_graph
+from graph_fixture import configure_graph_exchange, initialize_instance, process_graph
 from graph_script import ScriptedModel, finish, response
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +25,8 @@ class OperatorInputTests(unittest.TestCase):
         self.home = self.root/'instance'
 
     def invoke(self, command, *options, model=None, key=True):
+        if command == 'init' and not (self.home/'runtime.toml').exists():
+            configure_graph_exchange(self.home)
         output = io.StringIO()
         with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
              patch('sys.stdout', output), patch('sys.stderr', output), \
@@ -210,7 +212,7 @@ class OperatorInputTests(unittest.TestCase):
         (self.home/'initial-graph.ttl').unlink()
         self.assertEqual(self.invoke('init')[0],0)
         seed=Graph().parse(self.home/'initial-graph.ttl',format='turtle')
-        self.assertEqual(set(seed),set(Graph().parse(TEMPLATES/'graph.ttl',format='turtle')))
+        self.assertEqual(set(seed),set(Graph().parse(TEMPLATES/'graph-exchange-graph.ttl',format='turtle')))
         self.assertEqual(executor.call('read_state'),revised)
 
     def test_init_preserves_existing_inputs_and_active_state(self):

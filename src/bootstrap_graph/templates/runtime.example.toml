@@ -1,6 +1,6 @@
 # Copied to INSTANCE_HOME/runtime.toml during setup when configuration is missing.
 # Keep the home operator-owned in separated-user deployment.
-execution_protocol = "graph"
+execution_protocol = "turtle_transcript"
 model = "gpt-6.2-sol"
 api_key_env = "OPENAI_API_KEY"
 # base_url = "https://api.openai.com/v1"  # Override OPENAI_BASE_URL or the SDK default.

@@ -56,7 +56,7 @@ def compile_host_graph(text, bootstrap=None):
 def validate_transcript_instructions(text):
     """Require the explicit transcript contract without converting existing inputs."""
     message = ("Turtle transcript execution requires matching System instructions; "
-               "select transcript-system.ttl explicitly")
+               "select the matching system.ttl explicitly")
     try:
         graph = Graph().parse(data=text, format="turtle", publicID="urn:bootstrap:host:")
     except Exception as error:

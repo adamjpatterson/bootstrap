@@ -50,6 +50,35 @@ class CLITests(unittest.TestCase):
         record=list_records(self.home/'records',self.home)[0]
         self.assertEqual(record['execution_policy'],'turtle_transcript_v1')
 
+    def test_default_init_and_run_need_no_protocol_override(self):
+        (self.home/'runtime.toml').unlink()
+        code,out=self.invoke('init')
+        self.assertEqual(code,0,out)
+        import tomllib
+        self.assertEqual(tomllib.loads((self.home/'runtime.toml').read_text())['execution_protocol'],'turtle_transcript')
+        self.assertTrue(Panel(self.home,local=True).configuration()['ready'])
+        self.assertEqual(self.invoke('run',ScriptedModel(['# stop\n']))[0],0)
+
+    def test_opposite_system_adoption_rejects_before_replacing_inputs(self):
+        from bootstrap_graph.defaults import template_path
+        self.assertEqual(self.invoke('init')[0],0)
+        self.assertEqual(self.invoke('run',ScriptedModel(['# stop\n']))[0],0)
+        original={name:(self.home/name).read_bytes() for name in ('system.ttl','bootstrap.md')}
+        code,out=self.invoke('adopt-system-graph',None,'--system-graph',str(template_path('graph-exchange-system.ttl')))
+        self.assertEqual(code,1,out)
+        self.assertIn('matching System instructions',out)
+        self.assertEqual(original,{name:(self.home/name).read_bytes() for name in original})
+        self.assertTrue(Panel(self.home,local=True).configuration()['ready'])
+
+    def test_transcript_init_rejects_legacy_markdown_before_copying_it(self):
+        legacy=Path(self.temp.name)/'legacy.md'
+        for text in ('Legacy instructions.', '@prefix host: <urn:bootstrap:host:> . host:Bootstrap host:protocol "turtle_transcript_v1" .'):
+            legacy.write_text(text)
+            code,out=self.invoke('init',None,'--instructions',str(legacy))
+            self.assertEqual(code,1,out)
+            self.assertFalse((self.home/'instructions.md').exists())
+            self.assertFalse((self.home/'initial-graph.ttl').exists())
+
     def test_existing_graph_instructions_are_not_silently_converted(self):
         (self.home/'runtime.toml').write_text(CONFIG.replace('turtle_transcript','graph'))
         self.assertEqual(self.invoke('init')[0],0)

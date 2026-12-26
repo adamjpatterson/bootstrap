@@ -15,10 +15,10 @@ from contextlib import contextmanager
 from .endpoints import resolve_base_url
 from .executor import Executor
 from .archives import archive_name, prune_records, validate_count
-from .defaults import template_path, runtime_text
+from .defaults import profile_template, template_path, runtime_text
 from .progress import JSONProgress, Progress
 from .reflection import validate_reflection_roles
-from .host_graph import BOOTSTRAP_TEMPLATE, compile_host_graph
+from .host_graph import BOOTSTRAP_TEMPLATE, compile_host_graph, validate_execution_instructions
 from .retries import RetryPolicy
 from .runtime import Journal, Limits, OpenAIModel
 
@@ -192,25 +192,27 @@ def parser():
     return result
 
 
-def instruction_text(home, source=None, system_source=None, prepare=True):
+def instruction_text(home, source=None, system_source=None, prepare=True, execution_protocol=None):
     system_target = home / "system.ttl"
     legacy_target = home / "instructions.md"
     if system_source is not None:
-        return system_graph_text(home, absolute(system_source), prepare=prepare)
+        return system_graph_text(home, absolute(system_source), prepare=prepare, execution_protocol=execution_protocol)
     if source is None:
         if system_target.exists() or system_target.is_symlink():
-            return system_graph_text(home, system_target, prepare=prepare)
+            return system_graph_text(home, system_target, prepare=prepare, execution_protocol=execution_protocol)
         if not (legacy_target.exists() or legacy_target.is_symlink()):
             if not prepare:
                 raise ValueError("Missing prepared system instructions; run init first")
             local_system = Path.cwd() / "system.ttl"
             local_legacy = Path.cwd() / "instructions.md"
             if local_system.exists() or local_system.is_symlink():
-                return system_graph_text(home, local_system)
+                return system_graph_text(home, local_system, execution_protocol=execution_protocol)
             if local_legacy.exists() or local_legacy.is_symlink():
                 source = local_legacy
             else:
-                return system_graph_text(home, template_path("system.ttl"))
+                return system_graph_text(home, template_path("system.ttl"), execution_protocol=execution_protocol)
+    if execution_protocol == 'turtle_transcript':
+        raise ValueError('Turtle transcript execution requires matching System instructions in system.ttl; use --system-graph, or select graph for legacy --instructions')
     target = home / "instructions.md"
     if source is not None:
         path = absolute(source)
@@ -219,18 +221,22 @@ def instruction_text(home, source=None, system_source=None, prepare=True):
     text = path.read_text(encoding="utf-8")
     if not text.strip():
         raise ValueError("Runtime instructions must not be empty")
+    if execution_protocol is not None:
+        validate_execution_instructions(text, execution_protocol)
     if prepare and not target.exists():
         atomic_write(target, text.encode("utf-8"))
     return text
 
 
-def system_graph_text(home, source, replace=False, prepare=True):
+def system_graph_text(home, source, replace=False, prepare=True, execution_protocol=None):
     text = source.read_text(encoding="utf-8")
     bootstrap = home / "bootstrap.md"
     if not prepare and not bootstrap.is_file():
         raise ValueError("Missing prepared bootstrap.md; run init first")
     bootstrap_source = bootstrap if bootstrap.exists() or bootstrap.is_symlink() else BOOTSTRAP_TEMPLATE
     instructions = compile_host_graph(text, bootstrap=bootstrap_source)
+    if execution_protocol is not None:
+        validate_execution_instructions(instructions, execution_protocol)
     if prepare and not (bootstrap.exists() or bootstrap.is_symlink()):
         atomic_write(bootstrap, bootstrap_source.read_bytes())
     target = home / "system.ttl"
@@ -297,20 +303,23 @@ def prepare_worker_directories(home, executor):
         os.close(descriptor)
 
 
-def prepare_inputs(home, executor, *, purpose=None, graph=None, instructions=None, system_graph=None, execution_protocol="graph"):
+def prepare_inputs(home, executor, *, purpose=None, graph=None, instructions=None, system_graph=None, execution_protocol="turtle_transcript"):
     """Prepare missing inputs under the caller's instance lock, without active state."""
     require_graph_execution({"execution_protocol": execution_protocol})
-    if execution_protocol == 'turtle_transcript':
-        if graph is None:graph = template_path('transcript-graph.ttl')
-        if system_graph is None and instructions is None and not any((home/name).exists() or (home/name).is_symlink()
-                for name in ('system.ttl','instructions.md')):
-            system_graph = template_path('transcript-system.ttl')
+    if graph is None:
+        graph = profile_template('graph.ttl', execution_protocol)
+    if system_graph is None and instructions is None and not any(
+            (home/name).exists() or (home/name).is_symlink() for name in ('system.ttl','instructions.md')):
+        legacy = Path.cwd() / 'instructions.md'
+        if not (legacy.exists() or legacy.is_symlink()):
+            system_graph = profile_template('system.ttl', execution_protocol)
     prepare_worker_directories(home, executor)
     if purpose is not None:
         if not isinstance(purpose, str) or not purpose.strip():
             raise ValueError("Purpose must not be empty")
+    instruction_text(home, instructions, system_graph, execution_protocol=execution_protocol)
+    if purpose is not None:
         prepare_purpose(home, executor, graph, purpose)
-    instruction_text(home, instructions, system_graph)
     seed = home / "initial-graph.ttl"
     if not (seed.exists() or seed.is_symlink()):
         source = absolute(graph) if graph is not None else template_path("graph.ttl")
@@ -570,8 +579,8 @@ def main(argv=None, *, interface=None):
             with instance_lock(home):
                 reject_pending_migration(home)
                 state = executor.call("read_state")
-                source = absolute(args.system_graph) if args.system_graph else template_path("system.ttl")
-                system_graph_text(home, source, replace=True)
+                source = absolute(args.system_graph) if args.system_graph else profile_template("system.ttl", config.get("execution_protocol", "graph"))
+                system_graph_text(home, source, replace=True, execution_protocol=config.get("execution_protocol"))
             report(json.dumps({"home": str(home), "revision": state["revision"],
                               "system_graph": str(home / "system.ttl")}))
             return 0
@@ -604,7 +613,7 @@ def main(argv=None, *, interface=None):
                 resume = resume_loader(args.resume, executor, config["model"], args.local, base_url=base_url)
                 instructions = resume["instructions"]
             else:
-                instructions = instruction_text(home, args.instructions, args.system_graph, prepare=False)
+                instructions = instruction_text(home, args.instructions, args.system_graph, prepare=False, execution_protocol=config["execution_protocol"])
             if resume is None:
                 from .host_graph import validate_execution_instructions
                 validate_execution_instructions(instructions, config['execution_protocol'])

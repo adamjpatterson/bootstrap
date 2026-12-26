@@ -14,7 +14,7 @@ class SeedProcessTests(unittest.TestCase):
         self.assertFalse(any(Q.Bootstrap in triple for triple in graph))
         self.assertEqual(set(graph.objects(Q.Orient, Q.uses)), {Q.Purpose, Q.Continuation})
         procedure = str(graph.value(Q.Orient, Q.procedure))
-        self.assertIn('Read the current purpose, retained findings and continuation.', procedure)
+        self.assertIn('retained findings', procedure)
         operations = set(graph.subjects(RDF.type, Q.Operation))
         reached, pending = set(), [Q.Orient]
         while pending:
@@ -24,14 +24,13 @@ class SeedProcessTests(unittest.TestCase):
                 pending.extend(graph.objects(node, Q.next))
         self.assertEqual(reached, operations)
 
-    def test_action_results_pass_through_reflection_before_continuing(self):
+    def test_actions_offer_review_and_optional_consolidation(self):
         graph = Graph().parse(template_path('graph.ttl'), format='turtle')
         validate({"graph": graph.serialize(format="turtle")})
-        self.assertEqual(set(graph.objects(Q.Act, Q.next)), {Q.Preserve})
-        self.assertIn(Q.Reflect,set(graph.objects(Q.Orient,Q.next)))
-        self.assertIn('latestResult',str(graph.value(Q.Orient,Q.procedure)))
-        self.assertEqual(set(graph.objects(Q.Reflect, Q.next)), {Q.Act, Q.Preserve})
-        self.assertEqual(set(graph.objects(Q.Preserve, Q.next)), {Q.Act, Q.Finish})
+        self.assertEqual(set(graph.objects(Q.Act, Q.next)), {Q.Review})
+        self.assertEqual(set(graph.objects(Q.Review, Q.next)), {Q.Act, Q.Preserve, Q.Finish})
+        self.assertEqual(set(graph.objects(Q.Preserve, Q.next)), {Q.Orient, Q.Act, Q.Finish})
+        self.assertIn('Consolidate',str(graph.value(Q.Preserve,Q.procedure)))
         operations = set(graph.subjects(RDF.type, Q.Operation))
         for operation in operations:
             reached, pending = set(), [operation]

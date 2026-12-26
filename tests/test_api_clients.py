@@ -43,6 +43,7 @@ class APIClientTests(unittest.TestCase):
             self.request('api/state', headers={'X-Bootstrap-Instance': quote('/different', safe='')})
 
     def test_headless_request_answer_and_reply_continue_to_completion(self):
+        test_web.configure_graph_exchange(self.panel.home)
         self.post('init', {})
         self.panel.save_configuration('model="test"\nexecution_protocol="graph"\n[limits]\nmax_cycles=8\nmin_call_interval=0\n',
                                       self.panel.configuration()['digest'])

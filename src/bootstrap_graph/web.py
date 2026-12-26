@@ -208,7 +208,7 @@ class Panel:
                 require_graph_execution(config)
                 if ready:
                     from .host_graph import validate_execution_instructions
-                    validate_execution_instructions(instruction_text(self.home, None, None, prepare=False), config['execution_protocol'])
+                    validate_execution_instructions(instruction_text(self.home, None, None, prepare=False, execution_protocol=config['execution_protocol']), config['execution_protocol'])
             except ValueError as error:
                 result['ready'] = False
                 result['execution_error'] = str(error)

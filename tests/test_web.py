@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from unittest.mock import patch
 
+from graph_fixture import configure_graph_exchange
 from graph_script import RequestModel
 
 from bootstrap_graph.cli import main
@@ -152,6 +153,7 @@ class WebTests(unittest.TestCase):
         self.assertIn('model="test"',self.panel.configuration()['text'])
 
     def test_real_host_run_human_answer_logs_and_message_delivery(self):
+        configure_graph_exchange(self.panel.home)
         self.post('init',{})
         self.panel.save_configuration('model="test"\nexecution_protocol="graph"\n[limits]\nmax_cycles=8\nmin_call_interval=0\n',self.panel.configuration()['digest'])
         self.post('message',{'text':'Hello from browser'})
@@ -182,6 +184,7 @@ class WebTests(unittest.TestCase):
             self.request('api/events?record=/etc/passwd')
 
     def test_legacy_graph_error_is_readable_and_does_not_migrate_state(self):
+        configure_graph_exchange(self.panel.home)
         self.panel.initialize()
         state=self.panel.home/'state'
         revision=state/'revisions/old'
@@ -208,6 +211,7 @@ class WebTests(unittest.TestCase):
         self.assertEqual((state/'current').resolve(),revision)
 
     def test_saved_graph_revision_is_available_to_the_panel(self):
+        configure_graph_exchange(self.panel.home)
         self.panel.initialize()
         self.panel.save_configuration('model="test"\nexecution_protocol="graph"\n[limits]\nmax_cycles=8\nmin_call_interval=0\n',self.panel.configuration()['digest'])
         class Model(RequestModel):

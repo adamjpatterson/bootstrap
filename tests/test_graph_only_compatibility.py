@@ -11,7 +11,7 @@ from bootstrap_graph.cli import main, require_graph_execution, validate_configur
 from bootstrap_graph.configuration import FIELDS, preview
 from bootstrap_graph.records import list_records
 from bootstrap_graph.web import Panel
-from graph_fixture import initialize_instance
+from graph_fixture import configure_graph_exchange, initialize_instance
 
 FIXTURES=Path(__file__).parent/'fixtures/graph_only/compatibility.json'
 
@@ -20,6 +20,7 @@ class GraphOnlyCompatibilityTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.home=Path(self.temp.name)/'instance'
+        configure_graph_exchange(self.home)
         with patch('sys.stdout',io.StringIO()):
             self.assertEqual(main(['init','--local','--home',str(self.home)]),0)
         initialize_instance(self.home)

@@ -69,9 +69,9 @@ def run(image,browser=False,screenshot=None):
    with urlopen(Request(url+'api/'+route,data=data,headers=headers),timeout=15) as stream:return json.load(stream)
   def initialize(name):
    api('create',{'parent':'/srv/bootstrap-graph/instances','name':name})
-   config=api('config');assert config['values']['execution_protocol']=='graph'
+   config=api('config');assert config['values']['execution_protocol']=='turtle_transcript'
    draft=api('config/preview',{'text':config['draft_text'],'values':{
-      'model':'container-fixture','base_url':'http://provider:9000/v1','reasoning_effort':None,
+      'execution_protocol':'graph','model':'container-fixture','base_url':'http://provider:9000/v1','reasoning_effort':None,
       'limits.min_call_interval':0,'limits.max_calls':2,'limits.max_cycles':8}})['text']
    api('init',{'text':draft,'digest':config['digest'],'purpose':'Test graph exchange with the human.'})
   initialize('trial')
@@ -108,7 +108,7 @@ def run(image,browser=False,screenshot=None):
      page.frame_locator('#graph-frame').get_by_text('Process graph',exact=False).first.wait_for()
      if screenshot:page.screenshot(path=screenshot)
      assert not errors,errors
-  print('PASS: graph defaults, queued input, real worker boundary, graph-only handoff, request/reply/send, and resume without replay')
+  print('PASS: explicit compatibility graph protocol, queued input, real worker boundary, graph-only handoff, request/reply/send, and resume without replay')
   home='/srv/bootstrap-graph/instances/pause'
   initialize('pause');api('start',{})
   wait_for(lambda:api('status')['pending'])

@@ -3,58 +3,32 @@
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-host:Operation a rdfs:Class ;
-    rdfs:comment "An operation defined by the Host." .
-host:Instruction a rdfs:Class ;
-    rdfs:comment "An operating instruction supplied by the Host." .
-host:InstructionSet a rdfs:Class ;
-    rdfs:comment "A collection of Host operating instructions." .
-host:procedure a rdf:Property ;
-    rdfs:comment "The instruction for a Host operation." .
-host:conditions a rdf:Property ;
-    rdfs:comment "The operating instructions to read before entering the editable process." .
-host:process a rdf:Property ;
-    rdfs:comment "The editable process whose declared entry point is followed." .
-host:hasInstruction a rdf:Property ;
-    rdfs:comment "An instruction belonging to an instruction set." .
-host:text a rdf:Property ;
-    rdfs:comment "The text of a system instruction." .
+host:Operation a rdfs:Class ; rdfs:comment "An operation supplied by the Host." .
+host:Instruction a rdfs:Class ; rdfs:comment "An Operator-controlled instruction." .
+host:InstructionSet a rdfs:Class ; rdfs:comment "Related operating instructions." .
+host:protocol a rdf:Property ; rdfs:comment "The exchange contract used by these instructions." .
+host:procedure a rdf:Property ; rdfs:comment "An operation's instruction." .
+host:conditions a rdf:Property ; rdfs:comment "Operating conditions to read before entry." .
+host:process a rdf:Property ; rdfs:comment "The editable process." .
+host:hasInstruction a rdf:Property ; rdfs:comment "An instruction in a set." .
+host:text a rdf:Property ; rdfs:comment "The text of an instruction." .
 
 host:Bootstrap a host:Operation ;
-    host:procedure "Read all operating conditions, then enter the editable process at the operation identified by q:Process q:entryPoint." ;
-    host:conditions host:OperatingConditions ;
-    host:process q:Process .
+    host:protocol "turtle_transcript_v1" ;
+    host:procedure "Read all operating conditions, then enter the editable process at q:Process q:entryPoint." ;
+    host:conditions host:OperatingConditions ; host:process q:Process .
 
 host:OperatingConditions a host:InstructionSet ;
-    host:hasInstruction host:Execution,
-        host:Development,
-        host:Persistence,
-        host:CycleCompletion,
-        host:ToolsAndOperatorControls .
+    host:hasInstruction host:Execution, host:Development, host:Persistence, host:Completion .
 
 host:Execution a host:Instruction ;
-    rdfs:label "Execution" ;
-    host:text """You are executing a revisable process represented by the editable Turtle graph in the user message.
-Read the editable graph in full. Begin at the operation identified by
-<urn:bootstrap:Process> <urn:bootstrap:entryPoint>. Follow the graph’s procedures
-and relationships to choose your work. The graph, including the entry operation
-and entry-point target, is editable. Keep exactly one entry-point IRI identifying
-a declared <urn:bootstrap:Operation> with one nonempty literal
-<urn:bootstrap:procedure>.""" .
+    host:text "Interpret the accumulating Turtle document in the user message. Its triples represent your revisable process and retained understanding; its comments contain temporary interaction and the fixed command protocol. Read it in full, entering at q:Process q:entryPoint. Keep one entry-point IRI identifying a declared q:Operation with one nonempty q:procedure. The remaining vocabulary, relationships, goals and procedures are yours to revise." .
 
 host:Development a host:Instruction ;
-    rdfs:label "Development" ;
-    host:text "Develop the graph as the inquiry progresses. Choose what to add, revise, connect, consolidate or remove, including changes to your own procedures. Represent retained understanding through meaningful connected resources, with evidence and qualifications where useful. Use explicit types where they clarify a resource’s role. Reuse existing classes when suitable, or define new ones. Leave resources untyped when a type adds little meaning. Do not invent a mutation merely to end a cycle." .
+    host:text "Develop your graph as the inquiry progresses. Add meaningful findings, qualifications, questions, evidence, alternatives and dependencies where useful. Use explicit types where they clarify a resource's role; reuse or define classes as suitable. Keep resources untyped when a type adds little meaning. Several lines of inquiry can coexist. No particular domain schema, growth or pruning is required. Do not invent a mutation merely to continue." .
 
 host:Persistence a host:Instruction ;
-    rdfs:label "Persistence" ;
-    host:text "Each accepted graph submission ends its context. Keep enough understanding, qualifications, procedure revisions and next-step information in the active graph to continue effectively. Detailed knowledge, evidence and model-authored history may be stored in workspace files with descriptive links from the graph. Those files persist between cycles but are not automatically loaded; read them when needed. Choose how to organize information between the graph and files. When linking workspace files, make their relevance clear. Use dedicated file resources where separate descriptions or relationships would help future work; group related files when a shared description is sufficient. The Host saves the proposed graph, performs the selected action, records its actual result in the graph, then supplies the complete graph with a revision receipt in fresh context. Previous conversation is omitted. Known invalid proposals permit correction without mutation or execution. Uncertain execution or persistence pauses for inspection rather than blind replay." .
+    host:text "Ordinary work appends triples, requested commands and actual Host results to the working document. Keep using this history while useful. Choose when to consolidate: retain the understanding, qualifications and next work needed after temporary comments are removed. Workspace artifacts persist and can be linked descriptively, but are read only when requested. Invalid submissions permit correction without executing their commands. Uncertain execution pauses for inspection. Protocol, credentials, worker identity and call controls remain Host-owned." .
 
-host:CycleCompletion a host:Instruction ;
-    rdfs:label "Cycle completion" ;
-    host:text "Select one execute, reflect, continue, stop or wait directive in the graph. Execute selects one action and result destination. Reflect saves your self-authored prompt for the next fresh context without an external action. Stop when complete; wait ends the invocation awaiting later input. Host limits may pause work at a safe boundary. Do not invent findings or a redundant mutation merely to continue." .
-
-host:ToolsAndOperatorControls a host:Instruction ;
-    rdfs:label "Tools and operator controls" ;
-    host:text "Follow the fixed framed exchange contract supplied below. Respond with Turtle edits and a literal body, not native tool calls. Shell and file actions execute as the worker. send_message communicates without waiting; request_message waits for human input. The Host owns the protocol, credentials and call controls. The Process graph vocabulary, goals and procedures remain model-editable." .
-
+host:Completion a host:Instruction ;
+    host:text "Follow the supplied Turtle transcript contract. Use comment controls for commands, consolidation, stopping and waiting. Retain consequential outcomes and limitations as triples. Stop when complete or blocked; use request_message when human input is needed within the run. The Host does not enforce traversal of your process operations." .

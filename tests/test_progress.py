@@ -1,3 +1,4 @@
+from graph_fixture import configure_graph_exchange
 import io
 import json
 import os
@@ -87,6 +88,7 @@ class ProgressCLITests(unittest.TestCase):
             home=Path(temp)/'instance';out=io.StringIO();err=io.StringIO()
             model=ScriptedModel([response(tool('shell',{'command':'printf worker-output'})),response(finish(False))])
             with patch('sys.stdout',out),patch('sys.stderr',err),patch.dict(os.environ,{'OPENAI_API_KEY':'dummy'}):
+                configure_graph_exchange(home)
                 self.assertEqual(main(['init','--local','--home',str(home)]),0)
                 config=home/'runtime.toml'
                 config.write_text('model="test-model"\nexecution_protocol="graph"\n[limits]\nmax_cycles=8\nmin_call_interval=0\n')
@@ -105,6 +107,7 @@ class ProgressCLITests(unittest.TestCase):
                     return super().respond(*args,**kwargs)
             model=ClosingModel([response(finish(False))])
             with patch('sys.stdout',out),patch('sys.stderr',err),patch.dict(os.environ,{'OPENAI_API_KEY':'dummy'}):
+                configure_graph_exchange(home)
                 self.assertEqual(main(['init','--local','--home',str(home)]),0)
                 out.seek(0);out.truncate()
                 with patch('bootstrap_graph.cli.OpenAIModel',return_value=model):

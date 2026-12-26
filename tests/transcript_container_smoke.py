@@ -73,8 +73,9 @@ def run(image, browser=False, screenshot=None):
 
         api('create', {'parent': '/srv/bootstrap-graph/instances', 'name': 'trial'})
         config = api('config')
+        assert config['values']['execution_protocol'] == 'turtle_transcript'
         draft = api('config/preview', {'text': config['draft_text'], 'values': {
-            'execution_protocol': 'turtle_transcript', 'model': 'container-fixture',
+            'model': 'container-fixture',
             'base_url': 'http://provider:9000/v1', 'reasoning_effort': None,
             'limits.min_call_interval': 0, 'limits.max_calls': 2, 'limits.max_cycles': 8}})['text']
         api('init', {'text': draft, 'digest': config['digest'], 'purpose': 'Test transcript integration.'})

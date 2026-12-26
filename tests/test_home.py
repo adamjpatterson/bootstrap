@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from bootstrap_graph.cli import main
 from bootstrap_graph.executor import Executor
-from graph_fixture import initialize_instance
+from graph_fixture import configure_graph_exchange, initialize_instance
 from graph_script import ScriptedModel, finish, response, tool
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +25,9 @@ class InstanceHomeTests(unittest.TestCase):
         self.root = Path(self.temp.name)
 
     def invoke(self, command, home, *extra):
+        if (command == 'init' and '--instructions' in extra and not (home/'runtime.toml').exists()
+                and not (self.root/'runtime.example.toml').exists()):
+            configure_graph_exchange(home)
         args = [command, '--local', '--home', str(home), *extra]
         output = io.StringIO()
         with patch('sys.stdout', output), patch('sys.stderr', io.StringIO()):
@@ -182,11 +185,11 @@ class InstanceHomeTests(unittest.TestCase):
             def respond_request(inner, request):
                 inner.requests.append(request['input'])
                 return next(inner.responses)
-        model = GraphModel([{'status':'completed','output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':'Edit: set\n@prefix x: <urn:bootstrap:exchange:> . x:Round x:directive x:stop .\n---BOOTSTRAP-BODY---\n'}]}]}])
+        model = GraphModel([{'status':'completed','output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':'# stop\n'}]}]}])
         with patch('bootstrap_graph.cli.Path.cwd', return_value=self.root), \
              patch.dict(os.environ, {'OPENAI_API_KEY':'dummy-not-a-key'}), \
              patch('bootstrap_graph.cli.OpenAIModel', return_value=model):
-            self.assertEqual(self.invoke('init', home, *self.initial_inputs())[0], 0)
+            self.assertEqual(self.invoke('init', home)[0], 0)
             code, _ = self.invoke('run', home)
         self.assertEqual(code, 0)
         self.assertEqual((home/'runtime.toml').read_bytes(), (TEMPLATES/'runtime.example.toml').read_bytes())

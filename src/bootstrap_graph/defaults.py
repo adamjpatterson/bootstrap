@@ -24,3 +24,13 @@ def runtime_text(worker_user=None, source=None):
     document = tomlkit.parse(text)
     document['worker_user'] = worker_user
     return tomlkit.dumps(document)
+
+
+def profile_template(name, protocol):
+    """Use a local Operator override or the matching packaged protocol input."""
+    if protocol == 'turtle_transcript':
+        return template_path(name)
+    local = Path.cwd() / name
+    if local.exists() or local.is_symlink():
+        return local.absolute()
+    return template_path('graph-exchange-' + name)

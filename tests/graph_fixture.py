@@ -19,3 +19,13 @@ def initialize_instance(home, workspace=None, state_dir=None):
     executor = Executor(workspace or home/'work', state_dir or home/'state', local=True)
     executor.call('prepare_workspace')
     return initialize_state(home, executor)
+
+
+def configure_graph_exchange(home):
+    """Select the compatibility protocol explicitly for its existing test fixtures."""
+    from pathlib import Path
+    from bootstrap_graph.defaults import runtime_text
+    home = Path(home)
+    home.mkdir(parents=True, exist_ok=True)
+    (home/'runtime.toml').write_text(runtime_text().replace('execution_protocol = "turtle_transcript"', 'execution_protocol = "graph"'))
+    (home/'runtime.toml').chmod(0o600)

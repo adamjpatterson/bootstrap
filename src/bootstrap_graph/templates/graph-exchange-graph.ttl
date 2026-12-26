@@ -1,0 +1,67 @@
+@prefix q: <urn:bootstrap:> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix x: <urn:bootstrap:exchange:> .
+
+q:Operation a rdfs:Class ;
+    rdfs:comment "A procedure interpreted during a cycle." .
+
+q:State a rdfs:Class ;
+    rdfs:comment "Information retained for subsequent work." .
+
+q:Process q:entryPoint q:Orient .
+
+q:entryPoint a rdf:Property ;
+    rdfs:comment "The operation at which a fresh cycle begins." .
+
+x:Round x:directive x:continue .
+
+q:focus a rdf:Property ;
+    rdfs:comment "A resource to follow when resuming the current inquiry." .
+
+q:next a rdf:Property ;
+    rdfs:comment "A subsequent operation; choose a relevant successor where several exist." .
+
+q:procedure a rdf:Property ;
+    rdfs:comment "The instruction for an operation." .
+
+q:records a rdf:Property ;
+    rdfs:comment "Information retained by an operation." .
+
+q:uses a rdf:Property ;
+    rdfs:comment "Information used by an operation." .
+
+q:Orient a q:Operation ;
+    q:next q:Act,
+        q:Finish,
+        q:Reflect ;
+    q:procedure "Read the current purpose, retained findings and continuation. Follow focus links and connected evidence, decisions, uncertainties and pending actions. Distinguish active work from completed or superseded approaches and check whether claims still apply. If x:Round x:latestResult identifies an actual result not yet accounted for in retained understanding, follow that self-contained result to Reflect before preparing another action. Otherwise choose Act, or Finish when no further contribution is needed. Consider new human-message resources when choosing work." ;
+    q:uses q:Continuation,
+        q:Purpose .
+
+q:Reflect a q:Operation ;
+    q:next q:Act,
+        q:Preserve ;
+    q:procedure "Assess the preceding request and actual Host result: How should this discovery change the structure from which I will continue? Consider what it supports or contradicts, retained claims needing qualification, affected decisions or actions, and justified procedure revisions. Retain consequential assessment as connected resources with evidence and qualifications. Choose Act for another request, or Preserve for graph-only continuation, completion or waiting. When a self-authored question or direction would help the next fresh context, you may select the reflect directive with your prompt in the body and a named result resource. Address a pending self-prompt before choosing another action. Reflection remains optional and these procedures are editable." .
+
+q:Continuation a q:State ;
+    rdfs:label "Current inquiry" ;
+    rdfs:comment "Follow the focus links to the work from which to continue." ;
+    q:focus q:Purpose .
+
+q:Finish a q:Operation ;
+    q:procedure "Retain the outcome, evidence and limitations. Submit the graph with the stop directive when complete or blocked, or wait if human input is needed. Keep the reason in the graph." .
+
+q:Preserve a q:Operation ;
+    q:next q:Act,
+        q:Finish ;
+    q:procedure "Organize consequential findings as connected resources and meaningful relationships, retaining evidence, qualifications, alternatives and dependencies. Make current applicability and active, completed or superseded work explicit where useful. Qualify earlier claims when scope changes, preserving valid history. Choose and concisely define vocabulary; no particular reasoning predicates or status scheme are required. Revise procedures when justified and connect revisions to their reasons. Keep Continuation brief with focus links. Submit related edits once as a plain text frame, using set, add/remove patches, or a complete graph replacement. The resulting graph must select an exchange directive and its action if needed. The Host applies edits atomically to the graph already supplied in context. A successful submission ends this context; the next receives the result-bearing graph. Do not invent findings or dummy mutations." ;
+    q:records q:Continuation .
+
+q:Purpose a q:State ;
+    rdfs:label "Developing inquiry" ;
+    rdfs:comment "Investigate how to make your graph a useful basis for continued inquiry. Choose a concrete question, investigate it using available tools, retain what you learn, and develop your process from the results." .
+
+q:Act a q:Operation ;
+    q:next q:Preserve ;
+    q:procedure "Choose one next workspace action using the exchange contract. Encode its action and result destination directly on x:Round. Put the shell command in the literal frame body; read_file uses x:path and an empty body. Retain the working understanding, uncertainty and next action needed after restart, then choose Preserve to submit it. Explicitly set the execute directive and active action to select a new action. The Host assigns its execution ID, performs the action, consumes the active request and links its actual result from x:Round x:latestResult before starting fresh context." .

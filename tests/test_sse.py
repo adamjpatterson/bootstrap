@@ -90,6 +90,7 @@ class StreamTests(unittest.TestCase):
     def test_disconnect_does_not_stop_waiting_host(self):
         import os
         from unittest.mock import patch
+        test_web.configure_graph_exchange(self.panel.home)
         self.post('init',{})
         self.panel.save_configuration('model="test"\nexecution_protocol="graph"\n[limits]\nmax_cycles=8\nmin_call_interval=0\n',self.panel.configuration()['digest'])
         model=test_web.ScriptedModel([
