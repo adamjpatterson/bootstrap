@@ -134,3 +134,7 @@ these results. Preserve the controlled adapters and test a longer task where ear
 constraints and evidence must support later decisions. That would give structured
 continuation an opportunity to help, rather than asking a short retail interaction
 to demonstrate an advantage it may not need.
+
+A [follow-up inspection](graph-follow-up-inspection.md) traces the complaint-only
+Graph failure, enumerates the treatment changes, and measures the reduction in
+model-authored resource connections.

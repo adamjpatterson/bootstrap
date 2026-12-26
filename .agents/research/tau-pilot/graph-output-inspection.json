@@ -1,0 +1,152 @@
+{
+  "old_all_five_tasks": {
+    "episodes": 15,
+    "seed_variants": [
+      {
+        "characters": 4284,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4276,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4306,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4291,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4282,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4271,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4401,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4329,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4320,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4302,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4353,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4372,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4312,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4341,
+        "triples": 51,
+        "operations": 5
+      }
+    ],
+    "totals": {
+      "responses": 114,
+      "output_tokens": 27379,
+      "input_tokens": 747882,
+      "reasoning_tokens": 329,
+      "header_characters": 82650,
+      "body_characters": 24610,
+      "mentioned_triples": 1060,
+      "non_round_triples": 719,
+      "non_round_iri_objects": 492,
+      "non_round_iri_objects_excluding_type": 466,
+      "round_triples": 341,
+      "non_round_literal_or_blank_objects": 227
+    }
+  },
+  "old_earbud_task_only": {
+    "episodes": 3,
+    "seed_variants": [
+      {
+        "characters": 4372,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4312,
+        "triples": 51,
+        "operations": 5
+      },
+      {
+        "characters": 4341,
+        "triples": 51,
+        "operations": 5
+      }
+    ],
+    "totals": {
+      "responses": 16,
+      "output_tokens": 3145,
+      "input_tokens": 97041,
+      "reasoning_tokens": 24,
+      "header_characters": 9599,
+      "body_characters": 2861,
+      "mentioned_triples": 145,
+      "non_round_triples": 97,
+      "non_round_iri_objects": 66,
+      "non_round_iri_objects_excluding_type": 61,
+      "non_round_literal_or_blank_objects": 31,
+      "round_triples": 48
+    }
+  },
+  "controlled_earbud_task": {
+    "episodes": 10,
+    "seed_variants": [
+      {
+        "characters": 1049,
+        "triples": 11,
+        "operations": 1
+      },
+      {
+        "characters": 1083,
+        "triples": 11,
+        "operations": 1
+      }
+    ],
+    "totals": {
+      "responses": 59,
+      "output_tokens": 8874,
+      "input_tokens": 310164,
+      "reasoning_tokens": 187,
+      "header_characters": 21927,
+      "body_characters": 10824,
+      "mentioned_triples": 315,
+      "non_round_triples": 138,
+      "non_round_literal_or_blank_objects": 138,
+      "round_triples": 177
+    }
+  }
+}

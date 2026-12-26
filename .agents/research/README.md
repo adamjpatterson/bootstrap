@@ -28,6 +28,9 @@ Start with the concepts, then choose the observations relevant to your question:
 - [Controlled retail diagnostic](tau-pilot/controlled-findings.md): matched instructions,
   fixed customer openings, decision probes, and a full-conversation follow-up.
 
+- [Process scaffold study plan](process-factorial-plan.md): separate process packaging,
+  connected-resource guidance and Reflect availability on fixed-request tasks.
+
 ## Evidence availability
 
 Raw transcripts, instance snapshots, personal discussions, credentials, and local
