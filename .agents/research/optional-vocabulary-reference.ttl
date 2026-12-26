@@ -1,0 +1,10 @@
+@prefix host: <urn:bootstrap:host:> .
+
+host:OperatingConditions host:hasInstruction host:VocabularyReference .
+host:VocabularyReference a host:Instruction ;
+    host:text """Optional vocabulary reference. These are available building blocks, not a required reconstruction or an exhaustive schema. You may use other names, types, and relationships, or leave resources untyped where appropriate.
+q:Operation denotes an operation with instructions; q:State denotes retained information. q:procedure supplies a procedure as text. q:next connects an operation to a possible following operation; the Host does not enforce that route. q:uses can connect a procedure to information it uses. q:Process q:entryPoint identifies the current entry operation. The existing entry contract still applies; this reference adds no new validation requirement. Classes and properties can have RDF Schema definitions in the editable graph.
+Illustration only (not an instruction to add these resources):
+q:ExampleStep a q:Operation ; q:procedure "Review the linked observation." ; q:uses q:ExampleNote .
+q:ExampleNote a q:State ; rdfs:comment "An observation retained for later work." .
+Choose a representation for its usefulness to the inquiry, rather than to reproduce this example.""" .

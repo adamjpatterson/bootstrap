@@ -17,6 +17,8 @@ Start with the concepts, then choose the observations relevant to your question:
   findings, process simplification, a retained method, and changing rule scope.
 - [Retention-instruction comparison](retention-instructions-2026-12-25.md): two
   organization choices, existing-file links, and a historical-information check.
+- [Optional vocabulary after pruning](optional-vocabulary-2026-12-26.md): different
+  reconstructions with and without a persistent reference, and a delivery failure.
 
 ## Evidence availability
 
