@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import httpx
 from openai import APIConnectionError
@@ -57,6 +58,51 @@ class RuntimeTests(unittest.TestCase):
         limits=kwargs.pop('limits',Limits(max_cycles=3,max_calls=12,max_calls_per_cycle=8,min_call_interval=0))
         return TranscriptRuntime(model,self.executor,'# Scripted system instructions.\n',journal,limits,
                                  instance_home=self.home,emit=lambda text:None,**kwargs)
+
+    def test_revision_cleanup_warnings_survive_later_saves_without_replaying_actions(self):
+        original=self.executor.call
+        expected=[]
+        def call(action,*args,**kwargs):
+            saved=original(action,*args,**kwargs)
+            if action=='save_transcript':
+                transaction=args[0]['transaction_id']
+                # Each successful proposal save warns; the following result save
+                # does not, so reporting cannot depend on the final state alone.
+                if transaction.endswith(':proposal'):
+                    saved['retention_warning']='Could not remove an older snapshot'
+                    expected.append((saved['revision'],transaction))
+            return saved
+        model=ScriptedModel([command('w1','shell','echo once >> warning-count.txt'),'# stop\n'])
+        with patch.object(self.executor,'call',side_effect=call):
+            runtime=self.runtime(model)
+            result=runtime.run()
+        self.assertEqual(result['status'],'stopped')
+        self.assertEqual((self.executor.workspace/'warning-count.txt').read_text(),'once\n')
+        warnings=[e for e in self.events if e['event']=='revision_retention_warning']
+        self.assertEqual([(e['revision'],e['transaction']) for e in warnings],expected)
+        self.assertEqual(len(warnings),2)
+        saved_events=[json.loads(line) for line in runtime.journal.path.read_text().splitlines()]
+        self.assertEqual([e for e in saved_events if e['event']=='revision_retention_warning'],warnings)
+        self.assertTrue(all(e['cycle']==1 and 'older snapshot' in e['warning'] for e in warnings))
+        self.assertNotIn('retention_warning',self.executor.call('read_state'))
+        self.assertNotIn('Could not remove',self.executor.call('read_state')['graph'])
+
+    def test_result_save_cleanup_warnings_are_reported_across_consolidation(self):
+        original=self.executor.call
+        def call(action,*args,**kwargs):
+            saved=original(action,*args,**kwargs)
+            if action=='save_transcript' and args[0]['transaction_id'].endswith(':result'):
+                saved['retention_warning']='Result snapshot cleanup failed'
+            return saved
+        model=ScriptedModel(['q:Finding q:text "Keep this" .\n# consolidate\n','# stop\n'])
+        with patch.object(self.executor,'call',side_effect=call):
+            result=self.runtime(model).run()
+        self.assertEqual((result['status'],result['cycles']),('stopped',2))
+        warnings=[e for e in self.events if e['event']=='revision_retention_warning']
+        self.assertEqual([e['cycle'] for e in warnings],[1,2])
+        self.assertTrue(all(e['transaction'].endswith(':result') for e in warnings))
+        self.assertIn('Keep this',self.executor.call('read_state')['graph'])
+        self.assertFalse(any(e['event']=='tool_requested' for e in self.events))
 
     def test_commands_then_consolidation_start_one_new_cycle(self):
         def after_consolidation(request):

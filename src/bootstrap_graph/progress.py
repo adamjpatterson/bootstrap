@@ -107,6 +107,9 @@ class Progress:
             self.block('summary:', event.get('summary', ''), limit=600)
         elif kind in ('stopped', 'paused'):
             self.line(f'{prefix} {kind.capitalize()} · {event["reason"]} · {event["calls"]} API calls')
+        elif kind == 'revision_retention_warning':
+            self.line(f'{prefix} Revision cleanup warning · revision {event["revision"]}')
+            self.block('warning:', event['warning'])
         elif kind == 'interrupted':
             self.line(f'{prefix} Interrupted')
 

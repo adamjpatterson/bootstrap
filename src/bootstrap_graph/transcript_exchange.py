@@ -1,4 +1,4 @@
-"""Opt-in Turtle transcript transaction prototype; not the production runtime.
+"""Durable Turtle transcript transactions for the Host runtime.
 
 The Host owns this ledger. Source reads, writes and actual commands use the fixed
 worker Executor. Prepared commands have durable intent; claimed commands without
@@ -46,7 +46,7 @@ def result_comments(command, ticket, outcome):
 
 
 class TranscriptExchange:
-    def __init__(self, directory, executor, *, execute=None, fault=None, actions=('shell',), validate_command=None):
+    def __init__(self, directory, executor, *, execute=None, fault=None, actions=('shell',), validate_command=None, on_warning=None):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.path = self.directory / 'ledger.json'
@@ -55,6 +55,7 @@ class TranscriptExchange:
         self.fault = fault or (lambda phase: None)
         self.actions = actions
         self.validate_command = validate_command or (lambda command: None)
+        self.on_warning = on_warning or (lambda revision, warning, transaction: None)
 
     @contextmanager
     def locked(self):
@@ -88,10 +89,13 @@ class TranscriptExchange:
         return self.executor.call('shell', {'command': command['body']})
 
     def save(self, state, source, transaction):
-        return self.executor.call('save_transcript', {
+        saved = self.executor.call('save_transcript', {
             'expected_revision': state['revision'], 'expected_digest': digest(state['graph']),
             'expected_base': state.get('base_iri'), 'source': source,
             'reason': 'Turtle transcript transaction', 'transaction_id': transaction})
+        if saved.get('retention_warning'):
+            self.on_warning(saved['revision'], saved['retention_warning'], transaction)
+        return saved
 
     def submit(self, fragment, expected_state, *, ticket, commentary=(), _human=None):
         if not isinstance(ticket, str) or not re.fullmatch(LABEL, ticket):

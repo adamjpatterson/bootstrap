@@ -188,6 +188,7 @@ function describe(event) {
   if(event.tool) return event.tool.name;
   if(event.text) return event.text.slice(0,160);
   if(event.summary) return event.summary;
+  if(event.warning) return event.warning;
   if(event.reason) return event.reason;
   if(event.event==='api_error')return [event.status_code,event.error_code||event.error_type,event.error_message?.slice(0,160)].filter(value=>value!==undefined&&value!==null&&value!=='').join(' · ');
   if(event.event==='api_request') {

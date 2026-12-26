@@ -45,7 +45,12 @@ class TranscriptRuntime(RuntimeServices):
         self.state = None
         location = Path(self.instance_home) if self.instance_home else self.journal.directory
         self.exchange = TranscriptExchange(location/'.turtle-transcript', self.executor,
-            actions=ACTIONS, execute=self.execute_command, validate_command=self.validate_command)
+            actions=ACTIONS, execute=self.execute_command, validate_command=self.validate_command,
+            on_warning=self.retention_warning)
+
+    def retention_warning(self, revision, warning, transaction):
+        self.journal.event('revision_retention_warning', durable=True, cycle=self.cycle,
+                           revision=revision, warning=warning, transaction=transaction)
 
     def messages(self):
         return [{'role': 'user', 'content': self.state['graph']}] if self.state else []

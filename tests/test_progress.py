@@ -54,6 +54,14 @@ class ProgressTests(unittest.TestCase):
         self.assertNotIn('\x1b',output)
         self.assertLess(len(output),2400)
 
+    def test_revision_cleanup_warning_is_visible(self):
+        stream=io.StringIO()
+        Progress(stream)({'event':'revision_retention_warning','cycle':2,
+                          'revision':'saved-revision','warning':'Cannot remove old snapshot'})
+        self.assertIn('Revision cleanup warning',stream.getvalue())
+        self.assertIn('saved-revision',stream.getvalue())
+        self.assertIn('Cannot remove old snapshot',stream.getvalue())
+
     def test_errors_resumes_and_pauses_are_visible(self):
         stream=io.StringIO()
         progress=Progress(stream)
