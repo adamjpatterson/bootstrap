@@ -1,0 +1,1977 @@
+{
+  "benchmark_commit": "59a200c6d575d595120f1cb70fea53cef0632f6b",
+  "app_helper_version": "0.10.0",
+  "development_task_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "trials_per_condition_per_task": 3,
+  "summary": {
+    "stage": "pilot",
+    "planned_episodes": 45,
+    "attempted_episodes": 46,
+    "unstarted_episodes": 0,
+    "unique_scheduled_cases_attempted": 45,
+    "budget_interrupted_attempts": 1,
+    "cumulative_estimate_usd": "5.8645175",
+    "conditions": {
+      "transcript": {
+        "attempted_episodes": 16,
+        "successful_episodes": 13,
+        "scheduled_cases_with_outcome": 15,
+        "terminal_episodes": 15,
+        "environment_actions": 112,
+        "agent_api_attempts": 112,
+        "customer_api_attempts": 81,
+        "invalid_submissions": 0,
+        "execution_seconds": 257.002,
+        "estimated_cost_usd": "1.6260125",
+        "tokens_agent_and_customer": {
+          "input_tokens": 611137,
+          "output_tokens": 9817,
+          "cached_input_tokens": 56050
+        },
+        "tokens_agent_only": {
+          "input_tokens": 575500,
+          "output_tokens": 7162,
+          "cached_input_tokens": 56050
+        },
+        "pass_k": {
+          "1": 0.8666666666666667,
+          "2": 0.8,
+          "3": 0.8
+        }
+      },
+      "fixed": {
+        "attempted_episodes": 15,
+        "successful_episodes": 14,
+        "scheduled_cases_with_outcome": 15,
+        "terminal_episodes": 15,
+        "environment_actions": 114,
+        "agent_api_attempts": 114,
+        "customer_api_attempts": 81,
+        "invalid_submissions": 0,
+        "execution_seconds": 423.893,
+        "estimated_cost_usd": "1.7059150",
+        "tokens_agent_and_customer": {
+          "input_tokens": 583630,
+          "output_tokens": 24684,
+          "cached_input_tokens": 1068
+        },
+        "tokens_agent_only": {
+          "input_tokens": 545885,
+          "output_tokens": 22098,
+          "cached_input_tokens": 0
+        },
+        "pass_k": {
+          "1": 0.9333333333333333,
+          "2": 0.8666666666666667,
+          "3": 0.8
+        }
+      },
+      "graph": {
+        "attempted_episodes": 15,
+        "successful_episodes": 12,
+        "scheduled_cases_with_outcome": 15,
+        "terminal_episodes": 15,
+        "environment_actions": 111,
+        "agent_api_attempts": 114,
+        "customer_api_attempts": 78,
+        "invalid_submissions": 3,
+        "execution_seconds": 476.494,
+        "estimated_cost_usd": "2.2582900",
+        "tokens_agent_and_customer": {
+          "input_tokens": 784124,
+          "output_tokens": 29798,
+          "cached_input_tokens": 7059
+        },
+        "tokens_agent_only": {
+          "input_tokens": 747882,
+          "output_tokens": 27379,
+          "cached_input_tokens": 5997
+        },
+        "pass_k": {
+          "1": 0.8,
+          "2": 0.8,
+          "3": 0.8
+        }
+      }
+    },
+    "matched_task_trials_attempted": 15,
+    "all_successful_matched_task_trials": 12,
+    "success_matched_token_comparison": {
+      "transcript": {
+        "episodes": 12,
+        "mean_agent_input_tokens": 40488.166666666664,
+        "mean_agent_output_tokens": 497.25,
+        "mean_environment_actions": 7.75
+      },
+      "fixed": {
+        "episodes": 12,
+        "mean_agent_input_tokens": 38109.666666666664,
+        "mean_agent_output_tokens": 1574.0833333333333,
+        "mean_environment_actions": 7.916666666666667
+      },
+      "graph": {
+        "episodes": 12,
+        "mean_agent_input_tokens": 54236.75,
+        "mean_agent_output_tokens": 2019.5,
+        "mean_environment_actions": 8
+      }
+    },
+    "interpretation": "Descriptive development results; repeated trials are clustered within tasks. No held-out performance claim. Compare token means only on equally covered task/trial groups; Success-matched means use final successful case attempts; interrupted attempts remain in overall cost and token totals. These conditional means do not replace all-attempt costs or failure reporting."
+  },
+  "additional_metrics": {
+    "calls": 613,
+    "standard_rate_estimate_usd": "4.8510627",
+    "cached_input_tokens": 64177,
+    "cache_write_tokens": 294438,
+    "peak_input_tokens": 10511,
+    "models": [
+      "gpt-6.2-sol"
+    ],
+    "tiers": [
+      "default"
+    ],
+    "pilot_standard_rate_estimate_by_condition": {
+      "transcript": "1.2290330",
+      "fixed": "1.4261683",
+      "graph": "1.9656314"
+    },
+    "graph_changes": [
+      {
+        "task_id": 0,
+        "trial": 0,
+        "next_relationships_changed": false,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 98
+      },
+      {
+        "task_id": 0,
+        "trial": 1,
+        "next_relationships_changed": true,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 85
+      },
+      {
+        "task_id": 0,
+        "trial": 2,
+        "next_relationships_changed": false,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 86
+      },
+      {
+        "task_id": 1,
+        "trial": 0,
+        "next_relationships_changed": true,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 127
+      },
+      {
+        "task_id": 1,
+        "trial": 1,
+        "next_relationships_changed": false,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 143
+      },
+      {
+        "task_id": 1,
+        "trial": 2,
+        "next_relationships_changed": false,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 154
+      },
+      {
+        "task_id": 2,
+        "trial": 0,
+        "next_relationships_changed": false,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 94
+      },
+      {
+        "task_id": 2,
+        "trial": 1,
+        "next_relationships_changed": false,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 100
+      },
+      {
+        "task_id": 2,
+        "trial": 2,
+        "next_relationships_changed": true,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 97
+      },
+      {
+        "task_id": 3,
+        "trial": 0,
+        "next_relationships_changed": false,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 108
+      },
+      {
+        "task_id": 3,
+        "trial": 1,
+        "next_relationships_changed": false,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 102
+      },
+      {
+        "task_id": 3,
+        "trial": 2,
+        "next_relationships_changed": false,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 99
+      },
+      {
+        "task_id": 4,
+        "trial": 0,
+        "next_relationships_changed": false,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 101
+      },
+      {
+        "task_id": 4,
+        "trial": 1,
+        "next_relationships_changed": false,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 92
+      },
+      {
+        "task_id": 4,
+        "trial": 2,
+        "next_relationships_changed": false,
+        "operation_topology_changed": false,
+        "procedure_changed": false,
+        "self_prompts": 0,
+        "initial_triples": 51,
+        "final_triples": 68
+      }
+    ],
+    "all_episode_seconds": 1214.517,
+    "all_attempt_token_totals": {
+      "input_tokens": 2077475,
+      "output_tokens": 67083,
+      "cached_input_tokens": 64177,
+      "cache_write_30m_tokens": 294438,
+      "cache_write_12h_tokens": 0
+    },
+    "standard_rates_usd_per_million": {
+      "uncached_input": "2",
+      "cached_input": ".10",
+      "cache_write_30m": "2.50",
+      "cache_write_12h": "5",
+      "output": "10"
+    }
+  },
+  "verification": {
+    "attempts_replayed": 49,
+    "terminal_rewards_recomputed": 48,
+    "observations_match": true,
+    "offline_research_tests": 31,
+    "application_tests": 353
+  },
+  "pilot_attempts": [
+    {
+      "stage": "pilot",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 0,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 14.427,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 6,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 28556,
+        "measured_output_tokens": 339,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1896,
+        "measured_output_tokens": 187,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "0.3556900",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 0,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 18.724,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 6,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 27519,
+        "measured_output_tokens": 820,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1899,
+        "measured_output_tokens": 126,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "0.4386950",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 0,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 25.425,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 6,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 36860,
+        "measured_output_tokens": 1337,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1934,
+        "measured_output_tokens": 129,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "0.5503400",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 0,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 19.233,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 6,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 27592,
+        "measured_output_tokens": 810,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1934,
+        "measured_output_tokens": 184,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "0.6340950",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 0,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 23.061,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 6,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 36413,
+        "measured_output_tokens": 1307,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1901,
+        "measured_output_tokens": 100,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "0.7439500",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 0,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 15.143,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 34376,
+        "measured_output_tokens": 382,
+        "measured_cached_input_tokens": 2367,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1919,
+        "measured_output_tokens": 170,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "0.8402075",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 0,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 25.691,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 6,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 36447,
+        "measured_output_tokens": 1276,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1950,
+        "measured_output_tokens": 115,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "0.9501100",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 0,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 13.815,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 6,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 28624,
+        "measured_output_tokens": 321,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1900,
+        "measured_output_tokens": 133,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "1.0309600",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 0,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 19.658,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 6,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 27571,
+        "measured_output_tokens": 887,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1888,
+        "measured_output_tokens": 161,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "1.1150875",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 1,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 45.352,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 10,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 10,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 52139,
+        "measured_output_tokens": 2651,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 4610,
+        "measured_output_tokens": 207,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "1.2855400",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 1,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 48.661,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 10,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 10,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 75735,
+        "measured_output_tokens": 3077,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 4593,
+        "measured_output_tokens": 200,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "1.5191300",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 1,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 24.974,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 11,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 11,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 67261,
+        "measured_output_tokens": 800,
+        "measured_cached_input_tokens": 16050,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 8,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 5131,
+        "measured_output_tokens": 264,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "1.7107500",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 1,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 50.155,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 11,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 11,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 83530,
+        "measured_output_tokens": 3040,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 8,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 5414,
+        "measured_output_tokens": 263,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "1.9661400",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 1,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 25.605,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 11,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 11,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 66404,
+        "measured_output_tokens": 821,
+        "measured_cached_input_tokens": 15183,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 8,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 5022,
+        "measured_output_tokens": 224,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "2.1551550",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 1,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 50.385,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 10,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 10,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 54383,
+        "measured_output_tokens": 3256,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 4502,
+        "measured_output_tokens": 198,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "2.3369075",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 1,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 24.768,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 10,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 10,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 58400,
+        "measured_output_tokens": 695,
+        "measured_cached_input_tokens": 11654,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 4004,
+        "measured_output_tokens": 217,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "2.5020375",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 1,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 44.433,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 10,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 10,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 50987,
+        "measured_output_tokens": 2548,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 4917,
+        "measured_output_tokens": 177,
+        "measured_cached_input_tokens": 1068,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "2.6690475",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 1,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 52.131,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 10,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 10,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 77244,
+        "measured_output_tokens": 3368,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 4901,
+        "measured_output_tokens": 188,
+        "measured_cached_input_tokens": 1062,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "2.9099700",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 2,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 27.342,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 42753,
+        "measured_output_tokens": 1492,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 2010,
+        "measured_output_tokens": 183,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "3.0386275",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 2,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 14.941,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 33940,
+        "measured_output_tokens": 408,
+        "measured_cached_input_tokens": 1161,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1996,
+        "measured_output_tokens": 133,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "3.1338775",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 2,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 20.841,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 31973,
+        "measured_output_tokens": 996,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1953,
+        "measured_output_tokens": 138,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "3.2300325",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 2,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 15.731,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 33698,
+        "measured_output_tokens": 385,
+        "measured_cached_input_tokens": 1124,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1927,
+        "measured_output_tokens": 130,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "3.3242450",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 2,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 23.418,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 32100,
+        "measured_output_tokens": 1035,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 2016,
+        "measured_output_tokens": 208,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "3.4219650",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 2,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 27.469,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 43043,
+        "measured_output_tokens": 1482,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1939,
+        "measured_output_tokens": 182,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "3.5510600",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 2,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 26.708,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 32225,
+        "measured_output_tokens": 1166,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 2012,
+        "measured_output_tokens": 213,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "3.6504425",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 2,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 31.871,
+      "invalid_submissions": 1,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 8,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 49255,
+        "measured_output_tokens": 1773,
+        "measured_cached_input_tokens": 1697,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1979,
+        "measured_output_tokens": 169,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "3.7979475",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 2,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 17.36,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 34036,
+        "measured_output_tokens": 448,
+        "measured_cached_input_tokens": 1197,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1986,
+        "measured_output_tokens": 194,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "3.8944225",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 3,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 14.35,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 33544,
+        "measured_output_tokens": 468,
+        "measured_cached_input_tokens": 1086,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 4,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1372,
+        "measured_output_tokens": 134,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "3.9877325",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 3,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 27.347,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 8,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 8,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 37259,
+        "measured_output_tokens": 1525,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 4,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1393,
+        "measured_output_tokens": 159,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "4.1012025",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 3,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 29.758,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 8,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 8,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 49826,
+        "measured_output_tokens": 1692,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1914,
+        "measured_output_tokens": 172,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "4.2491925",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 3,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 32.908,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 10,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 10,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 46491,
+        "measured_output_tokens": 1711,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 2547,
+        "measured_output_tokens": 181,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "4.3907075",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 3,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 35.953,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 9,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 9,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 56124,
+        "measured_output_tokens": 2083,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 2558,
+        "measured_output_tokens": 188,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "4.5601225",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 3,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 13.67,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 33446,
+        "measured_output_tokens": 432,
+        "measured_cached_input_tokens": 1060,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 4,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1351,
+        "measured_output_tokens": 119,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "4.6526250",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 3,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 41.354,
+      "invalid_submissions": 1,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 9,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 10,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 63611,
+        "measured_output_tokens": 2307,
+        "measured_cached_input_tokens": 2730,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 2518,
+        "measured_output_tokens": 202,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "4.8430375",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "pilot",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 3,
+      "trial": 2,
+      "status": "budget_limit",
+      "seconds": 10.569,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "running",
+        "environment_actions": 5,
+        "official_reward": null,
+        "success": false
+      },
+      "agent_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 22846,
+        "measured_output_tokens": 267,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 4,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1395,
+        "measured_output_tokens": 118,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "4.9074900",
+      "budget_ceiling_usd": "5"
+    },
+    {
+      "stage": "continuation",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 3,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 15.315,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 7,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 33573,
+        "measured_output_tokens": 468,
+        "measured_cached_input_tokens": 1091,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 4,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 1367,
+        "measured_output_tokens": 204,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "5.0015600",
+      "budget_ceiling_usd": "15"
+    },
+    {
+      "stage": "continuation",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 3,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 26.905,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 8,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 8,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 37077,
+        "measured_output_tokens": 1484,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 5,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 2056,
+        "measured_output_tokens": 161,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "5.1158425",
+      "budget_ceiling_usd": "15"
+    },
+    {
+      "stage": "continuation",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 4,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 30.639,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 8,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 8,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 37802,
+        "measured_output_tokens": 1500,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 2537,
+        "measured_output_tokens": 199,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "5.2336800",
+      "budget_ceiling_usd": "15"
+    },
+    {
+      "stage": "continuation",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 4,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 22.115,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 6,
+        "official_reward": 0.0,
+        "success": false
+      },
+      "agent_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 37351,
+        "measured_output_tokens": 1289,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 3,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 892,
+        "measured_output_tokens": 82,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "5.3429975",
+      "budget_ceiling_usd": "15"
+    },
+    {
+      "stage": "continuation",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 4,
+      "trial": 0,
+      "status": "terminal",
+      "seconds": 17.624,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 8,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 8,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 40645,
+        "measured_output_tokens": 507,
+        "measured_cached_input_tokens": 4077,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 2630,
+        "measured_output_tokens": 154,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "5.4577950",
+      "budget_ceiling_usd": "15"
+    },
+    {
+      "stage": "continuation",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 4,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 22.365,
+      "invalid_submissions": 1,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 6,
+        "official_reward": 0.0,
+        "success": false
+      },
+      "agent_usage": {
+        "attempts": 7,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 42792,
+        "measured_output_tokens": 1269,
+        "measured_cached_input_tokens": 1570,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 3,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 860,
+        "measured_output_tokens": 73,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "5.5803450",
+      "budget_ceiling_usd": "15"
+    },
+    {
+      "stage": "continuation",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 4,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 9.575,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 3,
+        "official_reward": 0.0,
+        "success": false
+      },
+      "agent_usage": {
+        "attempts": 3,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 13066,
+        "measured_output_tokens": 213,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 3,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 869,
+        "measured_output_tokens": 127,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "5.6185825",
+      "budget_ceiling_usd": "15"
+    },
+    {
+      "stage": "continuation",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 4,
+      "trial": 1,
+      "status": "terminal",
+      "seconds": 9.18,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 3,
+        "official_reward": 0.0,
+        "success": false
+      },
+      "agent_usage": {
+        "attempts": 3,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 13233,
+        "measured_output_tokens": 329,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 3,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 871,
+        "measured_output_tokens": 71,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "5.6578425",
+      "budget_ceiling_usd": "15"
+    },
+    {
+      "stage": "continuation",
+      "condition": "transcript",
+      "task_split": "dev",
+      "task_id": 4,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 9.135,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 3,
+        "official_reward": 0.0,
+        "success": false
+      },
+      "agent_usage": {
+        "attempts": 3,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 13085,
+        "measured_output_tokens": 208,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 3,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 872,
+        "measured_output_tokens": 147,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "5.6962850",
+      "budget_ceiling_usd": "15"
+    },
+    {
+      "stage": "continuation",
+      "condition": "fixed",
+      "task_split": "dev",
+      "task_id": 4,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 28.162,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 8,
+        "official_reward": 1.0,
+        "success": true
+      },
+      "agent_usage": {
+        "attempts": 8,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 37534,
+        "measured_output_tokens": 1380,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 6,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 2610,
+        "measured_output_tokens": 203,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "5.8124750",
+      "budget_ceiling_usd": "15"
+    },
+    {
+      "stage": "continuation",
+      "condition": "graph",
+      "task_split": "dev",
+      "task_id": 4,
+      "trial": 2,
+      "status": "terminal",
+      "seconds": 13.143,
+      "invalid_submissions": 0,
+      "outcome": {
+        "termination": "terminal",
+        "environment_actions": 3,
+        "official_reward": 0.0,
+        "success": false
+      },
+      "agent_usage": {
+        "attempts": 3,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 16898,
+        "measured_output_tokens": 587,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "customer_usage": {
+        "attempts": 3,
+        "unmeasured_attempts": 0,
+        "measured_input_tokens": 879,
+        "measured_output_tokens": 173,
+        "measured_cached_input_tokens": 0,
+        "unknown_cache_attempts": 0,
+        "reported_cost_usd": null
+      },
+      "cumulative_estimate_usd": "5.8645175",
+      "budget_ceiling_usd": "15"
+    }
+  ]
+}

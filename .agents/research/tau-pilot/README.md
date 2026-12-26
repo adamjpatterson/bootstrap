@@ -19,6 +19,9 @@ power. No test tasks are used for development.
   Its `benchmark` action is a research extension, not a production Host action.
 - `test_contexts.py` and `test_calibrate.py`: scripted contexts and end-to-end
   calibration, including the actual customer class's constructor/reset calls.
+- `summarize.py --records PRIVATE_DIRECTORY`: report coverage, original outcomes,
+  actions, latency, estimated cost and tokens. pass^k is omitted when a condition
+  lacks the planned task/trial coverage. Cached tokens remain a subset of input.
 - `verify.py --source CHECKOUT --records PRIVATE_DIRECTORY`: replay recorded
   actions with recorded customer replies, recompute the original reward, and
   compare token totals with provider responses. No API calls.
@@ -34,7 +37,9 @@ It is our implementation of the fixed-state idea, not an author-provided schema.
 
 The graph starts from the bundled graph with workspace-specific Act/Preserve
 wording adapted to retail actions and a general retail purpose. It can revise its
-process or use Reflect. Results retain the actual request and observation at the
+process or use Reflect. Its fixed instructions are the benchmark-specific text in
+`contexts.py`, rather than the production System graph. Every episode starts with
+a fresh graph/state/transcript; there is no learning transfer between tasks. Results retain the actual request and observation at the
 model-named destination. No arm can read files, execute shell commands, or inspect
 hidden evaluator data. Controller records never become model tools.
 
@@ -97,3 +102,14 @@ all earlier per-episode limits remain. The first budget or infrastructure failur
 stops the schedule, leaving unfinished coverage explicit. These are development
 results, and calibration task 0 is intentionally reused. They must not be presented
 as held-out test performance or as an exact reproduction of SKILL.state.
+
+An Operator may raise the allowance explicitly with `--ceiling-usd`. If a pilot
+stopped at its budget, `--previous-pilot PREVIOUS_DIRECTORY` skips completed cases,
+including failed model outcomes, and starts only the remaining cases. A partially
+executed quota-interrupted case starts with a fresh mock database; its original
+records and costs remain part of the study. This is not a production instance
+resume operation. Continuation checks the task-facing code hashes, dependency
+versions, models, and limits against the preceding manifest before issuing calls.
+
+The completed [pilot findings](findings.md) and [per-attempt aggregates](results.json)
+retain the unsuccessful outcomes and the authorized budget interruption.

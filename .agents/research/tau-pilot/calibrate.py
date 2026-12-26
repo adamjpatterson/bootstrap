@@ -1,4 +1,4 @@
-"""Explicit live calibration: three conditions, one development task, $2 allowance.
+"""Bounded live calibration and development pilot over three continuation conditions.
 
 Run only in an isolated VPN-connected container. API credentials stay in the
 controller process. Models receive no execution tools other than the listed
@@ -207,10 +207,20 @@ def schedule(stage):
             for task in range(5) for trial in range(3) for position in range(3)]
 
 
+def remaining_schedule(previous):
+    allowed = {'terminal', 'early_stop', 'action_limit', 'agent_call_limit', 'budget_limit'}
+    if any(row['status'] not in allowed for row in previous):
+        raise ValueError('Only an Operator-budget interruption can continue automatically')
+    complete = {(row['task_id'], row['trial'], row['condition']) for row in previous if row['status'] != 'budget_limit'}
+    return [entry for entry in schedule('pilot') if entry not in complete]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--ceiling-usd', type=Decimal, help='Operator-selected cumulative estimate ceiling')
+    parser.add_argument('--previous-pilot', type=Path, help='Continue only unfinished cases after an Operator budget interruption')
     parser.add_argument('--stage', choices=['calibration', 'pilot'], default='calibration')
     parser.add_argument('--calibration-records', type=Path, help='Required for pilot: earlier calibration directory for cumulative spending')
     parser.add_argument('--live', action='store_true', help='Required explicit authorization to make API requests')
@@ -228,23 +238,47 @@ def main():
         if len(previous) != 3 or any(r['status'] != 'terminal' for r in previous):
             parser.error('Expected three completed calibration episodes')
         prior = Decimal(previous[-1]['cumulative_estimate_usd'])
+    plan = schedule(args.stage)
+    previous_manifest = None
+    if args.previous_pilot is not None:
+        if args.stage != 'pilot':
+            parser.error('--previous-pilot requires --stage pilot')
+        previous_manifest = json.loads((args.previous_pilot / 'manifest.json').read_text())
+        previous_rows = json.loads((args.previous_pilot / 'results.json').read_text())
+        if previous_manifest['stage'] != 'pilot' or previous_rows[-1]['status'] != 'budget_limit':
+            parser.error('Expected a pilot stopped by its Operator budget')
+        plan = remaining_schedule(previous_rows)
+        prior = Decimal(previous_rows[-1]['cumulative_estimate_usd'])
+        for filename in ('bridge.py', 'contexts.py'):
+            digest = __import__('hashlib').sha256((Path(__file__).parent / filename).read_bytes()).hexdigest()
+            if previous_manifest['adapter_sha256'][filename] != digest:
+                parser.error('Task-facing adapter changed; require a new study')
+    ceiling = args.ceiling_usd if args.ceiling_usd is not None else Decimal('2' if args.stage == 'calibration' else '5')
+    if not ceiling.is_finite() or ceiling <= prior:
+        parser.error('Ceiling must be finite and exceed prior spending estimate')
     os.umask(0o077)
     args.output.mkdir(parents=True, exist_ok=False, mode=0o700)
     manifest.pop('model_calls')
     manifest['adapter_sha256'] = {path.name: __import__('hashlib').sha256(path.read_bytes()).hexdigest()
                                   for path in Path(__file__).parent.glob('*.py')}
     manifest.update({'agent_model': MODEL, 'customer_model': MODEL, 'reasoning_effort': 'medium',
-                     'schedule': schedule(args.stage), 'stage': args.stage,
+                     'schedule': plan, 'stage': args.stage,
+                     'continued_from': None if args.previous_pilot is None else args.previous_pilot.name,
                      'task_split': 'dev', 'task_ids': [0] if args.stage == 'calibration' else list(range(5)),
                      'trials': 1 if args.stage == 'calibration' else 3,
                      'max_actions': 30, 'max_calls_per_actor_per_episode': 60,
                      'max_output_tokens': MAX_OUTPUT, 'max_input_bytes': MAX_INPUT_BYTES,
-                     'episode_seconds': 1200, 'ceiling_usd': '2' if args.stage == 'calibration' else '5',
+                     'episode_seconds': 1200, 'ceiling_usd': str(ceiling),
                      'prior_estimate_usd': str(prior), 'automatic_retries': 0,
                      'pricing_source': PRICING_SOURCE, 'conservative_input_rate_per_million': str(INPUT_RATE),
                      'output_rate_per_million': str(OUTPUT_RATE),
                      'started_at': datetime.now(timezone.utc).isoformat(),
                      'packages': sorted(f'{p.metadata["Name"]}=={p.version}' for p in importlib.metadata.distributions())})
+    if previous_manifest is not None:
+        for field in ('commit', 'agent_model', 'customer_model', 'reasoning_effort', 'max_actions',
+                      'max_calls_per_actor_per_episode', 'max_output_tokens', 'max_input_bytes', 'episode_seconds', 'packages'):
+            if manifest[field] != previous_manifest[field]:
+                raise ValueError('Continuation configuration differs: ' + field)
     save(args.output / 'manifest.json', manifest)
     from openai import OpenAI
     client = OpenAI(api_key=os.environ['OPENAI_API_KEY'], base_url='https://api.openai.com/v1', max_retries=0, timeout=90)

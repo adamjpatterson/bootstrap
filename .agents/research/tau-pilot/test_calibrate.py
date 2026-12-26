@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from bridge import UsageLedger
-from calibrate import API, Budget, BudgetStop, run_episode, schedule
+from calibrate import API, Budget, BudgetStop, run_episode, schedule, remaining_schedule
 from tau_bench.envs.base import Env
 from tau_bench.types import Task
 
@@ -48,6 +48,19 @@ def fixture_env(**kwargs):
 
 
 class CalibrationChecks(unittest.TestCase):
+    def test_budget_extension_never_repeats_completed_or_failed_model_trials(self):
+        rows = [{'task_id': 0, 'trial': 0, 'condition': 'transcript', 'status': 'terminal'},
+                {'task_id': 0, 'trial': 0, 'condition': 'fixed', 'status': 'early_stop'},
+                {'task_id': 0, 'trial': 0, 'condition': 'graph', 'status': 'budget_limit'}]
+        remaining = remaining_schedule(rows)
+        self.assertNotIn((0, 0, 'transcript'), remaining)
+        self.assertNotIn((0, 0, 'fixed'), remaining)
+        self.assertIn((0, 0, 'graph'), remaining)
+        self.assertEqual(len(remaining), 43)
+        rows[-1]['status'] = 'environment_error'
+        with self.assertRaises(ValueError):
+            remaining_schedule(rows)
+
     def test_pilot_schedule_balances_positions_and_preserves_task_trials(self):
         plan = schedule('pilot')
         self.assertEqual(len(plan), 45)

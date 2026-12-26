@@ -137,7 +137,8 @@ when estimating money. Never infer monetary cost from token counts alone.
 
 Before launching, inspect current VPN/container health and obtain a conservative
 cost estimate from observed scripted payload sizes and current provider pricing.
-Use a $5 total pilot spending ceiling including calibration. Check a conservative
+The initial total allowance is $5 including calibration. An explicit Operator
+extension must be recorded without discarding earlier attempts. Check a conservative
 reservation before every agent/customer request, and document that this is an
 estimate rather than a provider-enforced dollar cap. Keep Operator call
 limits effective. If the pilot cannot fit, stop and report partial coverage rather
@@ -154,12 +155,16 @@ its tasks, policies, and scoring have changed.
 
 The external bridge, three continuation contexts, shared action dispatcher,
 per-request usage accounting, and bounded controller are in
-[tau-pilot](tau-pilot/README.md). Twenty-six offline checks pass, including inside
-the research image with networking disabled. The application regression suite
-also passes (353 tests), and wheel/source builds succeed.
+[tau-pilot](tau-pilot/README.md). Thirty-one offline checks pass locally. The
+execution images passed their earlier 26- and 30-check sets with networking
+disabled. The application regression suite also passes (353 tests), and
+wheel/source builds succeed.
 
 The three calibration episodes completed with original rewards independently
 recomputed by replaying their recorded actions and customer observations. They
 are a mechanics and cost check, not a claim about a graph advantage. The balanced
-development pilot is the next stage; its outcomes must be reported separately
-from held-out benchmark performance. Preserve interruptions and incomplete coverage.
+development pilot is complete: see [findings](tau-pilot/findings.md) and
+[per-attempt results](tau-pilot/results.json). Its outcomes are development results,
+not held-out benchmark performance. All model failures and the quota interruption
+are retained. The Operator authorized a larger allowance during execution; the
+final estimates remained below $6 including calibration.

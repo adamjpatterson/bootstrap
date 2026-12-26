@@ -21,7 +21,9 @@ Start with the concepts, then choose the observations relevant to your question:
   reconstructions with and without a persistent reference, and a delivery failure.
 
 - [Benchmark audit and pilot](benchmark-pilot.md): pinned τ-bench sources, scoring,
-  integration hazards, and a three-condition evaluation protocol. No live results yet.
+  integration hazards, and a three-condition evaluation protocol.
+- [Retail pilot findings](tau-pilot/findings.md): 45 completed development cases,
+  scores, token overhead, failure inspection, and reproducible research code.
 
 ## Evidence availability
 
