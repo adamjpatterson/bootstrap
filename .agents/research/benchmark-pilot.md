@@ -7,7 +7,9 @@ public tasks, simulated customers, domain tools, and an existing outcome scorer.
 This addresses the same kind of interactive task evaluated in SKILL.state.
 It does not yet reproduce that paper's numerical results.
 
-No paid trials were run for this audit. No application or deployment code changed.
+The source audit itself used no paid calls. The external adapter and subsequent
+calibration are recorded in [the pilot workspace](tau-pilot/README.md). No
+application or deployment code changed.
 
 ## Sources and pinned revisions
 
@@ -106,7 +108,9 @@ features of Bootstrap Graph; later ablations can separate those features.
 2. Test the bridge without API calls: observation allowlist, hidden-data exclusion,
    equivalent action dispatch, unknown actions, termination, and unmodified scoring.
    Test usage accounting with multiple scripted customer and agent calls.
-3. Run development task IDs **0–4**, three trials each, under all three conditions:
+3. First calibrate on development task 0 once per condition with a $2 allowance.
+   Measure duration, usage and interface behavior before expanding. Then run
+   development task IDs **0–4**, three trials each, under all three conditions:
    **45 episodes**. These are integration results, not a headline benchmark score.
    Use the existing Operator-selected `gpt-6.2-sol` for the agent; initially use
    that same model for the customer with the benchmark's `llm` simulator strategy.
@@ -133,8 +137,9 @@ when estimating money. Never infer monetary cost from token counts alone.
 
 Before launching, inspect current VPN/container health and obtain a conservative
 cost estimate from observed scripted payload sizes and current provider pricing.
-Use a $5 initial pilot spending ceiling with a stop between episodes; document
-that a single in-flight request can exceed a soft estimate. Keep Operator call
+Use a $5 total pilot spending ceiling including calibration. Check a conservative
+reservation before every agent/customer request, and document that this is an
+estimate rather than a provider-enforced dollar cap. Keep Operator call
 limits effective. If the pilot cannot fit, stop and report partial coverage rather
 than silently reducing trials or changing models.
 
@@ -145,10 +150,16 @@ sampling unit; do not treat repeated trials of one task as independent tasks.
 A maintained-successor evaluation should be a separate, pinned study because
 its tasks, policies, and scoring have changed.
 
-## What remains to do
+## Implementation status
 
-The adapter and its scripted tests are not built. Model endpoint compatibility,
-customer accounting, the fixed-state schema, a resolved dependency lock, and the
-cost estimate remain execution gates. No inference about a graph advantage follows
-from this source audit. The next concrete contribution is the shared action bridge
-and its leakage tests, followed by the development pilot if those checks pass.
+The external bridge, three continuation contexts, shared action dispatcher,
+per-request usage accounting, and bounded controller are in
+[tau-pilot](tau-pilot/README.md). Twenty-six offline checks pass, including inside
+the research image with networking disabled. The application regression suite
+also passes (353 tests), and wheel/source builds succeed.
+
+The three calibration episodes completed with original rewards independently
+recomputed by replaying their recorded actions and customer observations. They
+are a mechanics and cost check, not a claim about a graph advantage. The balanced
+development pilot is the next stage; its outcomes must be reported separately
+from held-out benchmark performance. Preserve interruptions and incomplete coverage.
