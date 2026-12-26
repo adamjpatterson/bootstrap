@@ -113,3 +113,21 @@ versions, models, and limits against the preceding manifest before issuing calls
 
 The completed [pilot findings](findings.md) and [per-attempt aggregates](results.json)
 retain the unsuccessful outcomes and the authorized budget interruption.
+
+## Controlled failure diagnostic
+
+The [post-hoc audit](prompt-audit.md) identified unequal instructions and customer
+openings in the first pilot. The [revised design](controlled-follow-up.md) describes
+an identical-input probe followed by interactive episodes on that inspected scenario.
+`controlled.py` implements these separate stages; `test_controlled.py` checks prompt
+parity, disabled Reflect, opening variants, schedule balance and fixture equivalence.
+`assess_controlled.py` independently checks usage, shared request blocks and, with a
+pinned source checkout, replays full-episode observations and original outcomes.
+
+Use a separate private output directory for each invocation. The first live preflight
+exposed ambiguous literal-header instructions; that attempt remains outside the
+behavioral cohort. Clarified instructions are frozen for the subsequent comparison.
+These are diagnostic research adapters, not changes to the production templates.
+
+The controlled diagnostic is complete: [plain-language findings](controlled-findings.md)
+and [aggregate results](controlled-results.json). The original pilot remains unchanged.

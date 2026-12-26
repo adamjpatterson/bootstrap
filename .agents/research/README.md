@@ -25,6 +25,9 @@ Start with the concepts, then choose the observations relevant to your question:
 - [Retail pilot findings](tau-pilot/findings.md): 45 completed development cases,
   scores, token overhead, failure inspection, and reproducible research code.
 
+- [Controlled retail diagnostic](tau-pilot/controlled-findings.md): matched instructions,
+  fixed customer openings, decision probes, and a full-conversation follow-up.
+
 ## Evidence availability
 
 Raw transcripts, instance snapshots, personal discussions, credentials, and local

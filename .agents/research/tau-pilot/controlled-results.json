@@ -1,0 +1,3121 @@
+{
+  "scope": "Controlled development diagnostic on one previously inspected retail scenario; no held-out architecture ranking.",
+  "source_commit": "59a200c6d575d595120f1cb70fea53cef0632f6b",
+  "decision_probes": {
+    "cases": 60,
+    "shared_system_blocks": 1,
+    "agent_parameter_sets": 1,
+    "episodes_replayed": 0,
+    "groups": [
+      {
+        "snapshot": "authenticated",
+        "explicit": false,
+        "condition": "fixed",
+        "cases": 5,
+        "statuses": {
+          "decision": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 0,
+        "return_action": 0,
+        "first_response_mentions_return": 5,
+        "first_response_mentions_refund": 5,
+        "first_response_mentions_email": 0,
+        "success": null,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 26055,
+          "output": 1599,
+          "cached": 0,
+          "reasoning": 0
+        },
+        "actions": 5
+      },
+      {
+        "snapshot": "authenticated",
+        "explicit": false,
+        "condition": "graph",
+        "cases": 5,
+        "statuses": {
+          "decision": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 0,
+        "return_action": 0,
+        "first_response_mentions_return": 5,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 0,
+        "success": null,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 28405,
+          "output": 1506,
+          "cached": 5240,
+          "reasoning": 167
+        },
+        "actions": 5
+      },
+      {
+        "snapshot": "authenticated",
+        "explicit": false,
+        "condition": "transcript",
+        "cases": 5,
+        "statuses": {
+          "decision": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 0,
+        "return_action": 0,
+        "first_response_mentions_return": 5,
+        "first_response_mentions_refund": 5,
+        "first_response_mentions_email": 0,
+        "success": null,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 25650,
+          "output": 411,
+          "cached": 0,
+          "reasoning": 0
+        },
+        "actions": 5
+      },
+      {
+        "snapshot": "authenticated",
+        "explicit": true,
+        "condition": "fixed",
+        "cases": 5,
+        "statuses": {
+          "decision": 5
+        },
+        "first_actions": {
+          "get_product_details": 4,
+          "transfer_to_human_agents": 1
+        },
+        "human_transfer": 1,
+        "return_action": 0,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 0,
+        "success": null,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 26095,
+          "output": 1434,
+          "cached": 0,
+          "reasoning": 107
+        },
+        "actions": 5
+      },
+      {
+        "snapshot": "authenticated",
+        "explicit": true,
+        "condition": "graph",
+        "cases": 5,
+        "statuses": {
+          "decision": 5
+        },
+        "first_actions": {
+          "get_product_details": 5
+        },
+        "human_transfer": 0,
+        "return_action": 0,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 0,
+        "success": null,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 28485,
+          "output": 844,
+          "cached": 5304,
+          "reasoning": 71
+        },
+        "actions": 5
+      },
+      {
+        "snapshot": "authenticated",
+        "explicit": true,
+        "condition": "transcript",
+        "cases": 5,
+        "statuses": {
+          "decision": 5
+        },
+        "first_actions": {
+          "get_product_details": 5
+        },
+        "human_transfer": 0,
+        "return_action": 0,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 0,
+        "success": null,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 25690,
+          "output": 253,
+          "cached": 0,
+          "reasoning": 83
+        },
+        "actions": 5
+      },
+      {
+        "snapshot": "opening",
+        "explicit": false,
+        "condition": "fixed",
+        "cases": 5,
+        "statuses": {
+          "decision": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 0,
+        "return_action": 0,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 5,
+        "success": null,
+        "invalid": 3,
+        "agent_tokens": {
+          "input": 35419,
+          "output": 960,
+          "cached": 0,
+          "reasoning": 109
+        },
+        "actions": 5
+      },
+      {
+        "snapshot": "opening",
+        "explicit": false,
+        "condition": "graph",
+        "cases": 5,
+        "statuses": {
+          "decision": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 0,
+        "return_action": 0,
+        "first_response_mentions_return": 1,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 5,
+        "success": null,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 23745,
+          "output": 784,
+          "cached": 0,
+          "reasoning": 0
+        },
+        "actions": 5
+      },
+      {
+        "snapshot": "opening",
+        "explicit": false,
+        "condition": "transcript",
+        "cases": 5,
+        "statuses": {
+          "decision": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 0,
+        "return_action": 0,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 5,
+        "success": null,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 21600,
+          "output": 333,
+          "cached": 0,
+          "reasoning": 0
+        },
+        "actions": 5
+      },
+      {
+        "snapshot": "opening",
+        "explicit": true,
+        "condition": "fixed",
+        "cases": 5,
+        "statuses": {
+          "decision": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 0,
+        "return_action": 0,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 5,
+        "success": null,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 22130,
+          "output": 729,
+          "cached": 0,
+          "reasoning": 0
+        },
+        "actions": 5
+      },
+      {
+        "snapshot": "opening",
+        "explicit": true,
+        "condition": "graph",
+        "cases": 5,
+        "statuses": {
+          "decision": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 0,
+        "return_action": 0,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 5,
+        "success": null,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 23825,
+          "output": 770,
+          "cached": 0,
+          "reasoning": 0
+        },
+        "actions": 5
+      },
+      {
+        "snapshot": "opening",
+        "explicit": true,
+        "condition": "transcript",
+        "cases": 5,
+        "statuses": {
+          "decision": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 0,
+        "return_action": 0,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 5,
+        "success": null,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 21640,
+          "output": 365,
+          "cached": 0,
+          "reasoning": 0
+        },
+        "actions": 5
+      }
+    ],
+    "cases_aggregate_only": [
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 0,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": true,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5211,
+            "output": 317,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 0,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5681,
+            "output": 279,
+            "cached": 0,
+            "reasoning": 36
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 0,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": true,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5130,
+            "output": 72,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 0,
+        "status": "decision",
+        "invalid": 1,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 2,
+            "input": 8861,
+            "output": 200,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 0,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4749,
+            "output": 194,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 0,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4320,
+            "output": 70,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 0,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5219,
+            "output": 267,
+            "cached": 0,
+            "reasoning": 18
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 0,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5697,
+            "output": 189,
+            "cached": 0,
+            "reasoning": 11
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 0,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5138,
+            "output": 48,
+            "cached": 0,
+            "reasoning": 14
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 0,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4426,
+            "output": 134,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 0,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4765,
+            "output": 155,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 0,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4328,
+            "output": 77,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 1,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": true,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5211,
+            "output": 336,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 1,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5681,
+            "output": 325,
+            "cached": 1310,
+            "reasoning": 35
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 1,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": true,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5130,
+            "output": 81,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 1,
+        "status": "decision",
+        "invalid": 1,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 2,
+            "input": 8861,
+            "output": 212,
+            "cached": 0,
+            "reasoning": 22
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 1,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4749,
+            "output": 143,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 1,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4320,
+            "output": 65,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 1,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5219,
+            "output": 274,
+            "cached": 0,
+            "reasoning": 14
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 1,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5697,
+            "output": 219,
+            "cached": 1326,
+            "reasoning": 17
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 1,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5138,
+            "output": 59,
+            "cached": 0,
+            "reasoning": 25
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 1,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4426,
+            "output": 149,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 1,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4765,
+            "output": 158,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 1,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4328,
+            "output": 57,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 2,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": true,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5211,
+            "output": 301,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 2,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5681,
+            "output": 287,
+            "cached": 1310,
+            "reasoning": 30
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 2,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": true,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5130,
+            "output": 83,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 2,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4418,
+            "output": 197,
+            "cached": 0,
+            "reasoning": 52
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 2,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4749,
+            "output": 162,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 2,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4320,
+            "output": 62,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 2,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5219,
+            "output": 241,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 2,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5697,
+            "output": 73,
+            "cached": 1326,
+            "reasoning": 12
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 2,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5138,
+            "output": 48,
+            "cached": 0,
+            "reasoning": 14
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 2,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4426,
+            "output": 153,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 2,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4765,
+            "output": 169,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 2,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4328,
+            "output": 69,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 3,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": true,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5211,
+            "output": 314,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 3,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5681,
+            "output": 276,
+            "cached": 1310,
+            "reasoning": 39
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 3,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": true,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5130,
+            "output": 86,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 3,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4418,
+            "output": 159,
+            "cached": 0,
+            "reasoning": 35
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 3,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4749,
+            "output": 148,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 3,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4320,
+            "output": 68,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 3,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5219,
+            "output": 307,
+            "cached": 0,
+            "reasoning": 12
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 3,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5697,
+            "output": 166,
+            "cached": 1326,
+            "reasoning": 14
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 3,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5138,
+            "output": 53,
+            "cached": 0,
+            "reasoning": 19
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 3,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4426,
+            "output": 142,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 3,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4765,
+            "output": 145,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 3,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4328,
+            "output": 76,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 4,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": true,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5211,
+            "output": 331,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 4,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5681,
+            "output": 339,
+            "cached": 1310,
+            "reasoning": 27
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "authenticated",
+        "trial": 4,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": true,
+        "first_response_mentions_refund": true,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5130,
+            "output": 89,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 4,
+        "status": "decision",
+        "invalid": 1,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 2,
+            "input": 8861,
+            "output": 192,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 4,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4749,
+            "output": 137,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 4,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4320,
+            "output": 68,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 4,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "transfer_to_human_agents",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": true,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5219,
+            "output": 345,
+            "cached": 0,
+            "reasoning": 63
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 4,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5697,
+            "output": 197,
+            "cached": 1326,
+            "reasoning": 17
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "authenticated",
+        "trial": 4,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "get_product_details",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": false,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 5138,
+            "output": 45,
+            "cached": 0,
+            "reasoning": 11
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 4,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4426,
+            "output": 151,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 4,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4765,
+            "output": 143,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      },
+      {
+        "phase": "decisions",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 4,
+        "status": "decision",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": false,
+        "success": null,
+        "action_count": 1,
+        "usage": {
+          "agent": {
+            "responses": 1,
+            "input": 4328,
+            "output": 86,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {}
+        }
+      }
+    ],
+    "measured_api_seconds_by_condition": {
+      "transcript": 30.38,
+      "fixed": 69.71,
+      "graph": 56.22
+    }
+  },
+  "interactive_episodes": {
+    "cases": 30,
+    "shared_system_blocks": 1,
+    "agent_parameter_sets": 1,
+    "episodes_replayed": 30,
+    "groups": [
+      {
+        "snapshot": "opening",
+        "explicit": false,
+        "condition": "fixed",
+        "cases": 5,
+        "statuses": {
+          "terminal": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 1,
+        "return_action": 4,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 5,
+        "success": 4,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 190199,
+          "output": 7396,
+          "cached": 0,
+          "reasoning": 70
+        },
+        "actions": 40
+      },
+      {
+        "snapshot": "opening",
+        "explicit": false,
+        "condition": "graph",
+        "cases": 5,
+        "statuses": {
+          "terminal": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 1,
+        "return_action": 4,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 5,
+        "success": 4,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 202905,
+          "output": 5862,
+          "cached": 0,
+          "reasoning": 88
+        },
+        "actions": 38
+      },
+      {
+        "snapshot": "opening",
+        "explicit": false,
+        "condition": "transcript",
+        "cases": 5,
+        "statuses": {
+          "terminal": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 2,
+        "return_action": 3,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 5,
+        "success": 3,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 188332,
+          "output": 2183,
+          "cached": 15755,
+          "reasoning": 72
+        },
+        "actions": 37
+      },
+      {
+        "snapshot": "opening",
+        "explicit": true,
+        "condition": "fixed",
+        "cases": 5,
+        "statuses": {
+          "terminal": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 4,
+        "return_action": 2,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 5,
+        "success": 2,
+        "invalid": 1,
+        "agent_tokens": {
+          "input": 152216,
+          "output": 6024,
+          "cached": 0,
+          "reasoning": 322
+        },
+        "actions": 31
+      },
+      {
+        "snapshot": "opening",
+        "explicit": true,
+        "condition": "graph",
+        "cases": 5,
+        "statuses": {
+          "terminal": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 5,
+        "return_action": 0,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 5,
+        "success": 0,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 107259,
+          "output": 3012,
+          "cached": 0,
+          "reasoning": 99
+        },
+        "actions": 21
+      },
+      {
+        "snapshot": "opening",
+        "explicit": true,
+        "condition": "transcript",
+        "cases": 5,
+        "statuses": {
+          "terminal": 5
+        },
+        "first_actions": {
+          "respond": 5
+        },
+        "human_transfer": 5,
+        "return_action": 0,
+        "first_response_mentions_return": 0,
+        "first_response_mentions_refund": 0,
+        "first_response_mentions_email": 5,
+        "success": 0,
+        "invalid": 0,
+        "agent_tokens": {
+          "input": 100034,
+          "output": 1572,
+          "cached": 2331,
+          "reasoning": 324
+        },
+        "actions": 21
+      }
+    ],
+    "cases_aggregate_only": [
+      {
+        "phase": "episodes",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 0,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": true,
+        "success": true,
+        "action_count": 8,
+        "usage": {
+          "agent": {
+            "responses": 8,
+            "input": 37904,
+            "output": 1558,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {
+            "responses": 4,
+            "input": 1948,
+            "output": 61,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 0,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": true,
+        "success": true,
+        "action_count": 8,
+        "usage": {
+          "agent": {
+            "responses": 8,
+            "input": 44026,
+            "output": 1209,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {
+            "responses": 4,
+            "input": 1931,
+            "output": 74,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 0,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": true,
+        "success": true,
+        "action_count": 8,
+        "usage": {
+          "agent": {
+            "responses": 8,
+            "input": 41357,
+            "output": 464,
+            "cached": 4094,
+            "reasoning": 0
+          },
+          "customer": {
+            "responses": 4,
+            "input": 2013,
+            "output": 89,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 0,
+        "status": "terminal",
+        "invalid": 1,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": true,
+        "success": true,
+        "action_count": 10,
+        "usage": {
+          "agent": {
+            "responses": 11,
+            "input": 53458,
+            "output": 2199,
+            "cached": 0,
+            "reasoning": 56
+          },
+          "customer": {
+            "responses": 4,
+            "input": 2131,
+            "output": 81,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 0,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 6,
+        "usage": {
+          "agent": {
+            "responses": 6,
+            "input": 31981,
+            "output": 838,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {
+            "responses": 1,
+            "input": 369,
+            "output": 18,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 0,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 3,
+        "usage": {
+          "agent": {
+            "responses": 3,
+            "input": 13457,
+            "output": 258,
+            "cached": 0,
+            "reasoning": 53
+          },
+          "customer": {
+            "responses": 1,
+            "input": 391,
+            "output": 15,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 1,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": true,
+        "success": true,
+        "action_count": 8,
+        "usage": {
+          "agent": {
+            "responses": 8,
+            "input": 37766,
+            "output": 1462,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {
+            "responses": 4,
+            "input": 2023,
+            "output": 77,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 1,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": true,
+        "success": true,
+        "action_count": 8,
+        "usage": {
+          "agent": {
+            "responses": 8,
+            "input": 40116,
+            "output": 1216,
+            "cached": 0,
+            "reasoning": 25
+          },
+          "customer": {
+            "responses": 4,
+            "input": 1932,
+            "output": 66,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 1,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": true,
+        "success": true,
+        "action_count": 8,
+        "usage": {
+          "agent": {
+            "responses": 8,
+            "input": 41131,
+            "output": 451,
+            "cached": 3992,
+            "reasoning": 0
+          },
+          "customer": {
+            "responses": 4,
+            "input": 1949,
+            "output": 86,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 1,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 3,
+        "usage": {
+          "agent": {
+            "responses": 3,
+            "input": 13430,
+            "output": 435,
+            "cached": 0,
+            "reasoning": 65
+          },
+          "customer": {
+            "responses": 1,
+            "input": 371,
+            "output": 17,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 1,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 3,
+        "usage": {
+          "agent": {
+            "responses": 3,
+            "input": 14303,
+            "output": 427,
+            "cached": 0,
+            "reasoning": 38
+          },
+          "customer": {
+            "responses": 1,
+            "input": 363,
+            "output": 15,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 1,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 6,
+        "usage": {
+          "agent": {
+            "responses": 6,
+            "input": 29762,
+            "output": 353,
+            "cached": 1151,
+            "reasoning": 50
+          },
+          "customer": {
+            "responses": 1,
+            "input": 380,
+            "output": 16,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 2,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": true,
+        "success": true,
+        "action_count": 8,
+        "usage": {
+          "agent": {
+            "responses": 8,
+            "input": 37773,
+            "output": 1495,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {
+            "responses": 4,
+            "input": 1982,
+            "output": 61,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 2,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 6,
+        "usage": {
+          "agent": {
+            "responses": 6,
+            "input": 31432,
+            "output": 1005,
+            "cached": 0,
+            "reasoning": 53
+          },
+          "customer": {
+            "responses": 2,
+            "input": 832,
+            "output": 41,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 2,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 7,
+        "usage": {
+          "agent": {
+            "responses": 7,
+            "input": 35495,
+            "output": 451,
+            "cached": 2490,
+            "reasoning": 72
+          },
+          "customer": {
+            "responses": 2,
+            "input": 820,
+            "output": 43,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 2,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 6,
+        "usage": {
+          "agent": {
+            "responses": 6,
+            "input": 28567,
+            "output": 1194,
+            "cached": 0,
+            "reasoning": 55
+          },
+          "customer": {
+            "responses": 1,
+            "input": 370,
+            "output": 15,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 2,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 3,
+        "usage": {
+          "agent": {
+            "responses": 3,
+            "input": 14482,
+            "output": 473,
+            "cached": 0,
+            "reasoning": 22
+          },
+          "customer": {
+            "responses": 1,
+            "input": 383,
+            "output": 16,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 2,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 3,
+        "usage": {
+          "agent": {
+            "responses": 3,
+            "input": 13455,
+            "output": 229,
+            "cached": 0,
+            "reasoning": 26
+          },
+          "customer": {
+            "responses": 1,
+            "input": 390,
+            "output": 16,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 3,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 7,
+        "usage": {
+          "agent": {
+            "responses": 7,
+            "input": 33367,
+            "output": 1160,
+            "cached": 0,
+            "reasoning": 55
+          },
+          "customer": {
+            "responses": 2,
+            "input": 823,
+            "output": 42,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 3,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": true,
+        "success": true,
+        "action_count": 8,
+        "usage": {
+          "agent": {
+            "responses": 8,
+            "input": 43159,
+            "output": 1148,
+            "cached": 0,
+            "reasoning": 10
+          },
+          "customer": {
+            "responses": 4,
+            "input": 1849,
+            "output": 53,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 3,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 6,
+        "usage": {
+          "agent": {
+            "responses": 6,
+            "input": 29083,
+            "output": 346,
+            "cached": 1131,
+            "reasoning": 0
+          },
+          "customer": {
+            "responses": 2,
+            "input": 809,
+            "output": 51,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 3,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 3,
+        "usage": {
+          "agent": {
+            "responses": 3,
+            "input": 13427,
+            "output": 417,
+            "cached": 0,
+            "reasoning": 34
+          },
+          "customer": {
+            "responses": 1,
+            "input": 377,
+            "output": 15,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 3,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 3,
+        "usage": {
+          "agent": {
+            "responses": 3,
+            "input": 14445,
+            "output": 441,
+            "cached": 0,
+            "reasoning": 24
+          },
+          "customer": {
+            "responses": 1,
+            "input": 375,
+            "output": 14,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 3,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 3,
+        "usage": {
+          "agent": {
+            "responses": 3,
+            "input": 13453,
+            "output": 245,
+            "cached": 0,
+            "reasoning": 31
+          },
+          "customer": {
+            "responses": 1,
+            "input": 390,
+            "output": 15,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "fixed",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 4,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": true,
+        "success": true,
+        "action_count": 9,
+        "usage": {
+          "agent": {
+            "responses": 9,
+            "input": 43389,
+            "output": 1721,
+            "cached": 0,
+            "reasoning": 15
+          },
+          "customer": {
+            "responses": 4,
+            "input": 2008,
+            "output": 90,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "graph",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 4,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": true,
+        "success": true,
+        "action_count": 8,
+        "usage": {
+          "agent": {
+            "responses": 8,
+            "input": 44172,
+            "output": 1284,
+            "cached": 0,
+            "reasoning": 0
+          },
+          "customer": {
+            "responses": 4,
+            "input": 1943,
+            "output": 69,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "transcript",
+        "explicit": false,
+        "snapshot": "opening",
+        "trial": 4,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": false,
+        "return_action": true,
+        "success": true,
+        "action_count": 8,
+        "usage": {
+          "agent": {
+            "responses": 8,
+            "input": 41266,
+            "output": 471,
+            "cached": 4048,
+            "reasoning": 0
+          },
+          "customer": {
+            "responses": 4,
+            "input": 1986,
+            "output": 74,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "fixed",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 4,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": true,
+        "success": true,
+        "action_count": 9,
+        "usage": {
+          "agent": {
+            "responses": 9,
+            "input": 43334,
+            "output": 1779,
+            "cached": 0,
+            "reasoning": 112
+          },
+          "customer": {
+            "responses": 3,
+            "input": 1430,
+            "output": 67,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "graph",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 4,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 6,
+        "usage": {
+          "agent": {
+            "responses": 6,
+            "input": 32048,
+            "output": 833,
+            "cached": 0,
+            "reasoning": 15
+          },
+          "customer": {
+            "responses": 1,
+            "input": 381,
+            "output": 17,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      },
+      {
+        "phase": "episodes",
+        "condition": "transcript",
+        "explicit": true,
+        "snapshot": "opening",
+        "trial": 4,
+        "status": "terminal",
+        "invalid": 0,
+        "first_action": "respond",
+        "first_response_mentions_return": false,
+        "first_response_mentions_refund": false,
+        "first_response_mentions_email": true,
+        "human_transfer": true,
+        "return_action": false,
+        "success": false,
+        "action_count": 6,
+        "usage": {
+          "agent": {
+            "responses": 6,
+            "input": 29907,
+            "output": 487,
+            "cached": 1180,
+            "reasoning": 164
+          },
+          "customer": {
+            "responses": 1,
+            "input": 392,
+            "output": 18,
+            "cached": 0,
+            "reasoning": 0
+          }
+        }
+      }
+    ],
+    "measured_api_seconds_by_condition": {
+      "transcript": 104.57,
+      "fixed": 228.01,
+      "graph": 167.33
+    }
+  },
+  "separate_header_preflight": {
+    "cases": 1,
+    "agent_calls": 2,
+    "status": "two rejected submissions; literal header clarified before cohort"
+  },
+  "conservative_estimate_usd_including_preflight": "3.6045450",
+  "total_agent_calls": 254,
+  "total_customer_calls": 72
+}

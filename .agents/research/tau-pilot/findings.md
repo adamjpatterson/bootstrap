@@ -2,6 +2,11 @@
 
 ## Outcome
 
+A subsequent [prompt and customer audit](prompt-audit.md) found instruction and
+customer-wording confounds. The score ordering below does not isolate a continuation-
+format effect. The subsequent [controlled diagnostic](controlled-findings.md) is
+now complete.
+
 The graph did **not** outperform the other approaches in this pilot. It scored
 lower and used more tokens. The fixed JSON state had the highest observed score.
 
