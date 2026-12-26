@@ -31,6 +31,9 @@ Start with the concepts, then choose the observations relevant to your question:
 - [Process scaffold study plan](process-factorial-plan.md): separate process packaging,
   connected-resource guidance and Reflect availability on fixed-request tasks.
 
+- [Context-dependent latency question](context-dependent-latency.md): deferred hypothesis,
+  replay controls, and the distinction between visible delay and internal computation.
+
 ## Evidence availability
 
 Raw transcripts, instance snapshots, personal discussions, credentials, and local
