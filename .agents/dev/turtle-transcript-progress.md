@@ -112,5 +112,8 @@ See [integration review](turtle-transcript-review.md) for the corrected source,
 recovery, parsing and human-delivery cases. The revised full suite passed 412
 tests; isolated worker and scripted container/browser diagnostics passed again.
 Astra's focused re-review found no remaining blocker in the reported scenarios.
-An integrated live trial is now running against a frozen candidate image through
-the VPN with a separate volume; production and public defaults remain unchanged.
+An integrated live trial passed against a frozen candidate image through the VPN
+with a separate volume: nine calls, two call-limit resumes, one consolidation, no
+rejected submissions, exact files and a linked reply. See the
+[trial notes](../research/turtle-transcript/README.md#integrated-host-trial).
+Production and public defaults remain unchanged.

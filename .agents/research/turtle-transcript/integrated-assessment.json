@@ -1,0 +1,84 @@
+{
+  "calls": 9,
+  "invocations": 3,
+  "rejections": 0,
+  "consolidations": 1,
+  "usage": {
+    "input": 30713,
+    "output": 1538,
+    "cached": 0
+  },
+  "sample_correct": true,
+  "verdict_correct": true,
+  "all_contexts_valid_turtle": true,
+  "source_binding_replay_passed": true,
+  "ordinary_source_prefix_preserved": true,
+  "consolidation_removed_temporary_commands": true,
+  "steps": [
+    {
+      "call": 1,
+      "directive": "append",
+      "action": "shell",
+      "source_bytes": 4304,
+      "after_bytes": 5003
+    },
+    {
+      "call": 2,
+      "directive": "append",
+      "action": "read_file",
+      "source_bytes": 5003,
+      "after_bytes": 5523
+    },
+    {
+      "call": 3,
+      "directive": "append",
+      "action": "request_message",
+      "source_bytes": 5523,
+      "after_bytes": 6652
+    },
+    {
+      "call": 4,
+      "directive": "consolidate",
+      "action": null,
+      "source_bytes": 6652,
+      "after_bytes": 5955
+    },
+    {
+      "call": 5,
+      "directive": "append",
+      "action": "read_file",
+      "source_bytes": 5955,
+      "after_bytes": 6475
+    },
+    {
+      "call": 6,
+      "directive": "append",
+      "action": "shell",
+      "source_bytes": 6475,
+      "after_bytes": 7452
+    },
+    {
+      "call": 7,
+      "directive": "append",
+      "action": "read_file",
+      "source_bytes": 7452,
+      "after_bytes": 8046
+    },
+    {
+      "call": 8,
+      "directive": "append",
+      "action": "send_message",
+      "source_bytes": 8046,
+      "after_bytes": 8946
+    },
+    {
+      "call": 9,
+      "directive": "stop",
+      "action": null,
+      "source_bytes": 8946,
+      "after_bytes": 9603
+    }
+  ],
+  "scope": "One integration trial with explicitly requested consolidation and a fixed controller answer. Not a performance comparison.",
+  "controller_check_note": "The initial controller used an unsupported direct worker read operation. Independent workspace bytes and worker-side inspection confirmed both files; the original failed checks were retained."
+}
