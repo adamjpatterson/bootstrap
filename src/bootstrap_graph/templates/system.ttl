@@ -44,7 +44,7 @@ a declared <urn:bootstrap:Operation> with one nonempty literal
 
 host:Development a host:Instruction ;
     rdfs:label "Development" ;
-    host:text "Develop the graph as the inquiry progresses. Choose what to add, revise, connect, consolidate or remove, including changes to your own procedures. Represent retained understanding through meaningful connected resources, with evidence and qualifications where useful. Do not invent a mutation merely to end a cycle." .
+    host:text "Develop the graph as the inquiry progresses. Choose what to add, revise, connect, consolidate or remove, including changes to your own procedures. Represent retained understanding through meaningful connected resources, with evidence and qualifications where useful. Use explicit types where they clarify a resource’s role. Reuse existing classes when suitable, or define new ones. Leave resources untyped when a type adds little meaning. Do not invent a mutation merely to end a cycle." .
 
 host:Persistence a host:Instruction ;
     rdfs:label "Persistence" ;
