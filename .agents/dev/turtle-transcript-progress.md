@@ -19,13 +19,14 @@ This is staged implementation guidance, not the current Operator contract.
    create/inspect a file, consolidate retained findings, verify again, stop. The
    task explicitly requested a handoff, so this is not evidence of a preferred
    consolidation frequency, reasoning improvement or caching benefit.
-4. **Host integration — next.** Preserve messaging, file reading, limits, API
-   retries, pauses/resume, event observability and protocol-specific input loading.
+4. **Host integration — implemented and checked as opt-in.** Messaging, file reading,
+   limits, API retries, pause/resume, events and protocol-specific loading are wired.
    Do not mix pending transactions from different protocols. Keep existing instances
    inspectable and executable through their explicit existing protocol.
-5. **GUI, documentation and release — outstanding.** Exercise human delivery and
-   reply linkage, automatic graph refresh, pause/resume and actual deployed worker
-   boundaries. Update input templates and conventional Operator docs together.
+5. **GUI integration — checked; public promotion outstanding.** Scripted backend
+   tests cover queued input and reply linkage. An isolated container/browser test
+   covers human questions, consolidation, graph display, tab switching, server
+   restart and pause/resume. New templates and an opt-in reference section exist.
    Change defaults only after these checks; no production switch has occurred.
 
 ## Verified baseline
@@ -75,3 +76,32 @@ are rejected. This is distinct from the existing production response parser.
 The prototype advertises shell only. JavaScript payload framing is tested, but a
 JavaScript interpreter is not an installed or advertised worker capability yet.
 No broad timing, cost or architecture ranking follows from this mechanics trial.
+
+## Integrated Host checks (2026-12-26)
+
+The full suite passed 397 tests. A subsequent GUI initialization correction passed
+all three focused CLI/Panel tests and the integrated container/browser diagnostic.
+The correction passes the selected protocol into form-based input preparation;
+without it, that path selected old templates. Readiness now uses the same matching
+System-instruction validator as execution, before provider calls.
+
+The rebuilt candidate passed `tests/transcript_smoke.py` with UID 10001 and no
+network, verifying credential filtering, protected Host files, source preservation,
+known-outcome recovery without repeat execution, failed-consolidation history,
+and viewer rendering. `tests/transcript_container_smoke.py --browser` used a
+scripted HTTP provider and a disposable volume: initialize through the public API,
+queue human input, execute one boundary-checking shell command, request/answer a
+human question, pause at the call limit, restart the server, resume, consolidate,
+send a human message and stop. The command counter remained one across resumes.
+Chromium loaded the graph and message and switched the three tabs without page
+errors. This is mechanics verification, not a new live-model result.
+
+Queued human batches are durably recorded before delivery. Delivered IDs remain
+Host bookkeeping independent of model pruning, preventing automatic reinsertion.
+Pending work blocks switching protocols. Records expose their saved execution
+policy, and the GUI does not offer Resume for a different selected protocol.
+
+Wheel and source distribution builds pass at the unchanged prototype version.
+The public default is still graph exchange. No production container, instance,
+release tag or published package was changed during these checks. Next: a live
+integrated trial, then review default/template/documentation promotion together.

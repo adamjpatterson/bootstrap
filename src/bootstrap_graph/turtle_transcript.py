@@ -16,10 +16,10 @@ from .graph_presentation import OrderedGraph, render
 DEFAULT_BASE = 'https://bootstrap.invalid/'
 LABEL = r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}'
 MARKER = r'[A-Za-z_][A-Za-z0-9_-]{0,95}'
-COMMAND = re.compile(rf'# command ({LABEL}) ([a-z_]+) boundary=({MARKER})( final=strip)?')
+COMMAND = re.compile(rf'# command ({LABEL}) ([a-z_]+) boundary=({MARKER})( final=strip)?(?: reply-to=([a-f0-9]{{32}}))?')
 PRUNE = re.compile(rf'# prune boundary=({MARKER})( final=strip)?')
 RESERVED = {'command', 'prune', 'consolidate', 'stop', 'wait'}
-HOST_ONLY = {'result', 'stdout', 'stderr', 'content', 'metadata', 'receipt', 'rejected', 'bootstrap', 'human', 'commentary'}
+HOST_ONLY = {'result', 'stdout', 'stderr', 'content', 'text', 'answer', 'metadata', 'receipt', 'rejected', 'bootstrap', 'human', 'commentary'}
 
 
 @dataclass(frozen=True)
@@ -125,6 +125,7 @@ class Command:
     label: str
     action: str
     body: str
+    reply_to: str | None = None
 
 
 @dataclass(frozen=True)
@@ -199,14 +200,16 @@ def prepare(source, fragment, *, base=DEFAULT_BASE, actions=('shell',), validate
         if match:
             if command is not None:
                 raise ValueError('At most one command per submission')
-            label, action, marker, strip = match.groups()
+            label, action, marker, strip, reply_to = match.groups()
             markers.add(marker)
             if action not in actions:
                 raise ValueError('Unsupported command action')
             body, consumed = _payload(candidate, comment.end, marker, bool(strip))
             if not body.strip():
                 raise ValueError('Command body must not be empty')
-            command = Command(label, action, body)
+            if reply_to is not None and action != 'send_message':
+                raise ValueError('Only send_message accepts reply-to')
+            command = Command(label, action, body, reply_to)
         elif prune:
             if prune_body is not None:
                 raise ValueError('At most one prune block per submission')

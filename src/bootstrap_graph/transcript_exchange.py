@@ -11,10 +11,12 @@ import json
 from pathlib import Path
 import re
 from contextlib import contextmanager
+from rdflib import Literal, URIRef
 
 from .graph_exchange import ContextConflict, RejectedProposal, TicketConflict
 from .turtle_transcript import append_source, comment_block, prepare, LABEL
 from .worker import atomic_json, validate
+from .messaging import message_text, valid_id
 
 
 class UncertainExecution(RuntimeError):
@@ -32,7 +34,7 @@ def result_comments(command, ticket, outcome):
     metadata = dict(outcome)
     blocks = []
     fields = []
-    for key in ('stdout', 'stderr', 'content'):
+    for key in ('stdout', 'stderr', 'content', 'text', 'answer'):
         value = metadata.get(key)
         if isinstance(value, str) and '\r' not in value and '\x00' not in value:
             blocks.append(comment_block(key, label, value))
@@ -44,13 +46,15 @@ def result_comments(command, ticket, outcome):
 
 
 class TranscriptExchange:
-    def __init__(self, directory, executor, *, execute=None, fault=None):
+    def __init__(self, directory, executor, *, execute=None, fault=None, actions=('shell',), validate_command=None):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.path = self.directory / 'ledger.json'
         self.executor = executor
         self.execute = execute or self.execute_worker
         self.fault = fault or (lambda phase: None)
+        self.actions = actions
+        self.validate_command = validate_command or (lambda command: None)
 
     @contextmanager
     def locked(self):
@@ -63,12 +67,14 @@ class TranscriptExchange:
                     'workspace': str(getattr(self.executor, 'workspace', '')),
                     'state_dir': str(getattr(self.executor, 'state_dir', ''))}
         if not self.path.exists():
-            return {'version': 1, 'identity': identity, 'pending': None, 'tickets': {}, 'labels': {}}
+            return {'version': 1, 'identity': identity, 'pending': None, 'tickets': {}, 'labels': {}, 'human': {}, 'queued_human': []}
         ledger = json.loads(self.path.read_text())
         if ledger.get('version') != 1:
             raise ContextConflict('Unknown transcript ledger format')
         if ledger.get('identity') != identity:
             raise ContextConflict('Transcript ledger belongs to another worker or workspace')
+        ledger.setdefault('human', {})
+        ledger.setdefault('queued_human', [])
         return ledger
 
     def persist(self, ledger):
@@ -84,12 +90,12 @@ class TranscriptExchange:
             'expected_revision': state['revision'], 'source': source,
             'reason': 'Turtle transcript transaction', 'transaction_id': transaction})
 
-    def submit(self, fragment, expected_revision, *, ticket, commentary=()):
+    def submit(self, fragment, expected_revision, *, ticket, commentary=(), _human=None):
         if not isinstance(ticket, str) or not re.fullmatch(LABEL, ticket):
             raise TicketConflict('Expected a short Host-assigned submission ticket')
         if not isinstance(commentary, (list, tuple)) or any(not isinstance(text, str) for text in commentary):
             raise RejectedProposal('NOT EXECUTED: expected public commentary text')
-        intention = digest(json.dumps([expected_revision, fragment, list(commentary)], ensure_ascii=False))
+        intention = digest(json.dumps([expected_revision, fragment, list(commentary), _human], ensure_ascii=False))
         with self.locked():
             ledger = self.load()
             state = self.executor.call('read_state')
@@ -108,16 +114,19 @@ class TranscriptExchange:
                 working = state['graph']
                 for index, text in enumerate(commentary):
                     working = append_source(working, comment_block('commentary', f'{ticket[:48]}_{index}', text))
-                proposal = prepare(working, fragment, base=state.get('base_iri'),
+                proposal = prepare(working, fragment, base=state.get('base_iri'), actions=self.actions,
                                    validate=lambda text: validate({'graph': text, 'base_iri': state.get('base_iri')}))
                 if proposal.command and proposal.command.label in ledger['labels']:
                     raise ValueError('Command label already used since the last consolidation')
+                if proposal.command:
+                    self.validate_command(asdict(proposal.command))
             except (ValueError, SyntaxError) as error:
                 raise RejectedProposal(f'NOT EXECUTED; source unchanged: {error}') from error
             ledger['pending'] = {
                 'ticket': ticket, 'intention': intention, 'base_revision': expected_revision,
                 'base_digest': digest(state['graph']), 'source': proposal.source,
                 'directive': proposal.directive, 'phase': 'prepared',
+                'human': _human,
                 'command': asdict(proposal.command) if proposal.command else None}
             self.persist(ledger)
             self.fault('intent_saved')
@@ -177,6 +186,9 @@ class TranscriptExchange:
             ledger['labels'] = {}
         elif pending['command']:
             ledger['labels'][pending['command']['label']] = pending['ticket']
+        if pending.get('human'):
+            ledger['human'][pending['human']['id']] = pending['human']['digest']
+            ledger['queued_human'] = [item for item in ledger['queued_human'] if item['id'] != pending['human']['id']]
         ledger['pending'] = None
         self.persist(ledger)
         return state, directive
@@ -188,3 +200,51 @@ class TranscriptExchange:
             if ledger['pending'] is None:
                 return state, None
             return self.advance(ledger, state)
+
+    def human_event(self, identifier, text, reply_to=None):
+        """Deliver once as literal data; model pruning never triggers reinsertion."""
+        if not valid_id(identifier) or (reply_to is not None and not valid_id(reply_to)):
+            raise ValueError('Invalid human message reference')
+        text = message_text(text, allow_empty=True)
+        content_digest = digest(json.dumps([text, reply_to], ensure_ascii=False))
+        with self.locked():
+            ledger = self.load()
+            known = ledger['human'].get(identifier)
+            if known is not None:
+                if known != content_digest:
+                    raise ContextConflict('Human message ID reused with changed content')
+                return self.executor.call('read_state')
+            if ledger['pending']:
+                raise ContextConflict('Recover the pending transaction before human delivery')
+            state = self.executor.call('read_state')
+        node = URIRef('urn:bootstrap:human:' + digest(identifier)).n3()
+        values = [('origin', URIRef('urn:bootstrap:exchange:Human')),
+                  ('identifier', Literal(identifier)), ('message', Literal(text))]
+        if reply_to is not None:
+            values.append(('replyTo', Literal(reply_to)))
+        fragment = ''.join(f'{node} <urn:bootstrap:exchange:{key}> {value.n3()} .\n' for key, value in values)
+        saved, _ = self.submit(fragment, state['revision'], ticket='human_' + digest(identifier)[:40],
+                               _human={'id': identifier, 'digest': content_digest, 'text':text, 'reply_to':reply_to})
+        return saved
+
+    def queue_human(self, incoming):
+        """Persist a drained interface batch before attempting any delivery."""
+        with self.locked():
+            ledger = self.load()
+            queued = {item['id']: item for item in ledger['queued_human']}
+            for item in incoming:
+                identifier, text, ref = item['id'], message_text(item['text'],allow_empty=True), item.get('reply_to')
+                if not valid_id(identifier) or (ref is not None and not valid_id(ref)):
+                    raise ValueError('Invalid human message reference')
+                content_digest = digest(json.dumps([text,ref],ensure_ascii=False))
+                if identifier in ledger['human']:
+                    if ledger['human'][identifier] != content_digest:
+                        raise ContextConflict('Delivered message ID reused with changed content')
+                    continue
+                value = {'id':identifier,'text':text,'reply_to':ref}
+                if identifier in queued and queued[identifier] != value:
+                    raise ContextConflict('Queued message ID reused with changed content')
+                queued[identifier] = value
+            if len(queued)>100:raise ValueError('The human inbox is full')
+            ledger['queued_human'] = list(queued.values())
+            self.persist(ledger)

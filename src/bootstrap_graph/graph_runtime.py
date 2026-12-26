@@ -17,9 +17,13 @@ SAFE_PAUSES = {"operator_stop", "run_call_limit", "cycle_call_limit", "cycle_lim
 
 
 def load_graph_resume(directory, executor, model, local, base_url=None):
+    return load_source_resume(directory, executor, model, local, base_url, policy=POLICY)
+
+
+def load_source_resume(directory, executor, model, local, base_url=None, *, policy):
     directory = Path(directory).absolute()
     value = json.loads((directory / "checkpoint.json").read_text(encoding="utf-8"))
-    if not isinstance(value, dict) or value.get("state_format") != 2 or value.get("execution_policy") != POLICY or value.get("status") != "paused" or value.get("reason") not in SAFE_PAUSES:
+    if not isinstance(value, dict) or value.get("state_format") != 2 or value.get("execution_policy") != policy or value.get("status") != "paused" or value.get("reason") not in SAFE_PAUSES:
         raise ValueError("This graph-exchange pause requires inspection rather than automatic resume")
     if not isinstance(value.get("messages"), list) or not value["messages"] or not isinstance(value.get("instructions"), str) or not value["instructions"].strip():
         raise ValueError("Incomplete graph-exchange checkpoint")
@@ -136,6 +140,11 @@ class GraphRuntime(RuntimeServices):
                 self.remember_human_message(identifier)
         self.journal.event('started', execution_policy=POLICY)
         try:
+            other = self.exchange.directory.parent / '.turtle-transcript' / 'ledger.json'
+            if other.exists():
+                other_ledger = json.loads(other.read_text())
+                if other_ledger.get('pending') or other_ledger.get('queued_human'):
+                    raise ValueError('Recover the pending Turtle transcript work before switching protocols')
             ledger = self.exchange.load()
             binding = {'worker_user': getattr(self.executor, 'worker_user', None),
                        'workspace': str(self.executor.workspace),

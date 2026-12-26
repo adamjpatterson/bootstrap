@@ -85,7 +85,8 @@ Send the digest back when saving; a changed digest requires a fresh read.
 `null` when it cannot be read unambiguously. It does not use the active graph’s
 possibly revised purpose. The GUI displays it in the disabled field after initialization.
 
-A record has `path`, `name`, `created_at`, `status`, and `resumable`. The last
+A record has `path`, `name`, `created_at`, `status`, `execution_policy`, and `resumable`.
+`execution_policy` identifies the saved execution protocol; older records may return `null`. The last
 field identifies a paused checkpoint candidate; starting a resume still performs
 the full Host checks. Stored status alone does not establish that a process is
 currently running. For complete journals and filtering, use the

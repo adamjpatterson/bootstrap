@@ -24,7 +24,7 @@ FIELDS = [
     field('worker_user', 'Worker account', 'text', 'Separate-user deployments only; leave blank in local mode.', advanced=True),
     field('workspace', 'Workspace directory', 'text', 'Relative to the instance directory, or an absolute path.', 'work', True),
     field('log_dir', 'Execution records directory', 'text', 'Relative to the instance directory, or an absolute path.', 'records', True),
-    field('execution_protocol', 'Execution protocol', 'text', 'graph is the supported execution protocol. Existing native configurations can be inspected and edited.', 'graph', True),
+    field('execution_protocol', 'Execution protocol', 'text', 'graph uses per-action graph exchange; turtle_transcript uses an accumulating document with explicit consolidation. Native configurations are inspection-only.', 'graph', True),
     field('tool_timeout', 'Shell timeout (seconds)', 'number', 'Positive maximum execution time for a shell command.', 60, True),
     field('output_limit', 'Shell output limit (bytes)', 'integer', 'Maximum captured shell output.', 32000, True),
     field('limits.max_input_bytes', 'API input limit (bytes)', 'integer', 'Maximum serialized input size before pausing.', 1000000, True),

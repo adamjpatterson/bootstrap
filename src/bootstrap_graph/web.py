@@ -19,7 +19,7 @@ from urllib.parse import urlsplit, parse_qs, unquote
 from rdflib import Literal, URIRef
 from rdflib.namespace import RDFS
 
-from .cli import absolute, atomic_write, instance_lock, main, validate_configuration, require_graph_execution, prepare_inputs, reject_pending_migration
+from .cli import absolute, atomic_write, instance_lock, main, validate_configuration, require_graph_execution, prepare_inputs, reject_pending_migration, instruction_text
 from .configuration import FIELDS, preview
 from .defaults import runtime_text
 from .executor import Executor
@@ -164,7 +164,8 @@ class Panel:
                         raise ValueError('runtime.toml exists but is not a readable configuration file')
                     if not current['exists']:
                         atomic_write(self.home/'runtime.toml', text.encode('utf-8'))
-                    prepare_inputs(self.home, executor, purpose=purpose)
+                    prepare_inputs(self.home, executor, purpose=purpose,
+                                   execution_protocol=config["execution_protocol"])
                 self.changed()
                 return
             args = self.arguments('init')
@@ -205,6 +206,9 @@ class Panel:
             config = tomllib.loads(draft)
             try:
                 require_graph_execution(config)
+                if ready and config.get('execution_protocol') == 'turtle_transcript':
+                    from .host_graph import validate_transcript_instructions
+                    validate_transcript_instructions(instruction_text(self.home, None, None, prepare=False))
             except ValueError as error:
                 result['ready'] = False
                 result['execution_error'] = str(error)
@@ -279,8 +283,9 @@ class Panel:
         self.require_home()
         directory = self.home/self.settings().get('log_dir', 'records')
         records = list_records(directory, self.home, limit=30)
-        if self.settings().get('execution_protocol') != 'graph':
-            for record in records:
+        policy = {'graph':'graph_exchange_v1','turtle_transcript':'turtle_transcript_v1'}.get(self.settings().get('execution_protocol'))
+        for record in records:
+            if record.get('execution_policy') != policy or policy is None:
                 record['resumable'] = False
         return records
 

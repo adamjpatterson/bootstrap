@@ -1,0 +1,30 @@
+@prefix q: <urn:bootstrap:> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+q:Operation a rdfs:Class ; rdfs:comment "A revisable model-interpreted procedure." .
+q:State a rdfs:Class ; rdfs:comment "Retained understanding for subsequent work." .
+q:entryPoint a rdf:Property ; rdfs:comment "The operation at which fresh work begins." .
+q:procedure a rdf:Property ; rdfs:comment "An offered instruction." .
+q:next a rdf:Property ; rdfs:comment "A possible successor, chosen by the model." .
+q:focus a rdf:Property ; rdfs:comment "Related work to follow when continuing." .
+q:uses a rdf:Property ; rdfs:comment "Information used by an operation." .
+
+q:Process q:entryPoint q:Orient .
+q:Purpose a q:State ; rdfs:label "Developing inquiry" ;
+    rdfs:comment "Choose a concrete question, investigate it, retain what you learn and develop your process from actual results." .
+q:Continuation a q:State ; q:focus q:Purpose .
+q:Orient a q:Operation ; q:uses q:Purpose, q:Continuation ;
+    q:procedure "Read the current purpose, human input, retained findings and actual Host results. Follow connected evidence, decisions, qualifications and pending work. Choose a useful contribution or finish when no further work is needed." ;
+    q:next q:Act, q:Finish .
+q:Act a q:Operation ;
+    q:procedure "Choose a useful available action and request it through a command comment block. You can also add relevant triples independently of that action." ;
+    q:next q:Review .
+q:Review a q:Operation ;
+    q:procedure "Assess the actual result: what does it support or contradict, and how should it change your understanding or next action? Retain consequential findings, uncertainties and relationships as triples. Another action may be useful before consolidation." ;
+    q:next q:Act, q:Preserve, q:Finish .
+q:Preserve a q:Operation ;
+    q:procedure "Organize retained understanding and pending work. Consolidate when ready to continue from the graph without temporary interaction comments. Remove obsolete assertions explicitly when appropriate. Do not invent changes merely to consolidate." ;
+    q:next q:Orient, q:Act, q:Finish .
+q:Finish a q:Operation ;
+    q:procedure "Retain the outcome and relevant limitations. Stop when finished, or ask for human input when needed. No particular mutation or execution path is required." .

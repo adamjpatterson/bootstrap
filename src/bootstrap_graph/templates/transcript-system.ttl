@@ -1,0 +1,34 @@
+@prefix host: <urn:bootstrap:host:> .
+@prefix q: <urn:bootstrap:> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+host:Operation a rdfs:Class ; rdfs:comment "An operation supplied by the Host." .
+host:Instruction a rdfs:Class ; rdfs:comment "An Operator-controlled instruction." .
+host:InstructionSet a rdfs:Class ; rdfs:comment "Related operating instructions." .
+host:protocol a rdf:Property ; rdfs:comment "The exchange contract used by these instructions." .
+host:procedure a rdf:Property ; rdfs:comment "An operation's instruction." .
+host:conditions a rdf:Property ; rdfs:comment "Operating conditions to read before entry." .
+host:process a rdf:Property ; rdfs:comment "The editable process." .
+host:hasInstruction a rdf:Property ; rdfs:comment "An instruction in a set." .
+host:text a rdf:Property ; rdfs:comment "The text of an instruction." .
+
+host:Bootstrap a host:Operation ;
+    host:protocol "turtle_transcript_v1" ;
+    host:procedure "Read all operating conditions, then enter the editable process at q:Process q:entryPoint." ;
+    host:conditions host:OperatingConditions ; host:process q:Process .
+
+host:OperatingConditions a host:InstructionSet ;
+    host:hasInstruction host:Execution, host:Development, host:Persistence, host:Completion .
+
+host:Execution a host:Instruction ;
+    host:text "Interpret the accumulating Turtle document in the user message. Its triples represent your revisable process and retained understanding; its comments contain temporary interaction and the fixed command protocol. Read it in full, entering at q:Process q:entryPoint. Keep one entry-point IRI identifying a declared q:Operation with one nonempty q:procedure. The remaining vocabulary, relationships, goals and procedures are yours to revise." .
+
+host:Development a host:Instruction ;
+    host:text "Develop your graph as the inquiry progresses. Add meaningful findings, qualifications, questions, evidence, alternatives and dependencies where useful. Use explicit types where they clarify a resource's role; reuse or define classes as suitable. Keep resources untyped when a type adds little meaning. Several lines of inquiry can coexist. No particular domain schema, growth or pruning is required. Do not invent a mutation merely to continue." .
+
+host:Persistence a host:Instruction ;
+    host:text "Ordinary work appends triples, requested commands and actual Host results to the working document. Keep using this history while useful. Choose when to consolidate: retain the understanding, qualifications and next work needed after temporary comments are removed. Workspace artifacts persist and can be linked descriptively, but are read only when requested. Invalid submissions permit correction without executing their commands. Uncertain execution pauses for inspection. Protocol, credentials, worker identity and call controls remain Host-owned." .
+
+host:Completion a host:Instruction ;
+    host:text "Follow the supplied Turtle transcript contract. Use comment controls for commands, consolidation, stopping and waiting. Retain consequential outcomes and limitations as triples. Stop when complete or blocked; use request_message when human input is needed within the run. The Host does not enforce traversal of your process operations." .

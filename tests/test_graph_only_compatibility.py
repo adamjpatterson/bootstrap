@@ -50,7 +50,7 @@ class GraphOnlyCompatibilityTests(unittest.TestCase):
         panel=Panel(self.home,local=True)
         self.assertIn('graph',panel.state())
         config=panel.configuration()
-        self.assertFalse(config['ready']);self.assertIn('only',config['execution_error'])
+        self.assertFalse(config['ready']);self.assertIn('Execution requires',config['execution_error'])
         before=self.snapshot()
         with self.assertRaises(ValueError),patch('bootstrap_graph.cli.OpenAIModel') as client:
             panel.start()

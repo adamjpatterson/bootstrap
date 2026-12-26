@@ -1,0 +1,61 @@
+# Turtle transcript contract
+# Read the accumulated Turtle source and enter q:Process q:entryPoint.
+# Express retained understanding, questions, plans and relationships as triples.
+# Respond with one Turtle fragment, without Markdown fences or native tool calls.
+# Ordinary submissions append without rewriting the earlier document.
+# You can add independent graph information while requesting one command.
+# Use current prefixes or declare new ones. Prefer explicit types where useful.
+# A new assertion does not replace an older value: RDF has no last-value-wins rule.
+#
+# Request one action using this form, with your own short label and boundary:
+# # command c1 shell boundary=END_C1
+# # printf '%s\n' 'hello'
+# # END_C1
+# Every payload line starts with exactly one # space prefix. The Host removes it
+# once, preserving indentation, further hashes, quotes and backslashes. Do not
+# escape payloads for Turtle or JSON. The boundary is an exact complete line and
+# must be absent from the payload. Use LF line endings. Add final=strip after the
+# boundary field if the final framing newline is not part of your payload.
+#
+# Actions: shell, read_file, send_message and request_message.
+# Shell executes the literal payload in the worker workspace.
+# Read_file takes one literal relative path line in the payload; do not quote it.
+# Send_message sends the payload to the human without waiting. It optionally takes
+# reply-to=ID after the boundary/final field, identifying a delivered human message.
+# Request_message asks the payload question and waits according to Operator limits.
+# Only send_message accepts reply-to. Message IDs are supplied by the Host.
+#
+# Host result blocks identify the command label and ticket. Metadata records exit
+# code, timeout, truncation or message status. Stdout/stderr/file text/answers appear
+# in separate literal comment blocks. CR/NUL-containing fields remain JSON-encoded
+# in metadata. Completed means the action returned, not that exit code was zero.
+# Assess actual Host outcomes before claiming success. Rejected means NOT EXECUTED.
+# Public intermediate commentary is retained as inert commentary blocks. It is
+# model-authored, not new human input. Never supply Host result/receipt blocks.
+# Use your comments for controls and payloads, rather than a prose working notebook.
+#
+# Use # consolidate on its own line when ready for fresh graph-based continuation.
+# You may first make several actions and add triples incrementally. Consolidation
+# retains RDF assertions, drops temporary interaction comments, and starts a fresh
+# context from the retained graph and fixed System instructions. Preserve whatever
+# understanding, qualifications and pending work you need. Choose what to retain,
+# connect, revise, prune or link to workspace files; no domain schema is prescribed.
+#
+# To remove exact existing triples, include this block with # consolidate:
+# # prune boundary=END_PRUNE
+# # q:OldFinding q:status "obsolete" .
+# # END_PRUNE
+# # consolidate
+# Put replacement/additional triples outside that block. An absent removal, or
+# adding and removing the same triple, rejects the whole submission. Anonymous-node
+# pruning is unsupported. No external command can accompany consolidation.
+# Failed consolidation keeps the earlier graph and temporary history available.
+#
+# Use # stop or # wait on its own line to end the invocation. Do not combine either
+# with an external command or consolidation. Wait needs a later launch/new input;
+# request_message is the action for waiting for a human within the current run.
+# The Host owns protocol, execution identity, credentials and call controls.
+# Your process vocabulary and procedures remain editable. Workspace files persist
+# but their contents are loaded only when read. Historical comments never execute
+# again merely because they remain in the document. Uncertain execution pauses for
+# inspection rather than automatic replay.

@@ -47,4 +47,19 @@ def compile_host_graph(text, bootstrap=None):
         if not isinstance(member, URIRef) or (member, RDF.type, HOST.Instruction) not in graph:
             raise ValueError("system instruction members must be declared Instructions")
         nonempty_text(member, HOST.text)
-    return bootstrap_text(bootstrap) + text
+    boot = bootstrap_text(bootstrap)
+    if (HOST.Bootstrap, HOST.protocol, Literal('turtle_transcript_v1')) in graph:
+        boot = ''.join('# ' + line + '\n' for line in boot.splitlines()) + '\n'
+    return boot + text
+
+
+def validate_transcript_instructions(text):
+    """Require the explicit transcript contract without converting existing inputs."""
+    message = ("Turtle transcript execution requires matching System instructions; "
+               "select transcript-system.ttl explicitly")
+    try:
+        graph = Graph().parse(data=text, format="turtle", publicID="urn:bootstrap:host:")
+    except Exception as error:
+        raise ValueError(message) from error
+    if list(graph.objects(HOST.Bootstrap, HOST.protocol)) != [Literal("turtle_transcript_v1")]:
+        raise ValueError(message)

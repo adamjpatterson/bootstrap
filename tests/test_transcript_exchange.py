@@ -207,6 +207,26 @@ class TransactionTests(unittest.TestCase):
             self.exchange().recover()
         self.assertEqual(self.executor.executions, 0)
 
+    def test_human_queue_survives_failed_delivery_and_does_not_reinsert_after_pruning(self):
+        first,second='a'*32,'b'*32
+        exchange=self.exchange()
+        exchange.queue_human([{'id':first,'text':'first'},{'id':second,'text':'second'}])
+        def fail(phase):
+            if phase=='outcome_saved':raise RuntimeError('Interrupted human delivery')
+        with self.assertRaises(RuntimeError):self.exchange(fail).human_event(first,'first')
+        state,_=exchange.recover()
+        self.assertEqual([m['id'] for m in exchange.load()['queued_human']],[second])
+        self.assertIn(first,state['graph'])
+        # Simulate a subsequent model-authored source revision removing the first
+        # message. Delivery identity, rather than graph presence, controls repeats.
+        self.executor.state['graph']=SEED
+        self.executor.state['revision']='model-pruned'
+        observed=exchange.human_event(first,'first')
+        self.assertEqual(observed['graph'],SEED)
+        exchange.queue_human([{'id':first,'text':'first'}])
+        self.assertEqual([m['id'] for m in exchange.load()['queued_human']],[second])
+        with self.assertRaises(ContextConflict):exchange.human_event(first,'changed')
+
 
 @unittest.skipIf(os.geteuid() == 0, 'Local Executor deliberately refuses root')
 class WorkerSourceTests(unittest.TestCase):

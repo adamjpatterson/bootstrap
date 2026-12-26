@@ -300,6 +300,11 @@ def prepare_worker_directories(home, executor):
 def prepare_inputs(home, executor, *, purpose=None, graph=None, instructions=None, system_graph=None, execution_protocol="graph"):
     """Prepare missing inputs under the caller's instance lock, without active state."""
     require_graph_execution({"execution_protocol": execution_protocol})
+    if execution_protocol == 'turtle_transcript':
+        if graph is None:graph = template_path('transcript-graph.ttl')
+        if system_graph is None and instructions is None and not any((home/name).exists() or (home/name).is_symlink()
+                for name in ('system.ttl','instructions.md')):
+            system_graph = template_path('transcript-system.ttl')
     prepare_worker_directories(home, executor)
     if purpose is not None:
         if not isinstance(purpose, str) or not purpose.strip():
@@ -417,8 +422,8 @@ def migrate_instance(home, executor, source, entry_point):
 
 def require_graph_execution(config):
     """Keep inspection/configuration repair independent of executable protocol support."""
-    if config.get("execution_protocol") != "graph":
-        raise ValueError('This version executes only execution_protocol = "graph". '
+    if config.get("execution_protocol") not in ("graph", "turtle_transcript"):
+        raise ValueError('Execution requires execution_protocol = "graph" or "turtle_transcript". '
                          'Native or unspecified protocols remain available for inspection; '
                          'use the matching older release to execute them. No conversion was made.')
 
@@ -434,8 +439,8 @@ def validate_configuration(config):
     for name in ("model", "api_key_env", "reasoning_effort", "worker_user", "workspace", "log_dir"):
         if name in config and (not isinstance(config[name], str) or not config[name].strip()):
             raise ValueError(f"{name} must be nonempty text")
-    if config.get("execution_protocol", "native") not in ("native", "graph"):
-        raise ValueError("execution_protocol must be graph or native")
+    if config.get("execution_protocol", "native") not in ("native", "graph", "turtle_transcript"):
+        raise ValueError("execution_protocol must be graph, turtle_transcript or native")
     timeout = config.get("tool_timeout", 60)
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("tool_timeout must be positive and finite")
@@ -558,7 +563,7 @@ def main(argv=None, *, interface=None):
                 reject_pending_migration(home)
                 seed = prepare_inputs(home, executor, purpose=args.purpose, graph=args.graph,
                                       instructions=args.instructions, system_graph=args.system_graph,
-                                      execution_protocol="graph")
+                                      execution_protocol=config['execution_protocol'])
             report(json.dumps({"home": str(home), "initial_graph": str(seed)}))
             return 0
         if args.command == "adopt-system-graph":
@@ -589,14 +594,22 @@ def main(argv=None, *, interface=None):
         with instance_lock(home):
             reject_pending_migration(home)
             from .graph_runtime import GraphRuntime, load_graph_resume
+            transcript = config['execution_protocol'] == 'turtle_transcript'
+            runtime_class, resume_loader = GraphRuntime, load_graph_resume
+            if transcript:
+                from .transcript_runtime import TranscriptRuntime, load_transcript_resume
+                runtime_class, resume_loader = TranscriptRuntime, load_transcript_resume
             resume = None
             if args.resume:
-                resume = load_graph_resume(args.resume, executor, config["model"], args.local, base_url=base_url)
+                resume = resume_loader(args.resume, executor, config["model"], args.local, base_url=base_url)
                 instructions = resume["instructions"]
             else:
                 instructions = instruction_text(home, args.instructions, args.system_graph, prepare=False)
             if resume is None:
-                instructions += "\n\n" + template_path("exchange.md").read_text(encoding="utf-8")
+                if transcript:
+                    from .host_graph import validate_transcript_instructions
+                    validate_transcript_instructions(instructions)
+                instructions += "\n\n" + template_path('transcript-contract.ttl' if transcript else 'exchange.md').read_text(encoding="utf-8")
             json_output = JSONProgress(sys.stdout) if args.json else None
             progress = (json_output if args.json else Progress(sys.stderr)) if args.verbose else None
             if interface is not None:
@@ -625,7 +638,7 @@ def main(argv=None, *, interface=None):
                                      inbox=interface.drain,
                                      should_stop=interface.stopping.is_set,
                                      sleep=interface.stopping.wait)
-            runtime = GraphRuntime(model, executor, instructions, journal, limits, emit=emit, instance_home=home,
+            runtime = runtime_class(model, executor, instructions, journal, limits, emit=emit, instance_home=home,
                               retry_policy=retry_policy, **human_options)
             try:
                 result = runtime.run(resume=resume)

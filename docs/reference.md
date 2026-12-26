@@ -634,7 +634,7 @@ bootstrap-graph events --home .bootstrap --event api_request --limit 1 --json
 ```
 
 `runs` returns an array, ordered by directory name from newest to oldest. Each
-entry contains `name`, `path`, `created_at`, stored `status`, and `resumable`.
+entry contains `name`, `path`, `created_at`, stored `status`, `execution_policy`, and `resumable`.
 The resume flag identifies a candidate; the Host still checks eligibility before
 resuming. Stored status does not prove that a process is currently active.
 
@@ -923,7 +923,7 @@ These settings belong at the top level of `runtime.toml`, before `[limits]`.
 
 | Setting | Type | Built-in default | Purpose and accepted values |
 | --- | --- | --- | --- |
-| `execution_protocol` | string | Required for execution | Set to `"graph"`. Native or unspecified protocols can be inspected and edited, but cannot be executed by this version. The Host does not convert them automatically. |
+| `execution_protocol` | string | Required for execution | `"graph"` uses per-action graph exchange. `"turtle_transcript"` selects the accumulating Turtle document described below and requires its matching prepared System instructions. Native or unspecified protocols are inspection-only; no automatic conversion occurs. |
 | `model` | string | Required for `run` | Model identifier understood by the selected service; must match the original model when resuming |
 | `base_url` | string | `OPENAI_BASE_URL`, otherwise `https://api.openai.com/v1` | HTTP(S) API base URL; its Responses endpoint and request options must be compatible; must match when resuming |
 | `api_key_env` | string | `"OPENAI_API_KEY"` | Name of the environment variable containing the credential; put the key in the environment, not this file |
@@ -1254,7 +1254,66 @@ save the edits and end the invocation. Rejected proposals can be corrected in th
 
 The Host keeps a small transaction ledger in `<home>/.graph-exchange/` so a restart can finish saving a known outcome without repeating its action. This is protected recovery metadata, not model memory. Invocation records retain the audit history. If an action was claimed but its outcome was not saved, the Host marks it uncertain and pauses rather than repeating it. Inspect uncertain effects before continuing.
 
-Execution requires an explicit `execution_protocol = "graph"`. Native or unspecified configurations remain readable and editable but cannot execute. Changing a setting does not convert a developed graph or its instructions; the Host makes no automatic conversion.
+Graph exchange requires explicit `execution_protocol = "graph"`. Native or unspecified configurations remain readable and editable but cannot execute. Changing a setting does not convert a developed graph or its instructions; the Host makes no automatic conversion.
+
+### Turtle transcript execution
+
+You can select `execution_protocol = "turtle_transcript"` in a new instance's
+`runtime.toml` before initialization. `init` then prepares the matching
+`transcript-system.ttl` and `transcript-graph.ttl` templates under the usual
+instance-local names. The default remains `"graph"`. Existing inputs are preserved;
+changing the setting alone does not replace old System instructions.
+
+In this protocol, the working document is valid Turtle source. Ordinary submissions
+append triples and may request one action in a comment block:
+
+```turtle
+q:Finding q:description "A useful observation." .
+# command c1 shell boundary=END_C1
+# ls -la
+# END_C1
+```
+
+The Host preserves the earlier source and appends the actual result in comments.
+Quotes, backslashes and indentation in payload lines need no Turtle or JSON string
+escaping. Each line has one outer `# ` prefix; the exact boundary line ends the
+block. Use LF newlines. Optional `final=strip` removes the framing newline when
+that newline is not part of the payload.
+
+Available actions are `shell`, `read_file`, `send_message` and `request_message`.
+File reading takes one literal relative path line in its payload. Messaging takes
+the message text; `send_message` may add `reply-to=ID` after the boundary/final
+field to identify delivered human input. IDs are supplied by the Host.
+
+`# consolidate` on its own line commits retained triples and starts a fresh cycle
+without temporary command/result comments. You can add findings throughout the
+work, rather than waiting for consolidation. To replace an assertion, include
+exact removal triples in a prune block and add its replacement outside the block:
+
+```turtle
+# prune boundary=END_PRUNE
+# q:Task q:status "working" .
+# END_PRUNE
+q:Task q:status "complete" .
+# consolidate
+```
+
+Pruning requires consolidation in the same submission. No external command may
+accompany consolidation. Failed validation keeps earlier state and results for
+correction. Without explicit removal, adding another value retains both values.
+`# stop` and `# wait` end an invocation without requiring consolidation. Saved
+working comments remain available when that invocation is resumed or started later.
+
+The usual call, size, timeout and retention limits apply. A cycle spans ordinary
+actions until consolidation; `max_calls_per_cycle` therefore limits that working
+period. Safe pauses retain the exact document and original System instructions.
+Pending work from another protocol must be recovered before switching protocols.
+The Host's private `.turtle-transcript/` ledger correlates commits and execution;
+it is not supplied as model memory. Commands with uncertain outcomes are not replayed.
+
+The [fixed Turtle transcript contract](../src/bootstrap_graph/templates/transcript-contract.ttl)
+describes the complete accepted syntax. JavaScript can run through shell when an
+interpreter is installed; a separate JavaScript action is not advertised.
 
 ## Execution behavior
 

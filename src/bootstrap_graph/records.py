@@ -47,8 +47,9 @@ def list_records(directory, instance_home=None, limit=0):
         result.append({"path": str(folder), "name": folder.name,
                        "resumable": (checkpoint.get("status") == "paused"
                                      and checkpoint.get("state_format") == 2
-                                     and checkpoint.get("execution_policy") == "graph_exchange_v1"
+                                     and checkpoint.get("execution_policy") in {"graph_exchange_v1", "turtle_transcript_v1"}
                                      and checkpoint.get("reason") in {"operator_stop", "run_call_limit", "cycle_call_limit", "cycle_limit", "input_size_limit", "api_error"}),
+                       "execution_policy": checkpoint.get('execution_policy'),
                        "created_at": created, "status": status})
         if limit and len(result) >= limit:
             break

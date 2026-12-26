@@ -35,6 +35,7 @@ in `docs/`. See `.agents/dev/README.md` for the development workspace index.
 - `graph_runtime.py`: graph-mode requests, input delivery, fresh cycles, and checkpoints.
 - `graph_frame.py`, `graph_presentation.py`, `graph_exchange.py`: framing, selective edits, stable serialization, action transactions, and recovery.
 - `graph_reflection.py`: pending graph-resident self-prompts and handoff consumption.
+- `turtle_transcript.py`, `transcript_exchange.py`, `transcript_runtime.py`: opt-in accumulating Turtle source, comment controls, durable actions and explicit consolidation. Existing `graph` execution remains the default pending integration review.
 - `retries.py`: retry classification, header parsing, and exponential backoff.
 - `diagnostics.py`: allowlisted, bounded provider error fields with credential redaction.
 - `web.py`, `interaction.py`, `viewer.py`, and `web_assets/`: TCP control panel, human inbox, and embedded viewer.
