@@ -20,6 +20,9 @@ Start with the concepts, then choose the observations relevant to your question:
 - [Optional vocabulary after pruning](optional-vocabulary-2026-12-26.md): different
   reconstructions with and without a persistent reference, and a delivery failure.
 
+- [Benchmark audit and pilot](benchmark-pilot.md): pinned τ-bench sources, scoring,
+  integration hazards, and a three-condition evaluation protocol. No live results yet.
+
 ## Evidence availability
 
 Raw transcripts, instance snapshots, personal discussions, credentials, and local
