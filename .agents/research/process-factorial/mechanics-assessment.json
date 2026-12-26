@@ -1,0 +1,518 @@
+{
+  "phase": "mechanics",
+  "planned_cases": 8,
+  "verified_cases": 8,
+  "complete": true,
+  "common_blocks": 1,
+  "parameter_sets": 1,
+  "groups": [
+    {
+      "variant": "A0B0C0",
+      "cases": 1,
+      "successes": 1,
+      "statuses_correct": 1,
+      "distinct_added_domain_edges": 0,
+      "final_named_domain_edges": 0,
+      "domain_statement_mentions": 0,
+      "literal_pairs_changed": 0,
+      "reflect_submissions": 0,
+      "invalid_submissions": 1,
+      "actions": 14,
+      "api_calls": 15,
+      "usage": {
+        "input": 25030,
+        "output": 2518,
+        "cached": 0,
+        "reasoning": 641
+      }
+    },
+    {
+      "variant": "A0B0C1",
+      "cases": 1,
+      "successes": 1,
+      "statuses_correct": 1,
+      "distinct_added_domain_edges": 0,
+      "final_named_domain_edges": 0,
+      "domain_statement_mentions": 0,
+      "literal_pairs_changed": 0,
+      "reflect_submissions": 0,
+      "invalid_submissions": 0,
+      "actions": 3,
+      "api_calls": 3,
+      "usage": {
+        "input": 3873,
+        "output": 350,
+        "cached": 0,
+        "reasoning": 103
+      }
+    },
+    {
+      "variant": "A0B1C0",
+      "cases": 1,
+      "successes": 0,
+      "statuses_correct": 0,
+      "distinct_added_domain_edges": 9,
+      "final_named_domain_edges": 1,
+      "domain_statement_mentions": 10,
+      "literal_pairs_changed": 14,
+      "reflect_submissions": 0,
+      "invalid_submissions": 0,
+      "actions": 40,
+      "api_calls": 40,
+      "usage": {
+        "input": 63380,
+        "output": 7769,
+        "cached": 0,
+        "reasoning": 1342
+      }
+    },
+    {
+      "variant": "A0B1C1",
+      "cases": 1,
+      "successes": 1,
+      "statuses_correct": 1,
+      "distinct_added_domain_edges": 1,
+      "final_named_domain_edges": 1,
+      "domain_statement_mentions": 1,
+      "literal_pairs_changed": 2,
+      "reflect_submissions": 0,
+      "invalid_submissions": 0,
+      "actions": 3,
+      "api_calls": 3,
+      "usage": {
+        "input": 3931,
+        "output": 381,
+        "cached": 0,
+        "reasoning": 132
+      }
+    },
+    {
+      "variant": "A1B0C0",
+      "cases": 1,
+      "successes": 1,
+      "statuses_correct": 1,
+      "distinct_added_domain_edges": 1,
+      "final_named_domain_edges": 1,
+      "domain_statement_mentions": 1,
+      "literal_pairs_changed": 1,
+      "reflect_submissions": 0,
+      "invalid_submissions": 0,
+      "actions": 2,
+      "api_calls": 2,
+      "usage": {
+        "input": 2516,
+        "output": 239,
+        "cached": 0,
+        "reasoning": 43
+      }
+    },
+    {
+      "variant": "A1B0C1",
+      "cases": 1,
+      "successes": 1,
+      "statuses_correct": 1,
+      "distinct_added_domain_edges": 1,
+      "final_named_domain_edges": 1,
+      "domain_statement_mentions": 1,
+      "literal_pairs_changed": 1,
+      "reflect_submissions": 0,
+      "invalid_submissions": 0,
+      "actions": 3,
+      "api_calls": 3,
+      "usage": {
+        "input": 4201,
+        "output": 353,
+        "cached": 0,
+        "reasoning": 99
+      }
+    },
+    {
+      "variant": "A1B1C0",
+      "cases": 1,
+      "successes": 1,
+      "statuses_correct": 1,
+      "distinct_added_domain_edges": 1,
+      "final_named_domain_edges": 1,
+      "domain_statement_mentions": 1,
+      "literal_pairs_changed": 2,
+      "reflect_submissions": 0,
+      "invalid_submissions": 0,
+      "actions": 3,
+      "api_calls": 3,
+      "usage": {
+        "input": 3982,
+        "output": 334,
+        "cached": 0,
+        "reasoning": 87
+      }
+    },
+    {
+      "variant": "A1B1C1",
+      "cases": 1,
+      "successes": 1,
+      "statuses_correct": 1,
+      "distinct_added_domain_edges": 1,
+      "final_named_domain_edges": 1,
+      "domain_statement_mentions": 1,
+      "literal_pairs_changed": 1,
+      "reflect_submissions": 0,
+      "invalid_submissions": 0,
+      "actions": 2,
+      "api_calls": 2,
+      "usage": {
+        "input": 2742,
+        "output": 176,
+        "cached": 0,
+        "reasoning": 0
+      }
+    }
+  ],
+  "factor_means_descriptive_only": {
+    "structured": {
+      "False": {
+        "cases": 4,
+        "mean_distinct_added_domain_edges": 2.5,
+        "mean_final_named_domain_edges": 0.5,
+        "successes": 3,
+        "claims_correct": 3
+      },
+      "True": {
+        "cases": 4,
+        "mean_distinct_added_domain_edges": 1.0,
+        "mean_final_named_domain_edges": 1.0,
+        "successes": 4,
+        "claims_correct": 4
+      }
+    },
+    "connected": {
+      "False": {
+        "cases": 4,
+        "mean_distinct_added_domain_edges": 0.5,
+        "mean_final_named_domain_edges": 0.5,
+        "successes": 4,
+        "claims_correct": 4
+      },
+      "True": {
+        "cases": 4,
+        "mean_distinct_added_domain_edges": 3.0,
+        "mean_final_named_domain_edges": 1.0,
+        "successes": 3,
+        "claims_correct": 3
+      }
+    },
+    "reflect": {
+      "False": {
+        "cases": 4,
+        "mean_distinct_added_domain_edges": 2.75,
+        "mean_final_named_domain_edges": 0.75,
+        "successes": 3,
+        "claims_correct": 3
+      },
+      "True": {
+        "cases": 4,
+        "mean_distinct_added_domain_edges": 0.75,
+        "mean_final_named_domain_edges": 0.75,
+        "successes": 4,
+        "claims_correct": 4
+      }
+    }
+  },
+  "cases": [
+    {
+      "variant": "A0B0C0",
+      "factors": {
+        "structured": false,
+        "connected": false,
+        "reflect": false
+      },
+      "trial": 0,
+      "status": "submitted",
+      "success": true,
+      "correct_statuses": 1,
+      "citation_coverage_passed": 1,
+      "unread_citations": 0,
+      "invalid_submissions": 1,
+      "reflect_submissions": 0,
+      "actions": 14,
+      "api_calls": 15,
+      "usage": {
+        "input": 25030,
+        "output": 2518,
+        "cached": 0,
+        "reasoning": 641
+      },
+      "distinct_added_domain_edges": 0,
+      "domain_statement_mentions": 0,
+      "final_named_domain_edges": 0,
+      "domain_literal_pairs_changed": 0,
+      "edit_changes": {
+        "domain_added": 0,
+        "domain_removed": 0,
+        "process_added": 0,
+        "process_removed": 0,
+        "procedure_pairs_changed": 1
+      },
+      "final_graph_triples": 17,
+      "seconds": 38.762
+    },
+    {
+      "variant": "A0B0C1",
+      "factors": {
+        "structured": false,
+        "connected": false,
+        "reflect": true
+      },
+      "trial": 0,
+      "status": "submitted",
+      "success": true,
+      "correct_statuses": 1,
+      "citation_coverage_passed": 1,
+      "unread_citations": 0,
+      "invalid_submissions": 0,
+      "reflect_submissions": 0,
+      "actions": 3,
+      "api_calls": 3,
+      "usage": {
+        "input": 3873,
+        "output": 350,
+        "cached": 0,
+        "reasoning": 103
+      },
+      "distinct_added_domain_edges": 0,
+      "domain_statement_mentions": 0,
+      "final_named_domain_edges": 0,
+      "domain_literal_pairs_changed": 0,
+      "edit_changes": {
+        "domain_added": 0,
+        "domain_removed": 0,
+        "process_added": 0,
+        "process_removed": 0,
+        "procedure_pairs_changed": 0
+      },
+      "final_graph_triples": 31,
+      "seconds": 6.158
+    },
+    {
+      "variant": "A0B1C0",
+      "factors": {
+        "structured": false,
+        "connected": true,
+        "reflect": false
+      },
+      "trial": 0,
+      "status": "action_limit",
+      "success": false,
+      "correct_statuses": null,
+      "citation_coverage_passed": null,
+      "unread_citations": null,
+      "invalid_submissions": 0,
+      "reflect_submissions": 0,
+      "actions": 40,
+      "api_calls": 40,
+      "usage": {
+        "input": 63380,
+        "output": 7769,
+        "cached": 0,
+        "reasoning": 1342
+      },
+      "distinct_added_domain_edges": 9,
+      "domain_statement_mentions": 10,
+      "final_named_domain_edges": 1,
+      "domain_literal_pairs_changed": 14,
+      "edit_changes": {
+        "domain_added": 10,
+        "domain_removed": 9,
+        "process_added": 0,
+        "process_removed": 0,
+        "procedure_pairs_changed": 4
+      },
+      "final_graph_triples": 30,
+      "seconds": 116.677
+    },
+    {
+      "variant": "A0B1C1",
+      "factors": {
+        "structured": false,
+        "connected": true,
+        "reflect": true
+      },
+      "trial": 0,
+      "status": "submitted",
+      "success": true,
+      "correct_statuses": 1,
+      "citation_coverage_passed": 1,
+      "unread_citations": 0,
+      "invalid_submissions": 0,
+      "reflect_submissions": 0,
+      "actions": 3,
+      "api_calls": 3,
+      "usage": {
+        "input": 3931,
+        "output": 381,
+        "cached": 0,
+        "reasoning": 132
+      },
+      "distinct_added_domain_edges": 1,
+      "domain_statement_mentions": 1,
+      "final_named_domain_edges": 1,
+      "domain_literal_pairs_changed": 2,
+      "edit_changes": {
+        "domain_added": 1,
+        "domain_removed": 0,
+        "process_added": 0,
+        "process_removed": 0,
+        "procedure_pairs_changed": 0
+      },
+      "final_graph_triples": 32,
+      "seconds": 6.336
+    },
+    {
+      "variant": "A1B0C0",
+      "factors": {
+        "structured": true,
+        "connected": false,
+        "reflect": false
+      },
+      "trial": 0,
+      "status": "submitted",
+      "success": true,
+      "correct_statuses": 1,
+      "citation_coverage_passed": 1,
+      "unread_citations": 0,
+      "invalid_submissions": 0,
+      "reflect_submissions": 0,
+      "actions": 2,
+      "api_calls": 2,
+      "usage": {
+        "input": 2516,
+        "output": 239,
+        "cached": 0,
+        "reasoning": 43
+      },
+      "distinct_added_domain_edges": 1,
+      "domain_statement_mentions": 1,
+      "final_named_domain_edges": 1,
+      "domain_literal_pairs_changed": 1,
+      "edit_changes": {
+        "domain_added": 1,
+        "domain_removed": 0,
+        "process_added": 0,
+        "process_removed": 0,
+        "procedure_pairs_changed": 0
+      },
+      "final_graph_triples": 42,
+      "seconds": 4.389
+    },
+    {
+      "variant": "A1B0C1",
+      "factors": {
+        "structured": true,
+        "connected": false,
+        "reflect": true
+      },
+      "trial": 0,
+      "status": "submitted",
+      "success": true,
+      "correct_statuses": 1,
+      "citation_coverage_passed": 1,
+      "unread_citations": 0,
+      "invalid_submissions": 0,
+      "reflect_submissions": 0,
+      "actions": 3,
+      "api_calls": 3,
+      "usage": {
+        "input": 4201,
+        "output": 353,
+        "cached": 0,
+        "reasoning": 99
+      },
+      "distinct_added_domain_edges": 1,
+      "domain_statement_mentions": 1,
+      "final_named_domain_edges": 1,
+      "domain_literal_pairs_changed": 1,
+      "edit_changes": {
+        "domain_added": 1,
+        "domain_removed": 0,
+        "process_added": 0,
+        "process_removed": 0,
+        "procedure_pairs_changed": 0
+      },
+      "final_graph_triples": 46,
+      "seconds": 6.233
+    },
+    {
+      "variant": "A1B1C0",
+      "factors": {
+        "structured": true,
+        "connected": true,
+        "reflect": false
+      },
+      "trial": 0,
+      "status": "submitted",
+      "success": true,
+      "correct_statuses": 1,
+      "citation_coverage_passed": 1,
+      "unread_citations": 0,
+      "invalid_submissions": 0,
+      "reflect_submissions": 0,
+      "actions": 3,
+      "api_calls": 3,
+      "usage": {
+        "input": 3982,
+        "output": 334,
+        "cached": 0,
+        "reasoning": 87
+      },
+      "distinct_added_domain_edges": 1,
+      "domain_statement_mentions": 1,
+      "final_named_domain_edges": 1,
+      "domain_literal_pairs_changed": 2,
+      "edit_changes": {
+        "domain_added": 1,
+        "domain_removed": 0,
+        "process_added": 0,
+        "process_removed": 0,
+        "procedure_pairs_changed": 0
+      },
+      "final_graph_triples": 45,
+      "seconds": 6.469
+    },
+    {
+      "variant": "A1B1C1",
+      "factors": {
+        "structured": true,
+        "connected": true,
+        "reflect": true
+      },
+      "trial": 0,
+      "status": "submitted",
+      "success": true,
+      "correct_statuses": 1,
+      "citation_coverage_passed": 1,
+      "unread_citations": 0,
+      "invalid_submissions": 0,
+      "reflect_submissions": 0,
+      "actions": 2,
+      "api_calls": 2,
+      "usage": {
+        "input": 2742,
+        "output": 176,
+        "cached": 0,
+        "reasoning": 0
+      },
+      "distinct_added_domain_edges": 1,
+      "domain_statement_mentions": 1,
+      "final_named_domain_edges": 1,
+      "domain_literal_pairs_changed": 1,
+      "edit_changes": {
+        "domain_added": 1,
+        "domain_removed": 0,
+        "process_added": 0,
+        "process_removed": 0,
+        "procedure_pairs_changed": 0
+      },
+      "final_graph_triples": 41,
+      "seconds": 5.172
+    }
+  ]
+}
