@@ -34,6 +34,7 @@ in `docs/`. See `.agents/dev/README.md` for the development workspace index.
 - `runtime.py`: provider adapter, shared messaging services, checkpoints, and event journal.
 - `graph_runtime.py`: graph-mode requests, input delivery, fresh cycles, and checkpoints.
 - `graph_frame.py`, `graph_presentation.py`, `graph_exchange.py`: framing, selective edits, stable serialization, action transactions, and recovery.
+- `graph_reflection.py`: pending graph-resident self-prompts and handoff consumption.
 - `retries.py`: retry classification, header parsing, and exponential backoff.
 - `diagnostics.py`: allowlisted, bounded provider error fields with credential redaction.
 - `web.py`, `interaction.py`, `viewer.py`, and `web_assets/`: TCP control panel, human inbox, and embedded viewer.
@@ -127,7 +128,11 @@ schemas. Each accepted submission saves its proposal and actual action outcome
 before fresh graph-only context. Preserve literal body bytes, inherited prefix
 scope, revision binding, conservative recovery, and worker identity checks. Human
 input is committed once; never reinsert it after model pruning. Keep the protected
-transaction ledger compact and separate from model-authored history.
+transaction ledger compact and separate from model-authored history. Reflect saves a
+model-authored literal-body prompt and pending graph marker in the same proposal
+commit. Keep it pending across errors and pauses until a subsequent submission is
+accepted; consuming the marker does not prove semantic reflection. Do not recreate
+model-pruned history or execute a self-prompt as a worker command.
 
 Compile Operator-owned bootstrap.md before system.ttl, separated by two newlines,
 then append the exchange contract. The Process graph is a separate user message.

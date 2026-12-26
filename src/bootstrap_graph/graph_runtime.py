@@ -146,6 +146,7 @@ class GraphRuntime(RuntimeServices):
             self.exchange.persist(ledger)
             pending_human = ledger.get('human_pending')
             self.state, recovered = self.exchange.recover()
+            fresh_input(self.state, True)  # Validate pending focus before entering the request loop.
             if pending_human:
                 self.remember_human_message(pending_human['identifier'])
                 self.journal.event('human_message_delivered', durable=True, cycle=1,
@@ -237,7 +238,7 @@ class GraphRuntime(RuntimeServices):
                     self.journal.event('exchange_error', error_type=type(error).__name__)
                     return self.pause('exchange_conflict' if isinstance(error, ContextConflict) else 'exchange_error', cycle, messages)
                 self.journal.event('cycle_finished', durable=True, cycle=cycle, revision=self.state['revision'],
-                                   directive=directive, summary='Graph exchange completed', continue_running=directive=='continue', cause='graph_exchange')
+                                   directive=directive, summary='Graph exchange completed', continue_running=directive in {'continue', 'reflect'}, cause='graph_exchange')
                 messages = fresh_input(self.state, True)
                 self.checkpoint(status='between_cycles', cycle=cycle, calls=self.calls,
                                 messages=[], instructions=self.instructions)

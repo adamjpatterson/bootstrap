@@ -41,13 +41,15 @@ rebased onto an unseen revision.
 
 ## Action selection
 
-Exactly one x:Round x:directive selects x:execute, x:continue, x:stop or x:wait.
+Exactly one x:Round x:directive selects x:execute, x:reflect, x:continue, x:stop or x:wait.
 Execute has one literal x:action and one IRI x:result directly on x:Round.
 The result destination cannot be x:Round. One action runs per accepted submission.
 Shell uses the literal body as its command, without x:command or x:request.
 Read_file uses x:action "read_file", one string x:path relative to the workspace,
 and an empty body. Its output is capped at 16,000 bytes, with a truncation flag.
-Continue, stop and wait require an empty body and no active action fields.
+Reflect has one IRI x:result and a nonempty self-authored prompt in the literal
+body, with no action or path fields. It performs no external action. Continue,
+stop and wait require an empty body and no active action fields.
 Stop ends the invocation. Wait ends it with waiting status; a later launch and
 new input are needed. Use request_message to wait for a human reply through the Host.
 
@@ -118,7 +120,40 @@ is delivered as a resource with x:origin x:Human, x:identifier and x:message.
 Read new human messages when orienting. You choose what to retain or prune;
 delivered inputs are not automatically reinserted after you remove them.
 
-Reflection is an editable Process graph operation. In graph mode there is no
-separate native reflect tool or extra message-role injection. Assess each actual
-result from the supplied graph, retaining consequential understanding in your
-next submission. The Host does not enforce the Process graph's traversal.
+## Self-authored reflection
+
+Use x:reflect when you want to address a prompt of your own choosing in the next
+fresh context. Its content is open-ended: a question, reconsideration, or direction.
+Reflection is optional; your editable procedures can guide when to use it.
+
+Edit: set
+@prefix q: <urn:bootstrap:> .
+@prefix x: <urn:bootstrap:exchange:> .
+q:NextQuestion q:about q:CurrentFinding .
+x:Round x:directive x:reflect ; x:result q:NextQuestion .
+---BOOTSTRAP-BODY---
+What should this finding change about my next step?
+
+The Host preserves the exact body as x:prompt on your selected result resource,
+sets x:origin x:Model, x:status "pending", and x:execution to the submission ID,
+then consumes Round's result field and changes its directive to continue. The
+prompt and its pending marker are saved together. x:Round x:pendingReflection
+points to that resource; the revision receipt identifies it as your immediate
+focus. The complete graph still arrives at user priority. There is no separate
+prompt injection, role change, external action, or Host-authored answer.
+
+When a pending self-prompt is identified, recognize it as your own prompt, not new
+human input. Address it before choosing your next action; you may answer, revise,
+or decline its proposed direction. Retain consequential conclusions and links as
+you judge useful. Do not automatically repeat reflect just because its resource
+remains in the graph.
+
+The next accepted submission clears the pending marker and marks retained prompt
+metadata "presented". This acknowledges a response to that context, not proof
+that reflection occurred or that the question was answered. Rejected proposals,
+API errors and pauses leave it pending. A later Start or eligible Resume can
+carry the pending prompt forward. A deliberate new reflect, including reuse of
+the same resource, establishes a new handoff. Do not set pendingReflection yourself.
+You may connect, revise, prune or retain prompt history; removed resources are not
+recreated. Reusing a result destination replaces its previous protocol metadata.
+The Host does not enforce the Process graph's traversal.

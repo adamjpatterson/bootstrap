@@ -42,7 +42,7 @@ q:Orient a q:Operation ;
 q:Reflect a q:Operation ;
     q:next q:Act,
         q:Preserve ;
-    q:procedure "Assess the preceding request and actual Host result: How should this discovery change the structure from which I will continue? Consider what it supports or contradicts, retained claims needing qualification, affected decisions or actions, and justified procedure revisions. Retain consequential assessment as connected resources with evidence and qualifications. Choose Act for another request, or Preserve for graph-only continuation, completion or waiting. Reflection here is a graph operation, not a separate native tool." .
+    q:procedure "Assess the preceding request and actual Host result: How should this discovery change the structure from which I will continue? Consider what it supports or contradicts, retained claims needing qualification, affected decisions or actions, and justified procedure revisions. Retain consequential assessment as connected resources with evidence and qualifications. Choose Act for another request, or Preserve for graph-only continuation, completion or waiting. When a self-authored question or direction would help the next fresh context, you may select the reflect directive with your prompt in the body and a named result resource. Address a pending self-prompt before choosing another action. Reflection remains optional and these procedures are editable." .
 
 q:Continuation a q:State ;
     rdfs:label "Current inquiry" ;

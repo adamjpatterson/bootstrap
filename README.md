@@ -96,7 +96,7 @@ You can set the initial goal using the GUI Configuration panel or the `init --pu
 
 `q:Orient` follows the purpose, pending work, and connected evidence. When a result needs assessment, it directs the model to `q:Reflect` before choosing another action.
 
-`q:Reflect` asks the model what the result supports or contradicts, and whether it should change a decision, pending action, or procedure. The model can record that assessment as nodes and relationships connected to the evidence. Reflection is part of the graph’s process; it does not produce a separate `reflect` call in Activity.
+`q:Reflect` asks the model what the result supports or contradicts, and whether it should change a decision, pending action, or procedure. The model can record that assessment as nodes and relationships connected to the evidence. The optional `reflect` directive lets the model save an open-ended prompt for its next fresh context. The graph identifies it as model-authored and pending; Activity records the handoff without a native tool call.
 
 `q:Act` describes one action and names its result resource. `q:Preserve` organizes the findings, qualifications, relationships, and next step to carry forward, then submits the edits. A command or human message goes in a separate text body, without Turtle or JSON escaping. The [exchange reference](https://github.com/adamjpatterson/bootstrap-graph/blob/main/docs/reference.md#graph-exchange) describes this format.
 

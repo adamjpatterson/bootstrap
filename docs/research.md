@@ -190,8 +190,10 @@ tool, while the **[Host](https://github.com/adamjpatterson/bootstrap-graph/blob/
 In the current implementation, reflection is a procedure interpreted from the Process
 graph. The model can retain an assessment as resources connected to the result,
 evidence, and affected work. Each fresh Process graph is supplied as a user-role
-message, but the Host does not inject a separate model-authored reflection prompt.
-These are distinct approaches to compare.
+message. The optional Reflect directive also preserves an explicitly model-authored
+prompt as a pending resource in that graph, with a receipt identifying its focus.
+It does not inject a separate prompt or change message roles. These are distinct
+approaches to compare.
 
 ### Open questions
 

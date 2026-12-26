@@ -94,6 +94,10 @@ class Progress:
                 self.line(f'{prefix} Human input: {result.get("status", "returned")}{elapsed}')
             else:
                 self.line(f'{prefix} {name} completed{elapsed}')
+        elif kind == 'reflection_pending':
+            self.line(f'{prefix} Self-prompt pending · {event["reflection"]}')
+        elif kind == 'reflection_consumed':
+            self.line(f'{prefix} Self-prompt handoff consumed · {event["reflection"]}')
         elif kind == 'reflection_queued':
             self.line(f'{prefix} Self-prompt queued · role {event["role"]} · source {event["source_call_id"]}')
             self.block('prompt:', event['prompt'], limit=800)

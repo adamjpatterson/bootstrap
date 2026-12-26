@@ -52,7 +52,7 @@ host:Persistence a host:Instruction ;
 
 host:CycleCompletion a host:Instruction ;
     rdfs:label "Cycle completion" ;
-    host:text "Select one execute, continue, stop or wait directive in the graph. Execute selects one action and result destination. Stop when complete; wait ends the invocation awaiting later input. Host limits may pause work at a safe boundary. Do not invent findings or a redundant mutation merely to continue." .
+    host:text "Select one execute, reflect, continue, stop or wait directive in the graph. Execute selects one action and result destination. Reflect saves your self-authored prompt for the next fresh context without an external action. Stop when complete; wait ends the invocation awaiting later input. Host limits may pause work at a safe boundary. Do not invent findings or a redundant mutation merely to continue." .
 
 host:ToolsAndOperatorControls a host:Instruction ;
     rdfs:label "Tools and operator controls" ;

@@ -401,10 +401,12 @@ Graph exchanges produce these events. `tool_requested` and `tool_result` describ
 | `proposal_rejected` | Validation rejected a proposal without starting an action; correction is possible | `cycle`, `error` |
 | `exchange_commit` | A graph-exchange revision was saved | `revision`, `parent`, `origin` |
 | `exchange_result` | An action outcome was durably recorded in the transaction ledger | `execution`, `status`, `revision` |
+| `reflection_pending` | A model-authored prompt was saved for the next fresh context | `execution`, `reflection`, `revision` |
+| `reflection_consumed` | A subsequent model submission was accepted against the pending prompt’s context | `execution` (prompt submission), `reflection`, `response_execution`, `revision` |
 | `graph_input_delivered` | Queued human input was committed before the next request | `cycle`, `revision` |
 | `exchange_error` | Exchange recovery or persistence could not complete safely | `error_type` |
 
-Older saved records can also contain the following historical events. They remain readable; the current Host does not generate native execution or reflection events.
+Older saved records can also contain the following historical events. They remain readable; the current Host does not generate the native execution or `reflection_queued` events below.
 
 For `update_state`, the Host records its revision precondition as
 `tool_requested.expected_revision`. The original model arguments stay unchanged
@@ -502,8 +504,8 @@ cycle_finished          continue_running: false
 stopped                 reason: model_requested_stop
 ```
 
-The assessment appears in the model’s graph edits; it has no separate reflection
-event. Rejections, retries, and human input can add events to this sequence.
+In this example, the assessment appears in the model’s graph edits. Selecting
+Reflect instead also records its explicit self-prompt handoff events. Rejections, retries, and human input can add events to this sequence.
 Native mode instead records the model’s function calls through `tool_requested`
 and `tool_result`, including `update_state` when it saves the graph.
 
@@ -1169,11 +1171,12 @@ Use the namespace `x: <urn:bootstrap:exchange:>`. Exactly one `x:Round x:directi
 | Directive | Effect |
 | --- | --- |
 | `x:execute` | Save graph edits, perform one action, and save its actual result before fresh context |
+| `x:reflect` | Save a self-authored prompt and make it the focus of the next fresh context |
 | `x:continue` | Save graph edits and start fresh context without an external action |
 | `x:stop` | Save graph edits and end the invocation |
 | `x:wait` | Save graph edits and end with waiting status; a later Start and new input continue the instance |
 
-Execute requires one literal `x:action` and one IRI `x:result` directly on `x:Round`. The result cannot be `x:Round` itself. Other directives require an empty body and no active action fields.
+Execute requires one literal `x:action` and one IRI `x:result` directly on `x:Round`. Reflect requires one IRI `x:result` and a nonempty prompt in the literal body, with no action or path fields. Neither result may be `x:Round` itself. Continue, stop and wait require an empty body and no active action fields.
 
 | Action | Turtle fields on `x:Round` | Literal body |
 | --- | --- | --- |
@@ -1212,13 +1215,42 @@ enters the graph as an action result, which the model can subsequently retain,
 summarize, or prune. Private Host execution records remain separate from this
 model-authored material.
 
+### Self-authored reflection
+
+The model can use `x:reflect` to ask itself a question or leave a direction for its
+next fresh context. It names a result resource and writes the prompt in the GEP
+body. Reflection is optional and its content is open-ended.
+
+```text
+Edit: set
+@prefix x: <urn:bootstrap:exchange:> .
+x:Round x:directive x:reflect ; x:result <urn:example:NextQuestion> .
+---BOOTSTRAP-BODY---
+Which assumption should I check before taking the next step?
+```
+
+The Host stores the exact prompt as `x:prompt` on the selected resource, with
+`x:origin x:Model`, `x:status "pending"`, and `x:execution` identifying its
+submission. It sets `x:Round x:pendingReflection` to that resource and changes the
+directive to continue. These changes are saved together, without an external
+action. The next request contains the full graph at user priority; its revision
+receipt identifies the pending self-prompt. No separate prompt or message-role
+change is introduced.
+
+The next accepted submission clears the pending marker and marks retained prompt
+metadata `"presented"`. This records consumption of the handoff, not a judgment
+that the model reflected or answered correctly. A rejected proposal, API error,
+or pause leaves the prompt pending. A new Start or eligible Resume can continue
+that handoff. Deliberately selecting Reflect again creates a new handoff, even if
+the model reuses the same resource. The model can retain, connect, revise or prune
+prompt history; the Host does not recreate removed resources. Reusing a result
+destination replaces its old protocol metadata.
+
 ### Restart and recovery
 
-After an accepted execute or continue submission, the next cycle starts from
+After an accepted execute, reflect or continue submission, the next cycle starts from
 the complete saved graph and receipt when limits permit. Stop and wait submissions
-save the edits and end the invocation. Rejected proposals can be corrected in the current context only when no mutation or action has started. Reflection remains an editable graph procedure. The Host does not emit
-`reflection_queued` in graph mode. You can inspect the model’s `frame_submitted`
-edits and saved graph for assessments connected to action results.
+save the edits and end the invocation. Rejected proposals can be corrected in the current context only when no mutation or action has started. Assessments remain model-authored graph content; the optional Reflect directive adds an explicit self-prompt handoff. You can inspect `frame_submitted`, `reflection_pending`, `reflection_consumed`, and the saved graph to follow it.
 
 The Host keeps a small transaction ledger in `<home>/.graph-exchange/` so a restart can finish saving a known outcome without repeating its action. This is protected recovery metadata, not model memory. Invocation records retain the audit history. If an action was claimed but its outcome was not saved, the Host marks it uncertain and pauses rather than repeating it. Inspect uncertain effects before continuing.
 

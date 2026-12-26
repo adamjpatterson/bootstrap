@@ -5,6 +5,8 @@ Agent-maintained notes for development. Operator documentation lives in
 
 Read selectively:
 
+- [Reflect directive](reflect-directive.md): graph-resident self-prompt handoff, recovery semantics and verification.
+
 - [Graph-only coverage ledger](graph-only-retired-assertions.md): retired native assertions and their graph/shared replacements.
 
 - [Plan: Graph-Only Execution Transition](graph-only-transition-plan.md): staged implementation, compatibility rules and verification gates. See the [implementation record](graph-only-transition-progress.md) for results.

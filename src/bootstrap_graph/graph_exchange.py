@@ -9,12 +9,12 @@ from pathlib import Path
 from rdflib import Graph, Literal, Namespace, URIRef
 from .graph_presentation import load as ordered_load, serialize, apply_edits
 from .graph_frame import EDIT_FIELDS
+from .graph_reflection import RESULT_KEYS, pending_reflection, prepare_handoff
 from .messaging import message_text, valid_id
 from rdflib.compare import to_isomorphic
 from rdflib.exceptions import ParserError
 from .worker import atomic_json, parse_graph, validate
 X = Namespace('urn:bootstrap:exchange:')
-RESULT_KEYS = tuple((X[key] for key in ['request', 'origin', 'status', 'outcome', 'execution', 'action', 'executedCommand', 'executedPath', 'executedMessage', 'messageId', 'requestId', 'replyTo', 'answer', 'messageStatus', 'workingDirectory', 'exitCode', 'stdout', 'stderr', 'timedOut', 'stdoutTruncated', 'stderrTruncated', 'content', 'bytes', 'truncated', 'error']))
 ACTIVE_KEYS = (X.request, X.action, X.command, X.arguments, X.path, X.result, X.replyTo)
 DATA_ERRORS = (ValueError, TypeError, SyntaxError, ParserError)
 
@@ -43,8 +43,19 @@ def proposal(text, body=''):
     if not isinstance(body, str):
         raise ValueError('Body must be text')
     directive = one(graph, X.Round, X.directive, URIRef)
-    if directive not in {X.execute, X['continue'], X.stop, X.wait}:
+    if directive not in {X.execute, X.reflect, X['continue'], X.stop, X.wait}:
         raise ValueError('Unknown exchange directive')
+    if directive == X.reflect:
+        if not body.strip() or '\x00' in body:
+            raise ValueError('Reflect requires a nonempty NUL-free self-prompt in the body')
+        if any(list(graph.objects(X.Round, key)) for key in ACTIVE_KEYS if key != X.result):
+            raise ValueError('Reflect takes only result and a literal self-prompt body, not action fields')
+        destination = one(graph, X.Round, X.result, URIRef)
+        if destination == X.Round:
+            raise ValueError('Round cannot be a reflection destination')
+        payload = {'destination': str(destination), 'prompt': body}
+        digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+        return graph, 'reflect', {'digest': digest, **payload}
     if directive != X.execute:
         if body or any((list(graph.objects(X.Round, key)) for key in ACTIVE_KEYS)):
             raise ValueError('Graph-only directives require an empty body and no active action fields')
@@ -150,7 +161,7 @@ class Exchange:
                 raise ContextConflict('Recover the pending round before another submission')
             try:
                 _, directive, request = proposal(text, body)
-                if request:
+                if directive == 'execute':
                     self.validate_action(request)
                 if not isinstance(reason, str):
                     raise ValueError('Revision reason must be a string')
@@ -183,7 +194,15 @@ class Exchange:
             if self.compact:
                 ledger['submissions'] = {}
                 ledger['requests'] = {}
-            record = {'phase': 'proposed', 'intention': intention, 'directive': directive, 'request': request}
+            try:
+                text, consumed = prepare_handoff(state, text, request if directive == 'reflect' else None,
+                                                 submission_id, self.stable)
+            except DATA_ERRORS as error:
+                raise RejectedProposal(str(error)) from error
+            record = {'phase': 'proposed', 'intention': intention, 'directive': directive,
+                      'request': request if directive == 'execute' else None,
+                      'reflection': request if directive == 'reflect' else None,
+                      'consumed_reflection': consumed}
             ledger['submissions'][submission_id] = record
             ledger['pending'] = submission_id
             self.persist(ledger)
@@ -246,6 +265,13 @@ class Exchange:
             self.fault('after_result_commit')
             self.event('exchange_result', request=request['node'], execution=ticket, status=record['status'], revision=state['revision'])
             directive = 'uncertain' if record['status'] == 'uncertain' else 'continue'
+        consumed = submission.get('consumed_reflection')
+        if consumed:
+            self.event('reflection_consumed', execution=consumed['execution'],
+                       reflection=consumed['resource'], response_execution=ticket, revision=state['revision'])
+        if submission.get('reflection'):
+            self.event('reflection_pending', execution=ticket,
+                       reflection=submission['reflection']['destination'], revision=state['revision'])
         submission.update(phase='completed', result_revision=state['revision'], return_directive=directive)
         ledger['pending'] = None
         self.persist(ledger)
@@ -370,4 +396,11 @@ while True:
             return self.executor.call('read_state')
 
 def fresh_input(state, stable=False):
-    return [{'role': 'user', 'content': state['graph']}, {'role': 'user', 'content': json.dumps({'type': 'exchange_revision', 'revision': state['revision'], 'presentation': 'stable' if stable else 'default', 'policy': 'One graph round; previous transcript omitted. Read actual results and assess before your next proposal.'})}]
+    receipt = {'type': 'exchange_revision', 'revision': state['revision'],
+               'presentation': 'stable' if stable else 'default',
+               'policy': 'One graph round; previous transcript omitted. Read actual results and assess before your next proposal.'}
+    reflection = pending_reflection(parse_graph(state['graph']))
+    if reflection:
+        receipt['reflection'] = {**reflection, 'instruction':
+            'Address your self-authored prompt at this graph resource before choosing your next action. It is model-authored, not new human input.'}
+    return [{'role': 'user', 'content': state['graph']}, {'role': 'user', 'content': json.dumps(receipt)}]
